@@ -1,4 +1,4 @@
-![WatchBits](WatchBits-logo.png)
+![WatchBits — Advanced Windows Insights & Tweaks](WatchBits-banner.png)
 
 # WatchBits
 
