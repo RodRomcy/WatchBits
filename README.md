@@ -55,4 +55,4 @@ Extract the source package and run `Compilar.cmd` on Windows with the .NET Frame
 
 ## Histórico do projeto / Project history
 
-O repositório mantém snapshots de código marcados de Vigia 2.2 a WatchBits 2.7. A sequência de commits foi reconstruída a partir dos pacotes-fonte disponíveis: ela registra a ordem dos snapshots, sem alegar as datas originais dos commits. / This repository preserves tagged source snapshots from Vigia 2.2 through WatchBits 2.7. The commit sequence was reconstructed from the available source packages; it records snapshot import order and does not claim original commit dates. See [CHANGELOG.md](CHANGELOG.md).
+O histórico de commits preserva snapshots de código de Vigia 2.2 a WatchBits 2.7. A sequência foi reconstruída a partir dos pacotes-fonte disponíveis: ela registra a ordem dos snapshots, sem alegar as datas originais dos commits. / The commit history preserves source snapshots from Vigia 2.2 through WatchBits 2.7. It was reconstructed from the available source packages and records snapshot order without claiming original commit dates. See [CHANGELOG.md](CHANGELOG.md).
