@@ -1,5 +1,19 @@
 # Changelog / Histórico de versões
 
+## WatchBits 2.8
+
+### English
+
+- Added **Power & CPU** to the PC overview. The panel reads AC and battery settings, effective power mode, CPU classes, and live parking every two seconds.
+- Compare the active plan with installed plans, filter differences and identify equivalent AC/DC settings. Compatible Intel machines also get an optional Gaming or HTPC comparison example.
+- Review Windows preferences, storage write cache, ACPI tables and boot options. TXT and JSON reports include power diagnostics. The new panel makes no configuration changes.
+
+### PT-BR
+
+- Adiciona **Energia e CPU** ao resumo do computador. O painel mostra os ajustes na tomada e na bateria, o modo efetivo, as classes de CPU e o estacionamento ao vivo a cada dois segundos.
+- Compara o plano ativo com os demais, filtra diferenças e identifica valores equivalentes nas duas fontes. Em máquinas Intel compatíveis, inclui um exemplo opcional Gaming ou HTPC para comparação.
+- Mostra preferências do Windows, cache de gravação, tabelas ACPI e opções de inicialização. Inclui o diagnóstico de energia nos relatórios TXT e JSON. O novo painel não altera configurações.
+
 ## WatchBits 2.7.1
 
 ### English

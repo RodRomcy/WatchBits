@@ -17,6 +17,7 @@ namespace WatchBits
         public string Tpm {get;set;}
         public string Unidade {get;set;}
         public string Modelo {get;set;}
+        internal uint? DiscoWindows;
         public string Livre {get;set;}
         public Equipamento()
         {
@@ -130,6 +131,8 @@ namespace WatchBits
                 var disco=Ler(Storage,"MSFT_Disk","Number,BusType,FriendlyName,Size,UniqueId").SingleOrDefault(d=>d["Number"]==particao["DiskNumber"]);
                 if(disco==null) return e;
                 e.Modelo=disco["FriendlyName"];
+                uint indice;
+                if(uint.TryParse(disco["Number"],out indice))e.DiscoWindows=indice;
                 string midia="";
                 if(!new[]{"8","14","15","16"}.Contains(disco["BusType"]))try{
                     var candidatos=Ler(Storage,"MSFT_PhysicalDisk","DeviceId,MediaType,UniqueId,FriendlyName,Size");

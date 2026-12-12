@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("2.7.1.0")]
+[assembly: AssemblyVersion("2.8.0.0")]
 
 namespace WatchBits
 {
@@ -106,6 +106,7 @@ namespace WatchBits
         internal void Exibir(Resultado r)
         {
             dados = r;
+            Botao("AbrirEnergia").IsEnabled=r!=null;
             for (int i = 0; i < 4; i++)
             {
                 var a = r == null ? null : r.Areas[i];

@@ -1,4 +1,4 @@
-# WatchBits 2.7.1
+# WatchBits 2.8
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -53,6 +53,19 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
   - Se a versão comercial estiver ausente, não puder ser confirmada ou divergir do driver ativo, o painel conserva a versão técnica do Windows. A leitura NVIDIA foi validada em uma RTX 4070 e os casos AMD foram simulados.
   - O TXT traz as duas numerações quando disponíveis. O JSON mantém `Equipamento.Drivers` e acrescenta `Equipamento.DriversVideo` com os campos de cada GPU.
 - **Plano de energia** identifica o esquema ativo do Windows. A leitura acompanha o esquema clássico, que pode coexistir com o seletor de modo de energia do Windows 11.
+
+## Energia e CPU
+
+Clique em **Energia e CPU ↗** na terceira linha do resumo. A janela consulta o computador local sem baixar componentes. **F5** atualiza os dados da janela. **Opções de energia** abre o painel nativo do Windows. A janela do WatchBits não ativa, cria, modifica nem exclui planos.
+
+O topo separa o plano clássico, o modo efetivo informado pelo Windows e a alimentação no momento da consulta. A linha **Ao vivo** atualiza a cada dois segundos enquanto a janela estiver aberta. Para cada classe, ela mostra os núcleos físicos e quantos dos processadores lógicos estão estacionados. Em Intel com classes 0 e 1, as letras E e P indicam a classificação por eficiência relatada pelo Windows. O sistema pode estacionar somente parte das threads de um núcleo.
+
+- **Ajustes do plano** exibe valores configurados para tomada e bateria. A coluna de bateria também pode existir em desktops. EPP menor indica preferência por desempenho. O mínimo de núcleos não estacionados define um limite do plano. Para ver o comportamento instantâneo, use a linha ao vivo. O mínimo da CPU em 100% não confirma frequência máxima. Firmware, driver e modo de energia podem influenciar o resultado.
+- **Windows e firmware** informa a origem de cada valor. “Sem valor explícito” significa que a preferência ou política consultada está ausente. O padrão pode variar. A presença da tabela HPET não confirma que o Windows usa esse temporizador. A tabela WPBT não comprova execução de software. O BCD requer administrador e descreve as opções de inicialização. O cache de gravação corresponde ao dispositivo do Windows indicado pelo driver. Se o driver não responder, a indicação será “Sem dados”. Opções de firmware sem leitura confiável ficam marcadas para conferência na UEFI.
+- **Comparar** usa o plano ativo e outro plano instalado. Escolha a alimentação e desmarque **Só diferenças** para ver todos os índices, inclusive os que não se aplicam ao processador presente. Passe o mouse sobre uma linha para conferir os identificadores. Valores ausentes ficam fora da contagem de diferenças. Em Intel com duas classes 0 e 1 há um exemplo Gaming e em Intel com uma classe 0 há um exemplo HTPC. Os exemplos comparam somente valores da tomada e não constituem recomendações para todo PC. Máquinas AMD mantêm a comparação entre planos reais.
+- **Planos** identifica cada esquema pelo início do GUID. Dois planos só aparecem juntos se a leitura estiver completa e as chaves e valores coincidirem tanto na tomada quanto na bateria. Passe o mouse sobre a linha para ver o GUID completo.
+
+Na tela de proteções, **Salvar relatório** inclui o diagnóstico. O TXT registra a leitura pontual. No JSON, `EnergiaCpu` inclui o instante, a topologia, os planos, os grupos equivalentes, as preferências e os índices brutos de `ValoresAtivosACDC` em pares na ordem tomada e bateria. O relatório não guarda uma série temporal. Em um atendimento, registre uma leitura antes e outra depois de uma mudança.
 
 ### CTT WinUtil
 

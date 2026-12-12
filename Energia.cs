@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 namespace WatchBits
 {
-    internal static class Energia
+    internal static partial class Energia
     {
         [DllImport("powrprof.dll"),DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         static extern uint PowerGetActiveScheme(IntPtr raiz,out IntPtr esquema);

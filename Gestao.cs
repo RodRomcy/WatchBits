@@ -37,6 +37,7 @@ namespace WatchBits
             Botao("Elevar").IsEnabled=!Sistema.Admin;
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
+            Botao("AbrirEnergia").Click += delegate { AbrirEnergia(); };
             Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
             Botao("Gamer").Click += async delegate {
                 var botao=Botao("Gamer");

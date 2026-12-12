@@ -1,4 +1,4 @@
-WatchBits  ·  Painel do Windows|WatchBits  ·  Windows dashboard
+WatchBits 2.8  ·  Painel do Windows|WatchBits 2.8  ·  Windows dashboard
 Alternar tema claro e escuro|Switch light and dark mode
 Tema escuro|Dark mode
 Salvar relatório|Save report
@@ -281,7 +281,7 @@ Processador não identificado|Unidentified processor
 Placa-mãe e BIOS|Motherboard and BIOS
 Posições de intercalação|Interleave positions
 Driver de vídeo|Graphics driver
-Plano de energia|Power plan
+Energia e CPU   ↗|Power & CPU   ↗
 Não confirmado|Unconfirmed
 Módulos de memória|Memory modules
 Telas|Displays
@@ -303,3 +303,4 @@ A distribuição dos módulos não confirma o modo em tempo real.|Module placeme
 XMP/EXPO não confirmado|XMP/EXPO unconfirmed
 Para confirmar o perfil XMP/EXPO, consulte a UEFI.|Check UEFI to confirm the XMP/EXPO profile.
 Dados incompletos dos módulos|Incomplete module data
+Plano de energia|Power plan

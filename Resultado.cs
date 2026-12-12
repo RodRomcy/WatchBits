@@ -60,6 +60,7 @@ namespace WatchBits
         public int? Processos { get; set; }
         public string ConfiguracaoVbs { get; set; }
         public Equipamento Equipamento {get;set;}
+        public LeituraEnergia EnergiaCpu {get;set;}
         public Area[] Areas { get; set; }
 
         public string Json()
@@ -87,6 +88,7 @@ namespace WatchBits
             sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));
             sb.AppendLine(T("Processos na consulta")+"    " + (Processos.HasValue ? Processos.ToString() : T("Sem dados")));
             sb.AppendLine(T("Configuração local do VBS")+"    " + T(ConfiguracaoVbs));
+            if(EnergiaCpu!=null)sb.Append(EnergiaCpu.Texto(Fabricante,h));
             foreach (var a in Areas)
             {
                 sb.AppendLine().AppendLine(T(a.Nome).ToUpperInvariant() + "   |   " + T(a.Estado));

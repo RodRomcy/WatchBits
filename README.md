@@ -15,7 +15,9 @@ The system overview can include Windows, processor, motherboard and BIOS, memory
 
 The app is portable and installs no services. It includes Portuguese and English, light and dark themes, TXT/JSON reports, a shortcut to the latest CTT WinUtil, and a Windows Gamer section.
 
-[Download WatchBits 2.7.1 for Windows x64](WatchBits-2.7.1-Portable.zip) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
+**New in 2.8** · Open **Power & CPU** in the system overview. See active plan settings on AC and battery, the effective Windows mode, and live CPU parking by efficiency class. Compare installed plans, find matching copies, and review Windows settings and firmware indicators. On supported Intel topologies you can also compare against a Gaming or HTPC example. This panel is read-only.
+
+[Download WatchBits 2.8 for Windows x64](WatchBits-2.8-Portable.zip) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
 
 Extract the ZIP and run `WatchBits.exe`. You can also copy just the executable to a USB drive. **Gamer** works offline and offers basic shortcuts if PowerShell scripts are blocked. **CTT WinUtil** asks for confirmation, opens Windows PowerShell as administrator, and checks the latest stable download against GitHub's SHA-256 before starting it.
 
@@ -41,7 +43,9 @@ O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais
 
 O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
 
-[Baixar WatchBits 2.7.1 para Windows x64](WatchBits-2.7.1-Portable.zip) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
+**Novidade da 2.8** · Abra **Energia e CPU** no resumo do computador. Confira os ajustes do plano ativo na tomada e na bateria, o modo efetivo do Windows e o estacionamento ao vivo por classe da CPU. Compare planos instalados, identifique cópias equivalentes e consulte ajustes do Windows e indicadores do firmware. Em topologias Intel compatíveis, compare também com um exemplo Gaming ou HTPC. Esse painel é somente leitura.
+
+[Baixar WatchBits 2.8 para Windows x64](WatchBits-2.8-Portable.zip) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
 
 Extraia o ZIP e abra `WatchBits.exe`. Para levar em um pendrive, basta copiar o executável. **Gamer** funciona offline e oferece atalhos básicos se o PC bloquear scripts do PowerShell. **CTT WinUtil** pede confirmação, abre o Windows PowerShell como administrador e confere o SHA-256 da versão estável mais recente antes de executá-la.
 

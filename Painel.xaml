@@ -301,10 +301,13 @@
        <TextBlock Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
-      <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,10,0">
-       <TextBlock Text="{DynamicResource Frase228}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Plano" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
-      </StackPanel>
+      <Button x:Name="AbrirEnergia" Grid.Row="4" Grid.Column="2" Margin="0,-3,10,-3" Padding="6,2"
+              Style="{StaticResource Compacto}" Background="{DynamicResource CorEFF4FD}" BorderBrush="{DynamicResource CorD4E3FF}">
+       <StackPanel>
+        <TextBlock Text="{DynamicResource Frase228}" Style="{StaticResource Legenda}" Foreground="{DynamicResource Cor007F9E}"/>
+        <TextBlock x:Name="Plano" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="42"/>
+       </StackPanel>
+      </Button>
       <StackPanel Grid.Row="4" Grid.Column="3" Margin="0,0,8,0">
        <TextBlock Text="Secure Boot" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Boot" Style="{StaticResource Info}" Text="…"/>
