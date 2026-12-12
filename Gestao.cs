@@ -1,0 +1,400 @@
+using System;
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.IO;
+using System.Text;
+using System.Threading.Tasks;
+using System.Collections.Generic;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using System.Web.Script.Serialization;
+using System.Reflection;
+
+namespace Vigia
+{
+    internal sealed partial class Painel
+    {
+        private bool EmInicio { get { return Obter<RadioButton>("VerInicio").IsChecked == true; } }
+        private string Classe { get { return Obter<RadioButton>("Serv").IsChecked==true ? "Serviços" : Obter<RadioButton>("Agend").IsChecked==true ? "Tarefas" : "Aplicativos"; } }
+        private DataGrid Tabela { get { return Obter<DataGrid>("Tabela"); } }
+        private ComboBox Filtro { get { return Obter<ComboBox>("Filtro"); } }
+        private ComboBox Modo { get { return Obter<ComboBox>("NovoModo"); } }
+        private TextBox Busca { get { return Obter<TextBox>("Busca"); } }
+        private bool mudando, carregando;
+        private int geracao;
+        private Arranque inventario;
+        private Entrada[] visiveis=new Entrada[0];
+        private string instanteLista;
+        private int? processosLista;
+        private readonly DispatcherTimer relogio = new DispatcherTimer();
+        private readonly Func<string,Arranque> lerLista;
+        private readonly Func<string,string,bool> confirmar;
+
+        private void Configurar()
+        {
+            Botao("Elevar").IsEnabled=!Sistema.Admin;
+            if(Sistema.Admin) Botao("Elevar").Content="Administrador";
+            Botao("Elevar").Click += delegate { Elevar(); };
+            Botao("Gamer").Click += async delegate {
+                Botao("Gamer").IsEnabled=false;
+                try { await AbrirScript(false); }
+                catch(Exception ex) { Avisar(ex); }
+                finally { Botao("Gamer").IsEnabled=true; }
+            };
+            Botao("Contador").Click += delegate { Abrir(Path.Combine(Environment.SystemDirectory,"Taskmgr.exe")); };
+            relogio.Interval=TimeSpan.FromSeconds(3);
+            relogio.Tick += delegate { Contar(); };
+            Tela.Loaded += delegate { Contar(); relogio.Start(); };
+            Tela.Closed += delegate { relogio.Stop(); };
+            foreach(string pagina in new[]{"VerInicio","VerProtecoes"})
+                Obter<RadioButton>(pagina).Checked+=async delegate {
+                    Obter<Grid>("Protecao").Visibility=EmInicio?Visibility.Collapsed:Visibility.Visible;
+                    Obter<Border>("Inicio").Visibility=EmInicio?Visibility.Visible:Visibility.Collapsed;
+                    if(EmInicio) await CarregarLista(false);
+                    else { geracao++; carregando=false; Habilitar(); Rodape(); }
+                };
+            foreach(string origem in new[]{"Apps","Serv","Agend"})
+                Obter<RadioButton>(origem).Checked+=async delegate { if(EmInicio) await CarregarLista(true); };
+            Busca.TextChanged+=delegate { Filtrar(); };
+            Filtro.SelectionChanged+=delegate { Filtrar(); };
+            Obter<CheckBox>("Editaveis").Checked+=delegate { Filtrar(); };
+            Obter<CheckBox>("Editaveis").Unchecked+=delegate { Filtrar(); };
+            Tabela.SelectionChanged+=delegate { Selecionar(); };
+            Tabela.SizeChanged+=delegate {
+                double area=Math.Max(700,Tabela.ActualWidth-SystemParameters.VerticalScrollBarWidth-4);
+                double[] proporcao={0.39,0.235,0.205,0.17};
+                for(int col=0;col<proporcao.Length;col++)
+                    Tabela.Columns[col].Width=new DataGridLength(Math.Floor(area*proporcao[col]));
+            };
+            Botao("Aplicar").Click+=async delegate { await Aplicar(); };
+            Botao("Nativo").Click+=delegate { AbrirWindows(); };
+            Botao("Autoruns").Click+=delegate { Abrir("https://learn.microsoft.com/pt-br/sysinternals/downloads/autoruns"); };
+            Botao("Salvar").ToolTip=Botao("Copiar").ToolTip="Na inicialização, o relatório inclui as linhas filtradas da lista atual.";
+        }
+
+        private void Contar()
+        {
+            int? n=Sistema.Contar();
+            Botao("Contador").Content=n.HasValue ? n+" processos em execução   ↗" : "Gerenciador de Tarefas   ↗";
+        }
+
+        internal static async Task AbrirScript(bool cpu)
+        {
+            var exe=Assembly.GetExecutingAssembly();
+            string diretorio=Path.GetDirectoryName(exe.Location);
+            string nome=cpu ? "Vigia-CPU.ps1" : "Windows-Gamer.ps1";
+            string caminho=Path.Combine(diretorio,nome);
+            using(var referencia=exe.GetManifestResourceStream(nome))
+            using(var memoria=new MemoryStream())
+            {
+                referencia.CopyTo(memoria);
+                var codigo=memoria.ToArray();
+                if(!File.Exists(caminho))
+                    using(var arquivo=new FileStream(caminho,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+                        arquivo.Write(codigo,0,codigo.Length);
+                using(var arq=new FileStream(caminho,FileMode.Open,FileAccess.Read,FileShare.Read))
+                {
+                    if(arq.Length!=codigo.Length || !new BinaryReader(arq).ReadBytes(codigo.Length).SequenceEqual(codigo))
+                        throw new IOException("A cópia de "+nome+" difere da versão do Vigia. Use os arquivos do mesmo pacote.");
+                    var inicio=new ProcessStartInfo {
+                        FileName=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
+                        Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\""+(cpu?" -Painel":""),
+                        WorkingDirectory=Environment.SystemDirectory, UseShellExecute=false, CreateNoWindow=true,
+                        RedirectStandardError=true
+                    };
+                    using(var processo=Process.Start(inicio))
+                    {
+                        string erro=await processo.StandardError.ReadToEndAsync();
+                        await Task.Run(()=>processo.WaitForExit());
+                        if(processo.ExitCode!=0)
+                            throw new IOException("O Windows PowerShell não conseguiu abrir o painel.\n"+erro);
+                    }
+                }
+            }
+        }
+
+        private void Rodape()
+        {
+            Texto("Rodape").Text=carregando || ocupado ? "Consultando o Windows…" :
+                EmInicio ? "Lista atualizada em "+instanteLista :
+                dados!=null ? "Última consulta em "+dados.Instante : "Consulta indisponível.";
+        }
+
+        private void Habilitar()
+        {
+            bool livre=!mudando && !ocupado && !carregando;
+            Botao("Atualizar").IsEnabled=livre;
+            Botao("Salvar").IsEnabled=Botao("Copiar").IsEnabled=livre && (EmInicio ? inventario!=null : dados!=null);
+            Obter<ProgressBar>("Progresso").Visibility=livre ? Visibility.Collapsed : Visibility.Visible;
+            Obter<WrapPanel>("Comandos").IsEnabled=livre;
+            Obter<Border>("Inicio").IsEnabled=!mudando;
+            Obter<RadioButton>("VerProtecoes").IsEnabled=Obter<RadioButton>("VerInicio").IsEnabled=!mudando;
+            Botao("Elevar").IsEnabled=!Sistema.Admin && !mudando;
+        }
+
+        private async Task Recarregar()
+        {
+            Contar();
+            if(EmInicio) await CarregarLista(false);
+            else await Atualizar();
+        }
+
+        private void Abrir(string alvo)
+        {
+            try { Process.Start(new ProcessStartInfo(alvo){UseShellExecute=true, WorkingDirectory=Environment.SystemDirectory}); }
+            catch(Exception ex) { Avisar(ex); }
+        }
+
+        private void Elevar()
+        {
+            if(Sistema.Admin) return;
+            try {
+                string pagina=EmInicio ? (Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps") : "Tab"+atual;
+                var p=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,"--pagina "+pagina)
+                    { UseShellExecute=true, Verb="runas", WorkingDirectory=Environment.SystemDirectory });
+                if(p!=null) { p.Dispose(); Tela.Close(); }
+            }
+            catch(Win32Exception ex) { if(ex.NativeErrorCode!=1223) Avisar(ex); }
+            catch(Exception ex) { Avisar(ex); }
+        }
+
+        internal void AbrirPagina(string id)
+        {
+            if(id=="Serv" || id=="Agend" || id=="Apps")
+            {
+                Obter<RadioButton>(id).IsChecked=true;
+                Obter<RadioButton>("VerInicio").IsChecked=true;
+            }
+            else if(id=="Tab1" || id=="Tab2" || id=="Tab3") Obter<RadioButton>(id).IsChecked=true;
+        }
+
+        private void AbrirWindows()
+        {
+            if(Classe=="Aplicativos") Abrir("ms-settings:startupapps");
+            else Abrir(Path.Combine(Environment.SystemDirectory,Classe=="Serviços"?"services.msc":"taskschd.msc"));
+        }
+
+        private Button Comando(string rotulo,Action acao)
+        {
+            var b=new Button{Content=rotulo,Style=(Style)Tela.FindResource("Compacto"),Margin=new Thickness(0,0,8,8)};
+            b.Click+=delegate{acao();};
+            Obter<WrapPanel>("Comandos").Children.Add(b);
+            return b;
+        }
+
+        internal void Acoes(int indice)
+        {
+            Obter<WrapPanel>("Comandos").Children.Clear();
+            if(indice==2)
+            {
+                var perfis=Comando("Gerenciar perfis de CPU   ↗", async delegate {
+                    try {
+                        Tela.IsEnabled=false;
+                        await AbrirScript(true);
+                        if(Tela.IsVisible) await Atualizar();
+                    }
+                    catch(Exception ex){ Avisar(ex); }
+                    finally { Tela.IsEnabled=true; }
+                });
+                perfis.ToolTip="Perfis, prévia, backups, restauração e verificação oficial";
+                if(!Sistema.Admin) Comando("Abrir como administrador",Elevar);
+            }
+            if(indice==0) Comando("Abrir Microsoft Defender   ↗",()=>Abrir("windowsdefender://threat"));
+            if(indice==3) Comando("Proteção contra exploits   ↗",()=>Abrir("windowsdefender://exploitprotection"));
+            if(indice!=1) return;
+            Comando("Isolamento do núcleo   ↗",()=>Abrir("windowsdefender://coreisolation"));
+            if(dados==null) return;
+            try
+            {
+                int? antes=Sistema.LerVbs();
+                string bloqueio=Sistema.RestricaoVbs();
+                if(bloqueio!=null) { Texto("Nota").Text+=" "+bloqueio; return; }
+                if(antes!=1) Comando("Ativar VBS",()=>MudarVbs(antes,1));
+                if(antes!=0) Comando("Desativar VBS",()=>MudarVbs(antes,0));
+                if(antes!=null) Comando("Usar padrão",()=>MudarVbs(antes,null)).ToolTip="Remover a preferência local de VBS";
+                var linha=new Medida{Item="Configuração local do VBS",Valor=Sistema.EstadoVbs(antes),Sinal="Normal"};
+                Obter<StackPanel>("Linhas").Children.Insert(0,Linha(linha));
+            }
+            catch { Texto("Nota").Text+=" Configuração local indisponível."; }
+        }
+
+        private bool Perguntar(string titulo,string texto)
+        {
+            if(confirmar!=null) return confirmar(titulo,texto);
+            return MessageBox.Show(Tela,texto,titulo,MessageBoxButton.YesNo,MessageBoxImage.Question,
+                MessageBoxResult.No)==MessageBoxResult.Yes;
+        }
+
+        private void MudarVbs(int? antes,int? depois)
+        {
+            if(!Sistema.Admin)
+            {
+                if(Perguntar("Permissão de administrador","Abrir o Vigia como administrador? Selecione a ação novamente na janela elevada.")) Elevar();
+                return;
+            }
+            string msg=depois==0 ? "Desativar o VBS reduz o isolamento das proteções dependentes." :
+                depois==1 ? "Solicitar a ativação do VBS neste computador." : "Remover a preferência local e deixar a decisão para o Windows.";
+            if(!Perguntar("Configuração do VBS",msg+"\n\n"+Sistema.EstadoVbs(antes)+"  →  "+Sistema.EstadoVbs(depois)+
+                "\n\nAplica-se após reiniciar. A integridade da memória, o Credential Guard e políticas do sistema podem manter o VBS ativo. Esses controles serão preservados.\n\nConfirmar a mudança local?")) return;
+            try {
+                Sistema.AplicarVbs(antes,depois);
+                dados.ConfiguracaoVbs=Sistema.EstadoVbs(depois);
+                Detalhar(1);
+                Texto("Nota").Text="Preferência salva. Reinicie o PC quando for conveniente e verifique o estado do VBS novamente.";
+                MessageBox.Show(Tela,Texto("Nota").Text,"Vigia",MessageBoxButton.OK,MessageBoxImage.Information);
+            }
+            catch(Exception ex) { Avisar(ex); }
+        }
+
+        internal async Task CarregarLista(bool limpar,string manter=null)
+        {
+            int minha=++geracao;
+            string classe=Classe;
+            string id=manter ?? (limpar ? null : Tabela.SelectedItem==null ? null : ((Entrada)Tabela.SelectedItem).Chave);
+            carregando=true;
+            inventario=null;
+            visiveis=new Entrada[0];
+            Tabela.ItemsSource=null;
+            Texto("Contagem").Text="Consultando "+classe.ToLower()+"…";
+            Habilitar();
+            Rodape();
+            Botao("Nativo").Content=classe=="Serviços"?"Abrir Serviços   ↗":classe=="Tarefas"?"Abrir Agendador   ↗":"Apps de inicialização   ↗";
+            Tabela.Columns[1].Header=classe=="Serviços"?"Agora":classe=="Tarefas"?"Gatilho":"Origem";
+            Tabela.Columns[2].Header=classe=="Serviços"?"Tipo de início":"Inicialização";
+            if(limpar || Filtro.ItemsSource==null)
+            {
+                Busca.Clear();
+                Obter<CheckBox>("Editaveis").IsChecked=false;
+                Filtro.ItemsSource=classe=="Serviços"?new[]{"Todos os serviços","Automáticos","Manuais","Desativados","Em execução"}:
+                    classe=="Tarefas"?new[]{"Boot, logon e sessão","Todas as tarefas","Boot","Logon","Sessão","Desabilitadas"}:
+                    new[]{"Todos os aplicativos","Habilitados","Desabilitados","Registro","Pasta Inicializar"};
+                Filtro.SelectedIndex=0;
+            }
+            Selecionar();
+            try
+            {
+                var lista=await Task.Run(()=>lerLista(classe));
+                if(geracao!=minha) return;
+                inventario=lista;
+                instanteLista=DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                processosLista=Sistema.Contar();
+                Contar();
+                Filtrar();
+                if(id!=null)
+                {
+                    var anterior=visiveis.FirstOrDefault(i=>i.Chave==id);
+                    if(anterior!=null) { Tabela.SelectedItem=anterior; Tabela.ScrollIntoView(anterior); }
+                }
+            }
+            catch(Exception ex) { if(geracao==minha) { Texto("Contagem").Text="Falha ao consultar "+classe; Avisar(ex); } }
+            finally { if(geracao==minha) { carregando=false; Habilitar(); Rodape(); } }
+        }
+
+        private static bool InicioTarefa(Entrada e)
+        {
+            return e.Origem.Contains("Boot") || e.Origem.Contains("Logon") || e.Origem.Contains("Sessão");
+        }
+
+        private void Filtrar()
+        {
+            string busca=Busca.Text.Trim();
+            Texto("DicaBusca").Visibility=busca.Length==0 ? Visibility.Visible : Visibility.Collapsed;
+            if(inventario==null) return;
+            IEnumerable<Entrada> q=inventario.Itens;
+            if(Obter<CheckBox>("Editaveis").IsChecked==true) q=q.Where(e=>e.Alterar!=null);
+            if(busca!="") q=q.Where(e=>(e.Nome+" "+e.Detalhe+" "+e.Origem).IndexOf(busca,StringComparison.CurrentCultureIgnoreCase)>=0);
+            string f=Filtro.SelectedItem as string;
+            switch(f)
+            {
+                case "Automáticos": case "Habilitados": q=q.Where(e=>e.Ativa==true); break;
+                case "Manuais": q=q.Where(e=>e.Estado=="Manual"); break;
+                case "Desativados": q=q.Where(e=>e.Estado=="Desativado"); break;
+                case "Em execução": q=q.Where(e=>e.Origem==f); break;
+                case "Desabilitadas": case "Desabilitados": q=q.Where(e=>e.Ativa==false); break;
+                case "Registro": q=q.Where(e=>!e.Origem.StartsWith("Inicializar")); break;
+                case "Pasta Inicializar": q=q.Where(e=>e.Origem.StartsWith("Inicializar")); break;
+                case "Boot, logon e sessão": q=q.Where(InicioTarefa); break;
+                case "Boot": case "Logon": case "Sessão": q=q.Where(e=>e.Origem.Contains(f)); break;
+            }
+            visiveis=q.OrderByDescending(e=>e.Ativa==true).ThenBy(e=>e.Nome,StringComparer.CurrentCultureIgnoreCase).ToArray();
+            Tabela.ItemsSource=visiveis;
+            string quantidade=visiveis.Length+" de "+inventario.Itens.Count+" na lista    ·    "+visiveis.Count(e=>e.Ativa==true)+
+                (Classe=="Serviços"?" automáticos":Classe=="Tarefas"?" habilitadas":" habilitados");
+            if(inventario.Falhas.Count>0) quantidade+="    ·    Leitura parcial ("+inventario.Falhas.Count+" falhas)";
+            Texto("Contagem").Text=quantidade;
+            Texto("Contagem").ToolTip=inventario.Falhas.Count==0?null:string.Join("\n",inventario.Falhas.Take(8));
+            Selecionar();
+        }
+
+        private void Selecionar()
+        {
+            var e=Tabela.SelectedItem as Entrada;
+            Button aplicar=Botao("Aplicar");
+            bool editar=e!=null && e.Alterar!=null;
+            bool elevar=editar && e.Admin && !Sistema.Admin;
+            Modo.Visibility=editar && e.Servico && !elevar?Visibility.Visible:Visibility.Collapsed;
+            if(Modo.Visibility==Visibility.Visible)
+            {
+                Modo.ItemsSource=new[]{"Automático","Manual","Desativado"}.Where(t=>t!=e.Estado).ToArray();
+                Modo.SelectedIndex=0;
+            }
+            Texto("Item").Text=e!=null ? e.Nome+"   ·   "+e.Estado : "Selecione uma linha para ver os detalhes";
+            Texto("Local").Text=e!=null?e.Detalhe:Classe=="Tarefas"?"O filtro inicial inclui tarefas de boot, logon e mudança de sessão.":
+                Classe=="Serviços"?"Alterar o tipo de início preserva os processos em execução.":"Entradas do Registro e das pastas Inicializar. Veja também Apps de inicialização.";
+            Texto("Local").ToolTip=e==null?null:e.Detalhe+"\n"+e.Motivo;
+            Texto("Item").ToolTip=e==null?null:e.Nome;
+            aplicar.IsEnabled=e!=null;
+            aplicar.ToolTip=e==null ? null : e.Motivo;
+            aplicar.Content=e==null?"Ajustar":!editar?"Abrir no Windows   ↗":elevar?"Abrir como administrador":e.Servico?"Aplicar":e.Ativa==true?"Desabilitar":"Habilitar";
+        }
+
+        private async Task Aplicar()
+        {
+            var e=Tabela.SelectedItem as Entrada;
+            if(e==null || mudando || carregando || ocupado) return;
+            if(e.Alterar==null) { AbrirWindows(); return; }
+            if(e.Admin && !Sistema.Admin) { Elevar(); return; }
+            string alvo=e.Servico?(string)Modo.SelectedItem:e.Ativa==true?"Desativar":"Ativar";
+            if(alvo==null) return;
+            string efeito=e.Servico?"Muda o tipo de início. Os serviços em execução continuam ativos.":
+                e.Categoria=="Tarefas"?"A alteração vale para todos os gatilhos desta tarefa.":"A alteração passa a valer no próximo logon.";
+            if(!Perguntar("Confirmar ajuste",e.Nome+"\n"+e.Origem+"   ·   "+e.Estado+"  →  "+alvo+
+                "\n\n"+e.Detalhe+"\n\n"+efeito+"\n\nAplicar somente a este item?")) return;
+            mudando=true;
+            Habilitar();
+            bool ok=false;
+            try { await Task.Run(()=>e.Alterar(alvo)); ok=true; }
+            catch(Exception ex)
+            {
+                if(ex is UnauthorizedAccessException || ex.HResult==unchecked((int)0x80070005))
+                    Avisar(new UnauthorizedAccessException("Acesso negado. Verifique as permissões do item ou abra o painel como administrador."));
+                else Avisar(ex);
+            }
+            try { await CarregarLista(false,e.Chave); }
+            finally
+            {
+                mudando=false;
+                Habilitar();
+            }
+            if(ok) Confirmar("Alteração confirmada pelo Windows.");
+        }
+
+        private string RelatorioLista(bool json)
+        {
+            var itens=visiveis.Select(e=>new {e.Nome,e.Origem,e.Estado}).ToArray();
+            if(json) return new JavaScriptSerializer().Serialize(new{
+                Instante=instanteLista, Processos=processosLista, Grupo=Classe,
+                Filtro=Filtro.SelectedItem, Exibidos=itens.Length, Total=inventario.Itens.Count,
+                Falhas=inventario.Falhas.Count, Itens=itens
+            });
+            var s=new StringBuilder();
+            s.AppendLine("VIGIA    /    INICIALIZAÇÃO    /    "+Classe.ToUpperInvariant());
+            s.AppendLine(instanteLista+"   ·   "+processosLista+" processos");
+            s.AppendLine(Texto("Contagem").Text).AppendLine();
+            foreach(var linha in itens) s.AppendLine(linha.Nome+"   |   "+linha.Origem+"   |   "+linha.Estado);
+            return s.ToString();
+        }
+    }
+}

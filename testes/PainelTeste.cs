@@ -1,0 +1,103 @@
+using System;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using System.Threading.Tasks;
+using Vigia;
+
+class PainelTeste
+{
+    private static bool ligado=true, aprovar=false;
+    private static int propostas, gravacoes;
+    static Arranque Exemplo(string grupo)
+    {
+        var a=new Arranque();
+        for(int i=0;i<18;i++)
+        {
+            var e=new Entrada{Chave="app"+i, Nome="Aplicativo de teste "+i, Origem=i%2==0?"Registro · Usuário":"Inicializar · PC",
+                Ativa=i==0 ? ligado : i%3==0, Detalhe=@"C:\Aplicativos\Exemplo\editor.exe",Categoria=grupo};
+            e.Estado=e.Ativa==true?"Habilitado":"Desabilitado";
+            if(i==0) e.Alterar=m=>{ligado=m=="Ativar";gravacoes++;};
+            a.Itens.Add(e);
+        }
+        return a;
+    }
+
+    static void Verificar(bool ok,string msg)
+    {
+        if(!ok) throw new Exception(msg);
+    }
+
+    static void Foto(Grid raiz,string pasta,string id,int w,int h)
+    {
+        if(pasta==null) return;
+        var size=new Size(w,h);
+        raiz.Measure(size);
+        raiz.Arrange(new Rect(size));
+        raiz.UpdateLayout();
+        var bmp=new RenderTargetBitmap(w,h,96,96,PixelFormats.Pbgra32);
+        bmp.Render(raiz);
+        var enc=new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(bmp));
+        using(var stream=File.Create(Path.Combine(pasta,"painel"+id+".png"))) enc.Save(stream);
+    }
+
+    static async Task Esperar(Button atualizar)
+    {
+        for(int i=0;i<100 && !atualizar.IsEnabled;i++) await Task.Delay(20);
+        Verificar(atualizar.IsEnabled,"Tempo limite da lista");
+    }
+
+    static async Task Rodar(string pasta)
+    {
+        var p=new Painel(Exemplo,(titulo,texto)=>{
+            Verificar(texto.Contains("Aplicativo de teste 0"),"Item da confirmação");
+            propostas++;
+            return aprovar;
+        });
+        var raiz = p.Obter<Grid>("Raiz");
+        raiz.Background = p.Tela.Background;
+        var tabela=p.Obter<DataGrid>("Tabela");
+        var salvar=p.Obter<Button>("Aplicar");
+        var atualizar=p.Obter<Button>("Atualizar");
+        p.Obter<RadioButton>("VerInicio").IsChecked=true;
+        await Esperar(atualizar);
+        Verificar(tabela.Items.Count==18,"Faltam entradas");
+        tabela.SelectedIndex=0;
+        Foto(raiz,pasta,"6",1094,779);
+        p.Obter<TextBox>("Busca").Text="de teste 0";
+        Verificar(tabela.Items.Count==1,"Busca por título");
+        tabela.SelectedIndex=0;
+        Foto(raiz,pasta,"7",886,591);
+        salvar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(ligado && propostas==1 && gravacoes==0,"Cancelar deve preservar o estado");
+        aprovar=true;
+        salvar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Esperar(atualizar);
+        Verificar(!ligado && gravacoes==1 && salvar.Content.ToString()=="Habilitar","Mudança e releitura");
+        salvar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await Esperar(atualizar);
+        Verificar(ligado && gravacoes==2,"Reativar entrada");
+        p.Obter<ComboBox>("Filtro").SelectedIndex=2;
+        Verificar(tabela.Items.Count==0,"Filtro de desabilitados");
+        p.Obter<TextBox>("Busca").Text="";
+        Verificar(tabela.Items.Count==12,"Combinação de filtros");
+        p.Obter<RadioButton>("VerProtecoes").IsChecked=true;
+        Verificar(p.Obter<Border>("Inicio").Visibility==Visibility.Collapsed,"Navegação");
+        Console.WriteLine("Interface, filtros, cancelamento e alternância simulada verificados.");
+    }
+
+    [STAThread]
+    public static int Main(string[] args)
+    {
+        var app=new Application();
+        app.Dispatcher.InvokeAsync((Action)(async delegate {
+            try { await Rodar(args.Length==1?args[0]:null); app.Shutdown(0); }
+            catch(Exception ex) { Console.Error.WriteLine(ex); app.Shutdown(1); }
+        }));
+        return app.Run();
+    }
+}

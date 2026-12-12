@@ -1,0 +1,96 @@
+# Vigia 2.2
+
+O Vigia reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
+
+## Como usar
+
+Abra o Vigia.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
+
+Abrir o painel e atualizar os dados são operações de leitura. Os ajustes são individuais e exigem confirmação. **Abrir como administrador** reabre a mesma seção e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas de usuário serão as da conta elevada.
+
+## Perfis de CPU
+
+Abra **Proteções → Mitigações de CPU → Gerenciar perfis de CPU**. O Vigia inclui uma cópia adaptada de Mitigacoes_Execucao_Especulativa.ps1, chamada Vigia-CPU.ps1. Abre a janela com o parâmetro -Painel e preserva o menu de console quando iniciado sem parâmetros. O executável contém os dois scripts e confere o conteúdo de cada cópia antes de abri-la.
+
+O painel mostra os perfis compatíveis com o fabricante identificado. O catálogo inclui os 12 perfis do script original. A seleção de padrão limpa as demais escolhas. Para combinar perfis, marque as opções e confira a prévia. A combinação substitui o valor inteiro da configuração no Windows. Não é cumulativa com configurações anteriores que não estejam na seleção.
+
+O perfil desligar-v2 altera a preferência do Spectre v2. O perfil desligar-tudo se refere ao conjunto de mitigações de execução especulativa coberto pelo script. Ele não altera Defender, VBS ou CFG. Esses dois perfis reduzem a proteção. O efeito das opções e o suporte dependem do hardware, do firmware e do Windows. Consulte [KB4073119](https://support.microsoft.com/help/4073119) e [KB4074629](https://support.microsoft.com/help/4074629).
+
+Use **Abrir como administrador** antes de entrar no gerenciador para aplicar, salvar backups ou restaurá-los. O painel exige confirmação e cria uma cópia antes de mudar a configuração. O programa mantém o formato e a pasta de backups do script original em %ProgramData%\MitigacoesEspeculativas\Backup. O histórico é compartilhado e o script mantém os 20 grupos mais recentes. Selecione uma data para recuperar seus valores. **Padrão do Windows** remove as substituições em vez de restaurar um backup.
+
+Reinicie o computador manualmente após aplicar e confira a leitura do kernel na tela de CPU. O painel de perfis também oferece relatório TXT, ajuda e consulta pelo módulo SpeculationControl, se disponível. A instalação do módulo é opcional pela PowerShell Gallery. O programa não muda a política de execução para carregar o módulo.
+
+Os testes de gravação e restauração foram feitos com um Registro simulado. A consulta real e a interface foram verificadas em Intel. A compatibilidade AMD foi testada pela lógica dos perfis.
+
+## Windows Gamer
+
+Abra **Gamer** no topo do Vigia. O script Windows-Gamer.ps1 acompanha o programa. Se estiver ausente, o Vigia cria uma cópia na própria pasta usando a versão incorporada. O botão confere o conteúdo antes de abrir o Windows PowerShell. Também é possível executar o script diretamente em uma sessão de 64 bits do Windows PowerShell 5.1.
+
+1. Registre o estado das proteções e faça as capturas de referência com a mesma cena, resolução e limite de FPS.
+2. Use **Abrir como administrador** no Vigia, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.
+3. Ao confirmar **Testar sem VBS e HVCI**, o script salva as preferências de VBS e da integridade da memória em HKLM\SOFTWARE\Vigia\GamerV1, em EstadoOriginal. Só então solicita a desativação local de ambos. Isso reduz o isolamento do kernel. Jogos com requisitos específicos de segurança podem deixar de abrir.
+4. Reinicie manualmente e confira os indicadores em **Gamer**. A presença de VBS depois do reinício significa que a solicitação local não bastou. O script respeita bloqueios e não força o resultado. O registro da preferência não garante que ela permaneça indefinidamente após políticas, atualizações ou alterações do sistema.
+5. Para voltar, abra **Gamer** como administrador, clique em **Restaurar configuração**, confirme e reinicie. A restauração recupera os dois valores, inclusive a ausência de uma preferência anterior. Ela continua disponível após o fechamento do programa. Durante o teste, evite editar essas preferências por outra ferramenta. Se o painel indicar conflitos ou políticas, a cópia é preservada.
+
+O botão isolado da aba **Proteções → VBS** altera apenas a preferência do VBS. O teste em **Gamer** inclui HVCI. A restauração de Gamer cobre apenas essas duas preferências. Para testar CFG separadamente, o painel abre as opções do Windows por aplicativo. Registre e restaure a opção anterior do jogo no próprio Windows. A política global de CFG e as mitigações de CPU são preservadas. Não existe uma seleção comprovadamente livre de regressão para todos os jogos Intel ou AMD.
+
+### Como medir
+
+Selecione **Comparar antes e depois**. Use o mesmo número de capturas do [PresentMon](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md) para cada etapa, de preferência três ou mais. Selecione um jogo e uma única fila de apresentação por CSV. São necessários Application, ProcessID, SwapChainAddress e MsBetweenPresents. Cada arquivo deve conter ao menos 500 intervalos positivos e 30 segundos de dados. A diferença entre as durações não pode ultrapassar 10%.
+
+O FPS de cada arquivo é 1000 dividido pelo intervalo médio em milissegundos entre chamadas de apresentação. O P99 é o percentil 99 desses intervalos. Um P99 mais alto sugere pior regularidade. O comparador mostra a mediana de cada grupo. O limite de 3% é uma heurística de triagem, sem garantia de significância estatística. Verifique também estabilidade, erros ao iniciar e compatibilidade com o anticheat. O Vigia não instala o PresentMon.
+
+ [Documentação do VBS e da integridade da memória](https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity) · [Requisitos do Vanguard](https://support-leagueoflegends.riotgames.com/hc/en-us/articles/49277523219859-Error-VAN-RESTRICTION-5)
+
+## Antes de ajustar
+
+Salve as leituras que pretende comparar. Anote o tipo de início anterior de cada serviço para poder restaurá-lo. Os relatórios são registros de consulta. O Vigia não os importa como cópias de restauração.
+
+- Em **Proteções**, o botão do Defender abre a Segurança do Windows. O painel não instala o Defender Control. O botão do CFG abre a proteção contra exploits.
+- **VBS** permite solicitar ativação ou desativação local, ou voltar ao padrão. O único valor alterado é EnableVirtualizationBasedSecurity em HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard. A opção de padrão remove essa preferência. Reinicie manualmente e consulte **VBS** novamente. Integridade da memória, Credential Guard ou políticas podem manter o VBS em execução. O programa não desliga recursos dependentes, não altera o boot nem remove bloqueios de firmware.
+- Em **Inicialização → Aplicativos**, as chaves Run do usuário e do computador, inclusive a área de 32 bits do computador, e as pastas Inicializar usam as preferências StartupApproved. O Vigia reconhece os formatos binários usuais e preserva o comando e o atalho. O formato pode variar entre versões do Windows. Use **Apps de inicialização** para aplicativos empacotados e outras entradas geridas pelo Windows. As entradas RunOnce e de política são informativas.
+- **Serviços** mostra os modos de início e o estado atual. Para os serviços elegíveis, escolha Automático, Manual ou Desativado. Manual permite que um programa, dependência ou gatilho inicie o serviço. Desativado impede novas inicializações e pode afetar dependentes. Nenhuma opção encerra um serviço em execução. Serviços de sistema, com atraso ou identificados como sensíveis são encaminhados ao console do Windows.
+- **Tarefas** abre com os gatilhos de boot, logon e mudança de sessão. Use **Todas as tarefas** para consultar as demais. A alteração de uma tarefa elegível vale para todos os gatilhos dela. As tarefas do Windows, sem gatilhos iniciais ativos ou com ações especiais ficam para o Agendador. A permissão efetiva depende da tarefa.
+
+A coluna **Ajuste** indica se a ação é direta, requer elevação ou abre a ferramenta nativa. O botão **Autoruns** abre a página da Microsoft para outros locais de inicialização, como extensões do Explorer e drivers. A lista do painel não representa todas as formas de inicialização do Windows.
+
+## O que os resultados significam
+
+- **Microsoft Defender** consulta o serviço, o modo, o antivírus, a proteção em tempo real, o bloqueio de adulterações e as assinaturas. Os nomes da Central de Segurança indicam apenas o registro dos produtos. Confira o provedor ativo em Segurança do Windows → Proteção contra vírus e ameaças → Gerenciar provedores.
+- **VBS** usa Win32_DeviceGuard. O valor 0 indica que o recurso está desativado. Com 1, o recurso está configurado e parado. Com 2, está em execução. A integridade da memória e o Credential Guard têm indicadores próprios.
+- **Mitigações de CPU** usa as classes 201 e 196 de NtQuerySystemInformation. A leitura inclui Spectre v2, Meltdown e SSBD. Para Intel, inclui BHB, MDS, MMIO, GDS e RFDS. Para AMD, inclui Retbleed, SRSO e divisão por zero. Os indicadores seguem a interpretação do SpeculationControl 1.0.19 nas verificações cobertas. O estado global do SSBD pode diferir do estado de cada processo. Uma proteção dispensada indica que o Windows ou o hardware não exige aquela mitigação. As leituras dependem da versão do Windows, do hardware e dos dados expostos pelo hipervisor. A lista não cobre todas as falhas de CPU nem verifica a versão do firmware.
+- **Control Flow Guard** mostra a política global de Get-ProcessMitigation -System. ON e OFF indicam políticas explícitas. NOTSET usa o padrão ativo para aplicativos compatíveis. O Vigia não examina cada executável nem suas exceções.
+
+## Gerar arquivo pelo PowerShell
+
+Na pasta do executável, execute um dos comandos. Um destino já existente será substituído.
+
+~~~powershell
+.\Vigia.exe --relatorio ".\relatorio.txt" | Out-Null
+.\Vigia.exe --relatorio ".\relatorio.json" | Out-Null
+~~~
+
+O código de saída 0 indica gravação concluída, inclusive quando há indicadores indisponíveis. O código 1 indica erro de execução ou gravação. O código 2 indica argumentos inválidos. O relatório inclui a versão do sistema, o modelo da CPU, os nomes de antivírus registrados e a hora local.
+
+## Compilar e testar
+
+Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o compilador do .NET Framework instalado no Windows e produz Vigia.exe na mesma pasta. Para reproduzir os testes de interpretação, execute no PowerShell dessa pasta o comando abaixo.
+
+~~~powershell
+.\Compilar.cmd testes
+.\Compilar.cmd interface
+~~~
+
+## Documentação da Microsoft
+
+- [Aplicativos de inicialização](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
+- [Serviços do Windows](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service)
+- [Gatilhos do Agendador](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_trigger_type2)
+- [Autoruns](https://learn.microsoft.com/pt-br/sysinternals/downloads/autoruns)
+
+- [Estado do Defender e provedores de antivírus](https://learn.microsoft.com/en-us/defender-endpoint/microsoft-defender-antivirus-windows)
+- [VBS e indicadores de Win32_DeviceGuard](https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity)
+- [Referência dos indicadores de CPU no SpeculationControl](https://www.powershellgallery.com/packages/SpeculationControl/1.0.19/Content/SpeculationControl.psm1)
+- [Interpretação das mitigações de CPU](https://support.microsoft.com/en-us/servicing/os/windows-11/2020/09/kb4074629-understanding-speculationcontrol-powershell-script-output)
+- [Políticas de proteção contra exploits](https://learn.microsoft.com/en-us/defender-endpoint/customize-exploit-protection)
+- [Padrão do Control Flow Guard](https://learn.microsoft.com/en-us/defender-endpoint/exploit-protection-reference)

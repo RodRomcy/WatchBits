@@ -1,0 +1,239 @@
+using System;
+using System.IO;
+using System.Reflection;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Markup;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+[assembly: AssemblyTitle("Vigia")]
+[assembly: AssemblyDescription("Proteções, processos e inicialização do Windows")]
+[assembly: AssemblyVersion("2.2.0.0")]
+
+namespace Vigia
+{
+    internal static class Arquivo
+    {
+        public static void Gravar(Resultado r, string destino, bool json)
+        {
+            File.WriteAllText(destino, json ? r.Json() : r.Texto(), new UTF8Encoding(!json));
+        }
+    }
+
+    internal sealed partial class Painel
+    {
+        public Window Tela;
+        private Resultado dados;
+        private int atual;
+        private bool ocupado;
+        private readonly string[] nomes = { "Microsoft Defender", "VBS", "Mitigações de CPU", "Control Flow Guard" };
+        private readonly string[] icones = {
+            "M12,1 L22,5 V12 Q22,20 12,25 Q2,20 2,12 V5 Z M7,12 L11,16 L17,9",
+            "M1,7 L12,1 L23,7 L12,13 Z M1,12 L12,18 L23,12 M1,17 L12,23 L23,17",
+            "M4,4 H20 V20 H4 Z M8,8 H16 V16 H8 Z M8,1 V4 M12,1 V4 M16,1 V4 M8,20 V23 M12,20 V23 M16,20 V23 M1,8 H4 M1,12 H4 M1,16 H4 M20,8 H23 M20,12 H23 M20,16 H23",
+            "M2,1 H9 V8 H2 Z M15,1 H22 V8 H15 Z M9,16 H16 V23 H9 Z M5.5,8 V12 H18.5 V8 M12.5,12 V16"
+        };
+
+        internal T Obter<T>(string nome) where T : class { return (T)Tela.FindName(nome); }
+        private TextBlock Texto(string nome) { return Obter<TextBlock>(nome); }
+        private Button Botao(string nome) { return Obter<Button>(nome); }
+        private RadioButton Aba(int indice) { return Obter<RadioButton>("Tab" + indice); }
+        static SolidColorBrush Tinta(string hex)
+        {
+            var pincel = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            pincel.Freeze();
+            return pincel;
+        }
+
+        static SolidColorBrush Cor(string sinal, bool fundo = false)
+        {
+            switch (sinal) {
+                case "Ativo": return Tinta(fundo ? "#E1F5EC" : "#066846");
+                case "Inativo": return Tinta(fundo ? "#FDE9E9" : "#B12532");
+                case "Rever": return Tinta(fundo ? "#FFF0D8" : "#905300");
+                case "Incerto": return Tinta(fundo ? "#EDF0F5" : "#52657B");
+                default: return Tinta(fundo ? "#EBF1FC" : "#253F61");
+            }
+        }
+
+        internal Painel(Func<string,Arranque> ler = null, Func<string,string,bool> perguntar = null)
+        {
+            lerLista=ler ?? Arranque.Ler;
+            confirmar=perguntar;
+            using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Painel.xaml"))
+                Tela = (Window)XamlReader.Load(s);
+            var area = SystemParameters.WorkArea;
+            Tela.Width = Math.Min(Tela.Width, area.Width - 24);
+            Tela.Height = Math.Min(Tela.Height, area.Height - 24);
+            for (int i = 0; i < 4; i++)
+            {
+                int indice = i;
+                Aba(i).Checked += delegate { Detalhar(indice); };
+            }
+            Configurar();
+            Botao("Atualizar").Click += async delegate { await Recarregar(); };
+            Botao("Copiar").Click += delegate { Copiar(); };
+            Botao("Salvar").Click += delegate { Salvar(); };
+            Tela.PreviewKeyDown += async (s, e) => {
+                if (e.Key == Key.F5 && !ocupado && !mudando) { e.Handled = true; await Recarregar(); }
+            };
+            Tela.Loaded += async delegate { await Atualizar(); };
+            Exibir(null);
+            Aba(0).IsChecked = true;
+        }
+
+        internal void Exibir(Resultado r)
+        {
+            dados = r;
+            for (int i = 0; i < 4; i++)
+            {
+                var a = r == null ? null : r.Areas[i];
+                Aba(i).DataContext = new {
+                    Nome = nomes[i], Icone = Geometry.Parse(icones[i]),
+                    Estado = a == null ? "Consultando…" : a.Estado,
+                    Cor = Cor(a == null ? "Incerto" : a.Sinal)
+                };
+            }
+            if (r != null)
+            {
+                Texto("Sistema").Text = r.Sistema;
+                Texto("Cpu").Text = r.Processador;
+                Texto("Cpu").ToolTip = r.Processador;
+                Texto("Rodape").Text = "Última consulta em " + r.Instante;
+            }
+            Detalhar(atual);
+        }
+
+        internal void Detalhar(int indice)
+        {
+            atual = indice;
+            var area = dados == null ? null : dados.Areas[indice];
+            var linhas = Obter<StackPanel>("Linhas");
+            linhas.Children.Clear();
+            Texto("Titulo").Text = area == null ? nomes[indice] : area.Nome;
+            Texto("Nota").Text = area == null ? "Lendo os indicadores do Windows…" : area.Nota;
+            Texto("Fonte").Text = area == null ? "" : "Fonte  •  " + area.Fonte;
+            Texto("Estado").Text = area == null ? "Aguarde" : area.Estado;
+            string sinal = area == null ? "Incerto" : area.Sinal;
+            Texto("Estado").Foreground = Cor(sinal);
+            Obter<Border>("FundoEstado").Background = Cor(sinal, true);
+            if (area != null)
+                foreach (var item in area.Medidas) linhas.Children.Add(Linha(item));
+            Acoes(indice);
+            Obter<ScrollViewer>("Rolagem").ScrollToTop();
+        }
+
+        static Border Linha(Medida m)
+        {
+            var grade = new Grid();
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56, GridUnitType.Star) });
+            grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44, GridUnitType.Star) });
+            var rotulo = new TextBlock { Text = m.Item, TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,10,0), Foreground = Tinta("#354961") };
+            var valor = new TextBlock { Text = m.Valor, TextWrapping = TextWrapping.Wrap,
+                Foreground = Cor(m.Sinal), TextAlignment = TextAlignment.Right,
+                FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(valor, 1);
+            grade.Children.Add(rotulo);
+            grade.Children.Add(valor);
+            return new Border { Child = grade, Padding = new Thickness(0,10,0,10),
+                BorderThickness = new Thickness(0,1,0,0), BorderBrush = Tinta("#E5EAF2") };
+        }
+
+        internal async Task Atualizar()
+        {
+            if (ocupado) return;
+            ocupado = true;
+            Obter<ProgressBar>("Progresso").Visibility = Visibility.Visible;
+            Botao("Atualizar").IsEnabled = Botao("Salvar").IsEnabled = Botao("Copiar").IsEnabled = false;
+            Texto("Rodape").Text = "Consulta em andamento…";
+            try { Exibir(await Consulta.Ler()); }
+            catch (Exception ex)
+            {
+                Texto("Rodape").Text = "Falha ao atualizar os resultados.";
+                Avisar(ex);
+            }
+            finally
+            {
+                ocupado = false;
+                Habilitar();
+            }
+        }
+
+        private void Avisar(Exception ex)
+        {
+            MessageBox.Show(Tela, ex.Message, "Vigia", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        private async void Confirmar(string frase)
+        {
+            var antigo = dados;
+            Texto("Rodape").Text = frase;
+            await Task.Delay(3000);
+            if (dados == antigo && !ocupado && !mudando) Rodape();
+        }
+
+        private void Copiar()
+        {
+            try { Clipboard.SetText(EmInicio ? RelatorioLista(false) : dados.Texto()); Confirmar("Relatório copiado."); }
+            catch (Exception ex) { Avisar(ex); }
+        }
+
+        private void Salvar()
+        {
+            var destino = new SaveFileDialog {
+                Title = "Salvar relatório", Filter = "Texto (*.txt)|*.txt|JSON (*.json)|*.json",
+                FileName = "Vigia-" + (EmInicio ? Classe+"-" : "") + DateTime.Now.ToString("yyyyMMdd-HHmmss"),
+                AddExtension = true, OverwritePrompt = true
+            };
+            if (destino.ShowDialog(Tela) != true) return;
+            try
+            {
+                string ext = Path.GetExtension(destino.FileName).ToLowerInvariant();
+                if (ext != ".json" && ext != ".txt") throw new IOException("Use a extensão .txt ou .json.");
+                if(EmInicio) File.WriteAllText(destino.FileName,RelatorioLista(ext==".json"),new UTF8Encoding(ext!=".json"));
+                else Arquivo.Gravar(dados, destino.FileName, ext == ".json");
+                Confirmar("Relatório salvo.");
+            }
+            catch (Exception ex) { Avisar(ex); }
+        }
+    }
+
+    internal static class Programa
+    {
+        [STAThread]
+        public static int Main(string[] args)
+        {
+            bool pagina=args.Length==2 && args[0]=="--pagina";
+            if (args.Length != 0 && !pagina)
+            {
+                if (args.Length != 2 || args[0] != "--relatorio") return 2;
+                try
+                {
+                    string ext = Path.GetExtension(args[1]).ToLowerInvariant();
+                    if (ext != ".json" && ext != ".txt") return 2;
+                    Resultado r = Consulta.Ler().GetAwaiter().GetResult();
+                    Arquivo.Gravar(r, args[1], ext == ".json");
+                    return 0;
+                }
+                catch { return 1; }
+            }
+            try
+            {
+                var app = new Application();
+                var painel = new Painel();
+                if(pagina) painel.Tela.Loaded+=delegate { painel.AbrirPagina(args[1]); };
+                return app.Run(painel.Tela);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.GetBaseException().Message, "Vigia", MessageBoxButton.OK, MessageBoxImage.Error);
+                return 1;
+            }
+        }
+    }
+}
