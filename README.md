@@ -1,0 +1,58 @@
+# WatchBits
+
+**Advanced Windows Insights & Tweaks**
+
+> **PT-BR:** Painel portátil para consultar proteções, hardware e inicialização do Windows.  
+> **EN:** Portable dashboard for Windows security, hardware, and startup diagnostics.
+
+## Português (Brasil)
+
+O WatchBits reúne em um painel o estado do Microsoft Defender, VBS, mitigações de CPU Intel/AMD e Control Flow Guard. Também resume o equipamento e gerencia itens de inicialização, serviços e tarefas agendadas.
+
+O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais, GPUs habilitadas, versão comercial do driver, unidade do Windows, plano de energia, Secure Boot e TPM. Os dados dependem do que o firmware e o Windows disponibilizam.
+
+O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
+
+**Downloads:** [versão mais recente](https://github.com/RodRomcy/WatchBits/releases/latest) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
+
+### Requisitos
+
+- Windows 10 ou 11, 64 bits
+- .NET Framework 4.8 e Windows PowerShell 5.1
+- Algumas operações de gerenciamento precisam de privilégios de administrador
+
+### Segurança
+
+O painel começa fazendo consultas. Mudanças de configuração pedem confirmação. Desativar VBS/HVCI ou mitigações de CPU reduz proteções do Windows e pode afetar compatibilidade, anticheat ou outros programas. Avalie o impacto e saiba como restaurar os valores anteriores antes de aplicar esses perfis.
+
+### Compilar
+
+Extraia o pacote de código-fonte e execute `Compilar.cmd` em um Windows com o compilador do .NET Framework instalado. O [guia detalhado](LEIA-ME.md) explica os comandos e as limitações das leituras.
+
+## English
+
+WatchBits brings the status of Microsoft Defender, VBS, Intel/AMD CPU mitigations, and Control Flow Guard into one dashboard. It also summarizes the PC and manages startup entries, services, and scheduled tasks.
+
+The system overview can include Windows, processor, motherboard and BIOS, memory and channels, enabled GPUs, consumer driver version, Windows drive, power plan, Secure Boot, and TPM. Available details depend on the firmware and Windows.
+
+The app is portable and installs no services. It includes Portuguese and English, light and dark themes, TXT/JSON reports, a shortcut to the latest CTT WinUtil, and a Windows Gamer section.
+
+**Downloads:** [latest release](https://github.com/RodRomcy/WatchBits/releases/latest) · [version history](CHANGELOG.md) · [detailed guide in Brazilian Portuguese](LEIA-ME.md)
+
+### Requirements
+
+- 64-bit Windows 10 or 11
+- .NET Framework 4.8 and Windows PowerShell 5.1
+- Some management actions require administrator privileges
+
+### Security
+
+The dashboard starts with read-only checks. Configuration changes require confirmation. Disabling VBS/HVCI or CPU mitigations reduces Windows protections and may affect compatibility, anti-cheat, or other software. Review the impact and recovery path before applying these profiles.
+
+### Build from source
+
+Extract the source package and run `Compilar.cmd` on Windows with the .NET Framework compiler installed. The [detailed guide](LEIA-ME.md) documents the commands and the limits of each check.
+
+## Histórico do projeto / Project history
+
+O repositório mantém snapshots de código marcados de Vigia 2.2 a WatchBits 2.7. A sequência de commits foi reconstruída a partir dos pacotes-fonte disponíveis: ela registra a ordem dos snapshots, sem alegar as datas originais dos commits. / This repository preserves tagged source snapshots from Vigia 2.2 through WatchBits 2.7. The commit sequence was reconstructed from the available source packages; it records snapshot import order and does not claim original commit dates. See [CHANGELOG.md](CHANGELOG.md).
