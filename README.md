@@ -1,33 +1,11 @@
+![WatchBits](WatchBits-logo.png)
+
 # WatchBits
 
 **Advanced Windows Insights & Tweaks**
 
-> **PT-BR:** Painel portátil para consultar proteções, hardware e inicialização do Windows.  
-> **EN:** Portable dashboard for Windows security, hardware, and startup diagnostics.
-
-## Português (Brasil)
-
-O WatchBits reúne em um painel o estado do Microsoft Defender, VBS, mitigações de CPU Intel/AMD e Control Flow Guard. Também resume o equipamento e gerencia itens de inicialização, serviços e tarefas agendadas.
-
-O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais, GPUs habilitadas, versão comercial do driver, unidade do Windows, plano de energia, Secure Boot e TPM. Os dados dependem do que o firmware e o Windows disponibilizam.
-
-O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
-
-**Downloads:** [pacote portátil 2.7](WatchBits-2.7-Portable.zip) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
-
-### Requisitos
-
-- Windows 10 ou 11, 64 bits
-- .NET Framework 4.8 e Windows PowerShell 5.1
-- Algumas operações de gerenciamento precisam de privilégios de administrador
-
-### Segurança
-
-O painel começa fazendo consultas. Mudanças de configuração pedem confirmação. Desativar VBS/HVCI ou mitigações de CPU reduz proteções do Windows e pode afetar compatibilidade, anticheat ou outros programas. Avalie o impacto e saiba como restaurar os valores anteriores antes de aplicar esses perfis.
-
-### Compilar
-
-Extraia o pacote de código-fonte e execute `Compilar.cmd` em um Windows com o compilador do .NET Framework instalado. O [guia detalhado](LEIA-ME.md) explica os comandos e as limitações das leituras.
+> **EN:** Portable dashboard for Windows security, hardware, and startup diagnostics.  
+> **PT-BR:** Painel portátil para consultar proteções, hardware e inicialização do Windows.
 
 ## English
 
@@ -53,6 +31,32 @@ The dashboard starts with read-only checks. Configuration changes require confir
 
 Extract the source package and run `Compilar.cmd` on Windows with the .NET Framework compiler installed. The [detailed guide](LEIA-ME.md) documents the commands and the limits of each check.
 
-## Histórico do projeto / Project history
+## Português (Brasil)
 
-O histórico de commits preserva snapshots de código de Vigia 2.2 a WatchBits 2.7. A sequência foi reconstruída a partir dos pacotes-fonte disponíveis: ela registra a ordem dos snapshots, sem alegar as datas originais dos commits. / The commit history preserves source snapshots from Vigia 2.2 through WatchBits 2.7. It was reconstructed from the available source packages and records snapshot order without claiming original commit dates. See [CHANGELOG.md](CHANGELOG.md).
+O WatchBits reúne em um painel o estado do Microsoft Defender, VBS, mitigações de CPU Intel/AMD e Control Flow Guard. Também resume o equipamento e gerencia itens de inicialização, serviços e tarefas agendadas.
+
+O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais, GPUs habilitadas, versão comercial do driver, unidade do Windows, plano de energia, Secure Boot e TPM. Os dados dependem do que o firmware e o Windows disponibilizam.
+
+O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
+
+**Downloads:** [pacote portátil 2.7](WatchBits-2.7-Portable.zip) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
+
+### Requisitos
+
+- Windows 10 ou 11, 64 bits
+- .NET Framework 4.8 e Windows PowerShell 5.1
+- Algumas operações de gerenciamento precisam de privilégios de administrador
+
+### Segurança
+
+O painel começa fazendo consultas. Mudanças de configuração pedem confirmação. Desativar VBS/HVCI ou mitigações de CPU reduz proteções do Windows e pode afetar compatibilidade, anticheat ou outros programas. Avalie o impacto e saiba como restaurar os valores anteriores antes de aplicar esses perfis.
+
+### Compilar
+
+Extraia o pacote de código-fonte e execute `Compilar.cmd` em um Windows com o compilador do .NET Framework instalado. O [guia detalhado](LEIA-ME.md) explica os comandos e as limitações das leituras.
+
+## Project history / Histórico do projeto
+
+The commit history preserves source snapshots from Vigia 2.2 through WatchBits 2.7. It was reconstructed from the available source packages and records snapshot order without claiming original commit dates. See [CHANGELOG.md](CHANGELOG.md).
+
+O histórico de commits preserva snapshots de código de Vigia 2.2 a WatchBits 2.7. A sequência foi reconstruída a partir dos pacotes-fonte disponíveis: ela registra a ordem dos snapshots, sem alegar as datas originais dos commits. Consulte [CHANGELOG.md](CHANGELOG.md).
