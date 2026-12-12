@@ -279,7 +279,7 @@ A política global do CFG vale para aplicativos compatíveis.|The system CFG pol
 Um programa pode ter sua própria configuração.|Each app can have its own settings.
 Processador não identificado|Unidentified processor
 Placa-mãe e BIOS|Motherboard and BIOS
-Velocidade da RAM  ·  XMP / EXPO|Memory speed  ·  XMP / EXPO
+Posições de intercalação|Interleave positions
 Driver de vídeo|Graphics driver
 Plano de energia|Power plan
 Não confirmado|Unconfirmed
@@ -290,3 +290,16 @@ Alto desempenho|High performance
 Equilibrado|Balanced
 Economia de energia|Power saver
 Desempenho Máximo|Ultimate Performance
+Single Channel (provável)|Single Channel (likely)
+Dual Channel (provável)|Dual Channel (likely)
+2 canais assimétricos (SMBIOS)|2 asymmetric channels (SMBIOS)
+2 canais assimétricos (estimativa)|2 asymmetric channels (estimated)
+Canais não confirmados|Channel mode unknown
+Mapa de canais do firmware (SMBIOS 37)|Firmware channel map (SMBIOS 37)
+Estimativa pelos slots informados pelo firmware|Estimated from slot labels reported by firmware
+Estimativa por um único módulo DIMM ou SO-DIMM|Estimated from one DIMM or SO-DIMM
+O firmware não identificou os canais com precisão|Firmware did not clearly identify the channels
+A distribuição dos módulos não confirma o modo em tempo real.|Module placement does not verify the live operating mode.
+XMP/EXPO não confirmado|XMP/EXPO unconfirmed
+Para confirmar o perfil XMP/EXPO, consulte a UEFI.|Check UEFI to confirm the XMP/EXPO profile.
+Dados incompletos dos módulos|Incomplete module data

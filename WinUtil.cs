@@ -54,7 +54,7 @@ namespace Vigia
             var atual=new Uri(endereco);
             for(int i=0;i<4;i++){
                 var pedido=(HttpWebRequest)WebRequest.Create(atual);
-                pedido.UserAgent="Vigia-Windows/2.5";
+                pedido.UserAgent="Vigia-Windows/2.6";
                 pedido.AllowAutoRedirect=false;
                 pedido.Timeout=15000;
                 pedido.ReadWriteTimeout=15000;

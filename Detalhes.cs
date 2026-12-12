@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Linha = System.Collections.Generic.Dictionary<string,string>;
 
@@ -46,6 +47,8 @@ namespace Vigia
                 case "21":return "DDR2";
                 case "24":return "DDR3";
                 case "26":return "DDR4";
+                case "27":return "LPDDR";
+                case "28":return "LPDDR2";
                 case "29":return "LPDDR3";
                 case "30":return "LPDDR4";
                 case "34":return "DDR5";
@@ -54,31 +57,67 @@ namespace Vigia
             }
         }
         static string Taxa(string s){return Numero(s)==0?"":Numero(s)+" MT/s";}
+        static string GB(long bytes){return (bytes/1073741824.0).ToString("0.##");}
         static string DetalheModulo(Linha m)
         {
-            string taxa=Taxa(m["ConfiguredClockSpeed"]),spd=Taxa(m["Speed"]);
-            int mv=Numero(m["ConfiguredVoltage"]);
-            return Juntar(m["DeviceLocator"],m["PartNumber"],taxa,mv==0?"":mv+" mV",
+            string taxa=Taxa(Canais.Campo(m,"ConfiguredClockSpeed")),spd=Taxa(Canais.Campo(m,"Speed"));
+            int mv=Numero(Canais.Campo(m,"ConfiguredVoltage"));
+            long tamanho=Canais.Capacidade(m);
+            return Juntar(Canais.Campo(m,"DeviceLocator"),Canais.Campo(m,"BankLabel"),
+                tamanho>0?GB(tamanho)+" GB":"",Canais.Campo(m,"PartNumber"),taxa,mv==0?"":mv+" mV",
                 spd==""?"":"SMBIOS Speed "+spd);
         }
-        internal static Equipamento ResumirRam(List<Linha> modulos)
+        internal static Equipamento ResumirRam(List<Linha> modulos,byte[] firmware=null)
         {
             var e=new Equipamento();
-            e.Modulos=modulos.Select(DetalheModulo).ToArray();
             if(modulos.Count==0)return e;
-            var tamanhos=modulos.Select(m=>Convert.ToDouble(m["Capacity"])/1073741824.0).ToArray();
-            if(tamanhos.All(n=>n>0))
-                e.Memoria=tamanhos.Sum().ToString("0.##")+" GB"+(tamanhos.Length>1 && tamanhos.Distinct().Count()==1 ?
-                    "  ·  "+tamanhos.Length+" × "+tamanhos[0].ToString("0.##")+" GB":"");
-            var tipos=modulos.Select(m=>TipoRam(m["SMBIOSMemoryType"])).Distinct().ToArray();
+            e.Modulos=modulos.Select(DetalheModulo).Where(l=>l.Length>0).ToArray();
+            var tamanhos=modulos.Select(Canais.Capacidade).ToArray();
+            if(tamanhos.All(n=>n>0)){
+                e.Memoria=GB(tamanhos.Sum())+" GB";
+                if(tamanhos.Length>1){
+                    var grupos=tamanhos.GroupBy(t=>t).OrderBy(g=>g.Key).ToArray();
+                    if(grupos.Length<=3)
+                        e.Memoria+="  ·  "+string.Join(" + ",grupos.Select(g=>(g.Count()>1?g.Count()+" × ":"")+GB(g.Key)))+" GB";
+                }
+            }
+            var tipos=modulos.Select(m=>{
+                var tipo=TipoRam(Canais.Campo(m,"SMBIOSMemoryType"));
+                return tipo==""?TipoRam(Canais.Campo(m,"MemoryType")):tipo;
+            }).Distinct().ToArray();
             e.TipoRam=tipos.Length==1?tipos[0]:"";
-            var taxas=modulos.Select(m=>Numero(m["ConfiguredClockSpeed"])).Distinct().OrderBy(t=>t).ToArray();
-            if(taxas.All(n=>n>0)) e.Velocidade=string.Join(" / ",taxas)+" MT/s";
+            var taxas=modulos.Select(m=>Numero(Canais.Campo(m,"ConfiguredClockSpeed"))).Distinct().OrderBy(t=>t).ToArray();
+            if(taxas.All(n=>n>0))e.Velocidade=string.Join(" / ",taxas)+" MT/s";
+            Canais.Preencher(e,modulos,firmware);
             return e;
         }
+
+        [DllImport("kernel32.dll",ExactSpelling=true)]
+        static extern bool GetPhysicallyInstalledSystemMemory(out ulong memoriaEmKB);
+
         static Equipamento Memoria()
         {
-            return ResumirRam(Ler(Cim,"Win32_PhysicalMemory","Capacity,ConfiguredClockSpeed,Speed,SMBIOSMemoryType,DeviceLocator,PartNumber,ConfiguredVoltage"));
+            const string campos="Capacity,DeviceLocator,BankLabel,PartNumber,FormFactor,InterleavePosition,MemoryType";
+            List<Linha> modulos;
+            try{modulos=Ler(Cim,"Win32_PhysicalMemory",campos+",ConfiguredClockSpeed,SMBIOSMemoryType,Speed,ConfiguredVoltage");}
+            catch(Exception){
+                try{modulos=Ler(Cim,"Win32_PhysicalMemory",campos);}
+                catch(Exception){modulos=new List<Linha>();}
+            }
+            var e=ResumirRam(modulos,Canais.Firmware());
+            try{
+                ulong kb;
+                if(GetPhysicallyInstalledSystemMemory(out kb) && kb>0 && kb<(1UL<<43)){
+                    long bytes=(long)kb*1024;
+                    if(e.Memoria=="Sem dados" || bytes>modulos.Select(Canais.Capacidade).Sum()){
+                        e.Memoria=GB(bytes)+" GB";
+                        e.QuantidadeCanaisRam=null;
+                        e.CanaisRam="Canais não confirmados";
+                        e.FonteCanaisRam="Dados incompletos dos módulos";
+                    }
+                }
+            }catch(Exception){}
+            return e;
         }
 
         // Só aceita o valor atual de uma configuração de perfil explícita do firmware.

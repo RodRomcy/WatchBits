@@ -17,8 +17,86 @@ class Cenarios
         return a.Medidas.Single(m => m.Item.Contains(filtro)).Sinal;
     }
 
+    static Dictionary<string,string> Modulo(string nome,int gb=16,string tipo="26",string banco="",string formato="8")
+    {
+        return new Dictionary<string,string>{
+            {"DeviceLocator",nome},{"BankLabel",banco},{"FormFactor",formato},
+            {"Capacity",((long)gb*1073741824L).ToString()},{"SMBIOSMemoryType",tipo},{"ConfiguredClockSpeed","3600"}
+        };
+    }
+    static Equipamento LerRam(params Dictionary<string,string>[] pentes)
+    {
+        return Inventario.ResumirRam(pentes.ToList());
+    }
+    static byte[] TabelaFirmware(params byte[][] grupos)
+    {
+        var b=new List<byte>(new byte[8]);
+        for(byte id=1;id<=4;id++){
+            byte[] slot=new byte[34];
+            slot[0]=17;slot[1]=32;slot[2]=id;
+            if(id<=2)slot[13]=64;  // 16 GiB. Os outros slots estão vazios.
+            b.AddRange(slot);
+        }
+        byte h=10;
+        foreach(var grupo in grupos){
+            b.AddRange(new byte[]{37,(byte)(7+3*grupo.Length),h++,0,2,4,(byte)grupo.Length});
+            foreach(var id in grupo)b.AddRange(new byte[]{1,id,0});
+            b.AddRange(new byte[]{0,0});
+        }
+        b.AddRange(new byte[]{127,4,255,255,0,0});
+        byte[] raw=b.ToArray();
+        BitConverter.GetBytes(raw.Length-8).CopyTo(raw,4);
+        return raw;
+    }
+    static void TestarRam()
+    {
+        Visual.EN=false;
+        var a=LerRam(Modulo("DDR4-A2"),Modulo("DDR4-B2"));
+        Verificar(a.QuantidadeCanaisRam==2 && a.ResumoRam().Contains("Dual Channel (provável)") && a.ResumoRam().Contains("32 GB DDR4"),"A2 e B2 da Gigabyte");
+        Verificar(LerRam(Modulo("DIMM_A1"),Modulo("DIMM_A2")).QuantidadeCanaisRam==1,"Dois módulos no mesmo canal");
+        Verificar(LerRam(Modulo("DIMM0",8,"24","","12")).CanaisRam.Contains("Single Channel"),"Um SO-DIMM DDR3");
+        Verificar(LerRam(Modulo("A1"),Modulo("A2"),Modulo("B1"),Modulo("B2")).QuantidadeCanaisRam==2,"Quatro módulos em dois canais");
+        Verificar(LerRam(Modulo("P0 CHANNEL A"),Modulo("P0 CHANNEL B")).QuantidadeCanaisRam==2,"Rótulos de canal completos");
+        Verificar(LerRam(Modulo("DIMM0",16,"26","Channel A"),Modulo("DIMM1",16,"26","Channel B")).QuantidadeCanaisRam==2,"Canais no campo de banco");
+        Verificar(LerRam(Modulo("Controller0-ChannelA-DIMM0"),Modulo("Controller1-ChannelA-DIMM0")).QuantidadeCanaisRam==2,"Canais locais em controladores distintos");
+        Verificar(!LerRam(Modulo("P0 CHANNEL A"),Modulo("P1 CHANNEL B")).QuantidadeCanaisRam.HasValue,"Soquetes de processador distintos");
+        var misto=LerRam(Modulo("A1",8),Modulo("B1",16));
+        Verificar(misto.CanaisRam.Contains("assimétricos") && misto.Memoria.Contains("8 + 16 GB"),"Totais diferentes por canal");
+        Verificar(LerRam(Modulo("A1",8),Modulo("A2",8),Modulo("B1",16)).CanaisRam.Contains("Dual"),"Totais iguais com três módulos");
+        Verificar(LerRam(Modulo("A1"),Modulo("B1"),Modulo("C1"),Modulo("D1")).QuantidadeCanaisRam==4,"Quatro canais informados");
+        Verificar(!LerRam(Modulo("DIMM0",16,"26","BANK 0"),Modulo("DIMM1",16,"26","BANK 1")).QuantidadeCanaisRam.HasValue,"Bancos genéricos");
+        Verificar(!LerRam(Modulo("A1"),Modulo("A1")).QuantidadeCanaisRam.HasValue,"Slots repetidos");
+        Verificar(!LerRam(Modulo("A2",8,"26","Channel B"),Modulo("B2")).QuantidadeCanaisRam.HasValue,"Campos conflitantes");
+        Verificar(!LerRam(Modulo("A1"),Modulo("desconhecido")).QuantidadeCanaisRam.HasValue,"Rótulo incompleto");
+        Verificar(!LerRam(Modulo("A1",8,"35","","21")).QuantidadeCanaisRam.HasValue,"LPDDR5 soldada não revela o canal");
+        Verificar(!LerRam(Modulo("A1",8,"26","","21")).QuantidadeCanaisRam.HasValue,"Dispositivo soldado");
+        Verificar(!LerRam(Modulo("A1",8,"0")).ResumoRam().Contains("DDR4") && LerRam().ResumoRam()=="Sem dados","Sem geração predefinida");
+        Verificar(LerRam(Modulo("A1",8,"24")).TipoRam=="DDR3" && LerRam(Modulo("A1",8,"34")).TipoRam=="DDR5","Geração depende do equipamento");
+        var um=Modulo("DIMM1");var dois=Modulo("DIMM2");
+        um["InterleavePosition"]="1";dois["InterleavePosition"]="2";
+        um["InterleaveDataDepth"]="2";dois["InterleaveDataDepth"]="2";
+        Verificar(!LerRam(um,dois).QuantidadeCanaisRam.HasValue,"Intercalação sozinha não define os canais");
+        var conjunto=new List<Dictionary<string,string>>{um,dois};
+        var raw=TabelaFirmware(new byte[]{1,3},new byte[]{2},new byte[]{4});
+        var real=Inventario.ResumirRam(conjunto,raw);
+        Verificar(real.QuantidadeCanaisRam==2 && real.CanaisRam=="Dual Channel (SMBIOS)","Mapa de canais, inclusive canal vazio");
+        Verificar(Inventario.ResumirRam(conjunto,TabelaFirmware(new byte[]{1,2})).QuantidadeCanaisRam==1,"Duas memórias em um canal do firmware");
+        Verificar(!Inventario.ResumirRam(conjunto,TabelaFirmware(new byte[]{1},new byte[]{1,2})).QuantidadeCanaisRam.HasValue,"Handle repetido");
+        Verificar(!Inventario.ResumirRam(conjunto,TabelaFirmware(new byte[]{1},new byte[]{8})).QuantidadeCanaisRam.HasValue,"Handle inexistente");
+        Verificar(!Inventario.ResumirRam(conjunto,TabelaFirmware(new byte[]{2})).QuantidadeCanaisRam.HasValue,"Mapa parcial");
+        Verificar(!Inventario.ResumirRam(conjunto,raw.Take(24).ToArray()).QuantidadeCanaisRam.HasValue,"Tabela truncada");
+        raw[9]=0;
+        Verificar(!Inventario.ResumirRam(conjunto,raw).QuantidadeCanaisRam.HasValue,"Registro com comprimento inválido");
+        Visual.EN=true;
+        Verificar(a.ResumoRam().Contains("Dual Channel (likely)") && a.DetalhesRam().Contains("Estimated from slot labels"),"Tradução da memória");
+        var rel=new Resultado{Areas=new Area[0],Equipamento=a};
+        Verificar(rel.Json().Contains("\"QuantidadeCanaisRam\":2") && rel.Texto().Contains("32 GB DDR4") && !rel.Texto().Contains("provável"),"Canais no JSON e no TXT");
+        Visual.EN=false;
+    }
+
     public static void Main()
     {
+        TestarRam();
         var sem = new Dictionary<string,object>();
         Verificar(Protecoes.Defender(sem, "Nenhum listado").Sinal == "Incerto", "Propriedades ausentes no Defender");
         Verificar(Protecoes.Vbs(sem).Sinal == "Incerto", "VBS não retornado");

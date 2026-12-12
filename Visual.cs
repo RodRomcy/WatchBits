@@ -59,6 +59,8 @@ namespace Vigia
             if(s.Contains(" + "))return string.Join(" + ",s.Split(new[]{" + "},StringSplitOptions.None).Select(T));
             if(s.EndsWith(" (inativo)"))return T(s.Replace(" (inativo)",""))+" (inactive)";
             if(s.EndsWith(" Sem dados"))return s.Replace(" Sem dados"," Unavailable");
+            if(s.EndsWith(" canais (SMBIOS)"))return s.Replace(" canais"," channels");
+            if(s.EndsWith(" canais (estimativa)"))return s.Replace(" canais (estimativa)"," channels (estimated)");
             if(s.Contains(" GB livres"))return s.Replace(" GB livres"," GB free");
             if(s.Contains(" a revisar"))return s.Replace("itens a revisar","items to review").Replace("item a revisar","item to review");
             if(s.StartsWith("O Windows informa o estado destas mitigações para a CPU "))
@@ -168,17 +170,12 @@ namespace Vigia
         void DadosPc(Resultado r)
         {
             var h=r.Equipamento??new Equipamento();
-            Texto("Ram").Text=T(h.Memoria);
-            Texto("TipoRam").Text=h.TipoRam==""?"":"  ·  "+h.TipoRam;
-            Texto("Placa").Text=T(h.PlacaMae)+"  ·  "+T(h.Bios.Split(' ')[0]);
+            Texto("Ram").Text=h.ResumoRam();
+            Obter<StackPanel>("BlocoRam").ToolTip=h.DetalhesRam();
+            var bios=h.Bios.Split(new[]{"  ·  "},StringSplitOptions.None)[0];
+            Texto("Placa").Text=h.Bios=="Sem dados" || string.IsNullOrWhiteSpace(bios)?T(h.PlacaMae):
+                h.PlacaMae=="Sem dados"?"BIOS "+bios:T(h.PlacaMae)+"  ·  "+bios;
             Texto("Placa").ToolTip=(h.MarcaPlaca==""?"":h.MarcaPlaca+"\n")+T(h.PlacaMae)+"\nBIOS  ·  "+T(h.Bios);
-            Texto("Perfil").Text=T(h.Velocidade)+"  ·  "+T(h.PerfilRam);
-            var info=string.Join("\n",h.Modulos);
-            if(h.PerfilRam=="Não confirmado")
-                info+=(info==""?"":"\n\n")+(Visual.EN?
-                    "XMP / EXPO was not reported. Check the active profile in UEFI.\nSpeed and voltage alone cannot distinguish a profile from manual tuning.":
-                    "A placa não informou o perfil XMP / EXPO. Confira na UEFI.\nVelocidade e tensão também podem resultar de um ajuste manual.");
-            Texto("Perfil").ToolTip=Texto("Ram").ToolTip=info.Length==0?null:info;
             Texto("Driver").Text=h.DriversVideo.Length==0?T("Sem dados"):string.Join("\n",h.DriversVideo.Select(d=>d.Resumo()));
             Texto("Driver").ToolTip=string.Join("\n",h.Placas.Zip(h.DriversVideo,(g,d)=>T(g)+"\n"+d.Detalhes()))+
                 (h.Telas.Length==0?"":"\n\n"+T("Telas")+"\n"+string.Join("\n",h.Telas));

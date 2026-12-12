@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Vigia")]
 [assembly: AssemblyDescription("Proteções, processos e inicialização do Windows")]
-[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyVersion("2.6.0.0")]
 
 namespace Vigia
 {
@@ -66,6 +66,12 @@ namespace Vigia
                 Tela = (Window)XamlReader.Load(s);
             Visual.Recursos(Tela);
             var area = SystemParameters.WorkArea;
+            // Em telas com escala elevada, mantenha o resumo e os comandos dentro da área útil.
+            Tela.MinWidth=Math.Min(Tela.MinWidth,Math.Max(1,area.Width-24));
+            Tela.MinHeight=Math.Min(Tela.MinHeight,Math.Max(1,area.Height-24));
+            Obter<Grid>("AreaUtil").SizeChanged+=delegate(object remetente, SizeChangedEventArgs ev){
+                AjustarArea(ev.NewSize.Width,ev.NewSize.Height);
+            };
             Tela.Width = Math.Min(Tela.Width, area.Width - 24);
             Tela.Height = Math.Min(Tela.Height, area.Height - 24);
             for (int i = 0; i < 4; i++)
@@ -84,6 +90,15 @@ namespace Vigia
             Tela.Loaded += async delegate { await Atualizar(); };
             Exibir(null);
             Aba(0).IsChecked = true;
+        }
+
+        internal void AjustarArea(double largura,double altura)
+        {
+            if(largura<=0 || altura<=0)return;
+            var raiz=Obter<Grid>("Raiz");
+            double escala=Math.Min(1.0,Math.Min(largura/954.0,altura/661.0));
+            if(Math.Abs(raiz.LayoutTransform.Value.M11-escala)<0.0001)return;
+            raiz.LayoutTransform=escala>=1?Transform.Identity:new ScaleTransform(escala,escala);
         }
 
         internal void Exibir(Resultado r)

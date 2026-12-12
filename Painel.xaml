@@ -188,6 +188,7 @@
       <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
   </Window.Resources>
+  <Grid x:Name="AreaUtil">
   <Grid x:Name="Raiz">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
@@ -260,58 +261,54 @@
     <Border Grid.Row="1" BorderThickness="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" CornerRadius="11" Margin="23,14,23,15" Padding="17,12">
      <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="32*"/><ColumnDefinition Width="30*"/><ColumnDefinition Width="18*"/><ColumnDefinition Width="20*"/>
+        <ColumnDefinition Width="30*"/><ColumnDefinition Width="15*"/><ColumnDefinition Width="17*"/><ColumnDefinition Width="22*" MinWidth="221"/><ColumnDefinition Width="16*" MinWidth="135"/>
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel Margin="0,0,9,0">
+      <StackPanel Margin="0,0,12,0">
        <TextBlock Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}"/>
+       <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}" TextWrapping="Wrap"/>
       </StackPanel>
-      <StackPanel Grid.Column="1" Margin="0,0,12,0">
+      <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,12,0">
        <TextBlock Text="{DynamicResource Frase11}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…"/>
+       <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
-      <StackPanel Grid.Column="2" Margin="0,0,5,0">
-       <StackPanel Orientation="Horizontal">
-        <TextBlock Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
-        <TextBlock x:Name="TipoRam" Style="{StaticResource Legenda}"/>
-       </StackPanel>
+      <StackPanel Grid.Column="3" Margin="0,0,8,0">
+       <TextBlock Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Button Grid.Column="4" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
+      <Border Grid.Row="1" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
+      <Grid Grid.Row="2" Grid.ColumnSpan="5">
+       <Grid.ColumnDefinitions><ColumnDefinition Width="62*" MinWidth="603"/><ColumnDefinition Width="38*"/></Grid.ColumnDefinitions>
+       <StackPanel x:Name="BlocoRam" Margin="0,0,10,0" Background="Transparent" ToolTipService.ShowDuration="30000">
+       <TextBlock x:Name="TituloRam" Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
-      <Button Grid.Column="3" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
-      <Border Grid.Row="1" Grid.ColumnSpan="4" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,10"/>
-      <StackPanel Grid.Row="2" Margin="0,0,10,0">
-       <TextBlock Text="{DynamicResource Frase15}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Gpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,12,0" x:Name="UnidadeBox">
+       <StackPanel Grid.Column="1" x:Name="UnidadeBox">
        <TextBlock Text="{DynamicResource Frase16}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Disco" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
-      <StackPanel Grid.Row="2" Grid.Column="2">
+      </Grid>
+      <Border Grid.Row="3" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
+      <StackPanel Grid.Row="4" Margin="0,0,10,0">
+       <TextBlock Text="{DynamicResource Frase15}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Gpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,10,0">
+       <TextBlock Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,10,0">
+       <TextBlock Text="{DynamicResource Frase228}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Plano" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="3" Margin="0,0,8,0">
        <TextBlock Text="Secure Boot" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Boot" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
-      <StackPanel Grid.Row="2" Grid.Column="3">
+      <StackPanel Grid.Row="4" Grid.Column="4">
        <TextBlock Text="TPM" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Tpm" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
-      </StackPanel>
-      <Border Grid.Row="3" Grid.ColumnSpan="4" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
-      <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,8,0">
-       <TextBlock Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="NoWrap"/>
-      </StackPanel>
-      <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,8,0">
-       <TextBlock Text="{DynamicResource Frase226}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Perfil" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
-      </StackPanel>
-      <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,8,0">
-       <TextBlock Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="NoWrap"/>
-      </StackPanel>
-      <StackPanel Grid.Row="4" Grid.Column="3" Margin="0,0,0,0">
-       <TextBlock Text="{DynamicResource Frase228}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Plano" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
      </Grid>
     </Border>
@@ -446,5 +443,6 @@
     </Border>
     <ProgressBar x:Name="Progresso" Grid.Row="0" VerticalAlignment="Bottom" Height="3" Background="{DynamicResource CorEBF2FF}" BorderThickness="0"
                  Foreground="{DynamicResource Cor2864D8}" IsIndeterminate="True" Visibility="Collapsed"/>
+  </Grid>
   </Grid>
 </Window>

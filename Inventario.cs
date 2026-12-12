@@ -25,6 +25,9 @@ namespace Vigia
             Modelo=Livre=TipoRam=MarcaPlaca="";
             PlacaMae=Bios=Velocidade=Plano="Sem dados";
             PerfilRam="Não confirmado";
+            CanaisRam="Canais não confirmados";
+            FonteCanaisRam="O firmware não identificou os canais com precisão";
+            IntercalacaoRam="";
             Telas=Drivers=Modulos=new string[0];
             DriversVideo=new DriverVideo[0];
         }
@@ -168,6 +171,10 @@ namespace Vigia
             e.TipoRam=ram.Result.TipoRam;
             e.Velocidade=ram.Result.Velocidade;
             e.Modulos=ram.Result.Modulos;
+            e.CanaisRam=ram.Result.CanaisRam;
+            e.FonteCanaisRam=ram.Result.FonteCanaisRam;
+            e.QuantidadeCanaisRam=ram.Result.QuantidadeCanaisRam;
+            e.IntercalacaoRam=ram.Result.IntercalacaoRam;
             e.Placas=gpu.Result.Placas;
             e.Drivers=gpu.Result.Drivers;
             e.DriversVideo=gpu.Result.DriversVideo;

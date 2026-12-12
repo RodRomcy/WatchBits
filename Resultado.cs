@@ -74,9 +74,10 @@ namespace Vigia
             sb.AppendLine("VIGIA    /    "+T("Proteções do Windows").ToUpperInvariant());
             sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
             var h=Equipamento??new Equipamento();
-            sb.AppendLine(T("Memória RAM")+"    "+T(h.Memoria));
             sb.AppendLine(T("Placa-mãe e BIOS")+"    "+h.MarcaPlaca+"  "+T(h.PlacaMae)+"  ·  "+T(h.Bios));
-            sb.AppendLine(T("Velocidade da RAM  ·  XMP / EXPO")+"    "+h.TipoRam+"  "+T(h.Velocidade)+"  ·  "+T(h.PerfilRam));
+            sb.AppendLine(T("Memória RAM")+"    "+h.ResumoRam());
+            sb.AppendLine("    "+T(h.FonteCanaisRam));
+            if(!string.IsNullOrEmpty(h.IntercalacaoRam))sb.AppendLine("    "+T("Posições de intercalação")+"    "+h.IntercalacaoRam);
             foreach(var modulo in h.Modulos)sb.AppendLine("    "+modulo);
             sb.AppendLine(T("Plano de energia")+"    "+T(h.Plano));
             foreach(var tela in h.Telas)sb.AppendLine(T("Telas")+"    "+tela);
