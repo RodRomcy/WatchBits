@@ -26,6 +26,7 @@ namespace Vigia
             PlacaMae=Bios=Velocidade=Plano="Sem dados";
             PerfilRam="Não confirmado";
             Telas=Drivers=Modulos=new string[0];
+            DriversVideo=new DriverVideo[0];
         }
     }
     internal static partial class Inventario
@@ -169,6 +170,7 @@ namespace Vigia
             e.Modulos=ram.Result.Modulos;
             e.Placas=gpu.Result.Placas;
             e.Drivers=gpu.Result.Drivers;
+            e.DriversVideo=gpu.Result.DriversVideo;
             e.PlacaMae=placa.Result.PlacaMae;
             e.MarcaPlaca=placa.Result.MarcaPlaca;
             e.PerfilRam=placa.Result.PerfilRam;

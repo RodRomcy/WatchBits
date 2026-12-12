@@ -128,6 +128,29 @@ class Cenarios
         Verificar(WinUtil.PermitirRedirecionamento(new Uri("https://release-assets.githubusercontent.com/file"))
             && !WinUtil.PermitirRedirecionamento(new Uri("https://example.org/file"))
             && !WinUtil.PermitirRedirecionamento(new Uri("http://release-assets.githubusercontent.com/file")),"Destino do redirecionamento");
+        Verificar(VersoesVideo.Nvidia("32.0.16.2147")=="621.47","NVIDIA RTX 4070");
+        Verificar(VersoesVideo.Nvidia("10.18.13.472")=="304.72","NVIDIA com zero omitido");
+        Verificar(VersoesVideo.Nvidia("31.0.15.5001")=="550.01","NVIDIA com duas casas decimais");
+        Verificar(VersoesVideo.Nvidia("32.0.16")=="" && VersoesVideo.Nvidia("32.0.16.10001")=="" && VersoesVideo.Nvidia("")=="","Versões incompletas");
+        const string idAmd=@"PCI\VEN_1002&DEV_0001\EXEMPLO";
+        const string winAmd="32.0.13031.3015";
+        Func<string[],DriverVideo> simular=valores=>VersoesVideo.Identificar("AMD Radeon RX 7800 XT",idAmd,"AMD",winAmd,"2025-03-06",id=>id==idAmd?valores:null);
+        var adrenalin=simular(new[]{winAmd,"25.3.1","AMD Software: Adrenalin Edition"});
+        Verificar(adrenalin.Resumo()=="Adrenalin 25.3.1" && adrenalin.Detalhes().Contains(winAmd),"Radeon com pacote correspondente");
+        Verificar(simular(new[]{"32.0.13031.3000","25.3.1","Adrenalin"}).Resumo()==winAmd,"Ignorar pacote de outra versão");
+        Verificar(simular(new[]{winAmd,"25.10.39.02","Adrenalin"}).Resumo()==winAmd,"Versão interna não é versão do pacote");
+        Verificar(simular(null).Resumo()==winAmd && simular(new[]{winAmd,"",""}).Resumo()==winAmd,"Instalação mínima sem metadados");
+        Verificar(simular(new[]{winAmd,"25.Q3.1","PRO"}).Resumo()=="AMD PRO 25.Q3.1","AMD PRO");
+        Verificar(simular(new[]{winAmd,"25.3.1",""}).Resumo()=="AMD 25.3.1","AMD sem nome da edição");
+        var negado=VersoesVideo.Identificar("AMD Radeon",idAmd,"AMD",winAmd,"",id=>{throw new UnauthorizedAccessException();});
+        Verificar(negado.Resumo()==winAmd,"Falha ao ler a chave mantém a versão do Windows");
+        var integrada=VersoesVideo.Identificar("Intel UHD Graphics",@"PCI\VEN_8086&DEV_0002","Intel","32.0.101.6987","",null);
+        Verificar(integrada.Resumo()=="32.0.101.6987","Intel sem conversão");
+        var generico=VersoesVideo.Identificar("Microsoft Basic Display Adapter",@"PCI\VEN_10DE&DEV_0001","Microsoft","10.0.26100.1","",null);
+        Verificar(generico.VersaoComercial=="","Driver genérico");
+        var dupla=new Resultado{Areas=new Area[0],Equipamento=new Equipamento{
+            Placas=new[]{integrada.Placa,adrenalin.Placa},DriversVideo=new[]{integrada,adrenalin}}};
+        Verificar(dupla.Texto().Contains("Adrenalin 25.3.1") && dupla.Texto().Contains(winAmd) && dupla.Json().Contains("\"VersaoComercial\":\"25.3.1\""),"Relatórios com duas GPUs");
         Console.WriteLine("{0} cenários verificados.",total);
     }
 }

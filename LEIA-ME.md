@@ -1,4 +1,4 @@
-# Vigia 2.4
+# Vigia 2.5
 
 O Vigia reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -14,7 +14,7 @@ Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa portug
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.4 na mesma pasta. Não misture scripts de versões diferentes.
+Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.5 na mesma pasta. Não misture scripts de versões diferentes.
 
 ## Dados do computador
 
@@ -29,7 +29,11 @@ Use uma pasta separada para cada versão do programa. Guarde o executável e os 
 - **Placa-mãe e BIOS** mostra o modelo e a versão. Passe o mouse sobre o valor para ver o fabricante, a versão completa e a data da BIOS.
 - **RAM** mostra a geração DDR e a taxa configurada em MT/s. Passe o mouse sobre a RAM para consultar os slots, os códigos dos módulos, a tensão e os campos de velocidade do SMBIOS. A taxa configurada vem do firmware e pode diferir da velocidade instantânea.
 - **XMP / EXPO** indica o perfil somente se houver um valor explícito de firmware reconhecido. A consulta inclui interfaces WMI compatíveis de Lenovo, Dell e HP. A disponibilidade varia por modelo. Quando o Windows não recebe essa informação, aparece **Não confirmado**. Em uma placa sem esse suporte, verifique a opção de perfil de memória na UEFI. A frequência e a tensão podem ser iguais em um ajuste manual e em um perfil. Veja [Intel XMP](https://www.intel.com/content/www/us/en/gaming/extreme-memory-profile-xmp.html), [AMD EXPO](https://www.amd.com/en/products/processors/technologies/expo.html) e [Win32_PhysicalMemory](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-physicalmemory).
-- **Driver de vídeo** mostra a versão registrada no Windows. A numeração do software da fabricante pode ser diferente. Passe o mouse para ver a data, a GPU correspondente e as telas ativas. A tela principal vem primeiro. As taxas estão arredondadas em Hz pelo Windows.
+- **Driver de vídeo** exibe a versão comercial por GPU habilitada. Ao passar o mouse sobre a versão, você vê o nome da placa, o número completo do Windows, a data do driver e as telas ativas. A tela principal aparece primeiro.
+  - Para NVIDIA, o painel segue a [numeração da fabricante](https://www.nvidia.com/en-gb/drivers/drivers-faq/). Por exemplo, 32.0.16.2147 aparece como **NVIDIA 621.47**.
+  - Para AMD, o painel consulta a versão Radeon Software na chave do dispositivo ativo. Quando a edição está identificada, pode mostrar **Adrenalin 25.3.1**, por exemplo. Essa edição foi distribuída com a versão Windows 32.0.13031.3015, conforme as [notas da AMD](https://www.amd.com/en/resources/support-articles/release-notes/RN-RAD-WIN-25-3-1.html). Trata-se de um exemplo da AMD, sem relação com a versão 621.47 da NVIDIA.
+  - Se a versão comercial estiver ausente, não puder ser confirmada ou divergir do driver ativo, o painel conserva a versão técnica do Windows. A leitura NVIDIA foi validada em uma RTX 4070 e os casos AMD foram simulados.
+  - O TXT traz as duas numerações quando disponíveis. O JSON mantém `Equipamento.Drivers` e acrescenta `Equipamento.DriversVideo` com os campos de cada GPU.
 - **Plano de energia** identifica o esquema ativo do Windows. A leitura acompanha o esquema clássico, que pode coexistir com o seletor de modo de energia do Windows 11.
 
 ### CTT WinUtil

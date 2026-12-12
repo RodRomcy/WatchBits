@@ -17,6 +17,7 @@ namespace Vigia
         public string PerfilRam {get;set;}
         public string[] Modulos {get;set;}
         public string[] Drivers {get;set;}
+        public DriverVideo[] DriversVideo {get;set;}
         public string Plano {get;set;}
         public string[] Telas {get;set;}
     }
@@ -152,12 +153,20 @@ namespace Vigia
         {
             var e=new Equipamento();
             List<Linha> placas;
-            try{placas=Ler(Cim,"Win32_VideoController","Name,Status,ConfigManagerErrorCode,DriverVersion,DriverDate");}
-            catch(Exception){placas=Ler(Cim,"Win32_VideoController","Name,Status,ConfigManagerErrorCode");}
+            const string campos="Name,Status,ConfigManagerErrorCode,DriverVersion,DriverDate";
+            try{placas=Ler(Cim,"Win32_VideoController",campos+",PNPDeviceID,AdapterCompatibility");}
+            catch(Exception){
+                try{placas=Ler(Cim,"Win32_VideoController",campos);}
+                catch(Exception){placas=Ler(Cim,"Win32_VideoController","Name,Status,ConfigManagerErrorCode");}
+            }
             var tipos=Video.Classificar();
             e.Placas=SelecionarPlacas(placas,tipos);
-            e.Drivers=placas.Where(Habilitada).Select(p=>p.ContainsKey("DriverVersion") && p["DriverVersion"]!=""
-                ? Juntar(p["DriverVersion"],Data(p["DriverDate"])) : "Sem dados").ToArray();
+            e.DriversVideo=placas.Where(Habilitada).Select(p=>VersoesVideo.Identificar(
+                p["Name"],p.ContainsKey("PNPDeviceID")?p["PNPDeviceID"]:"",
+                p.ContainsKey("AdapterCompatibility")?p["AdapterCompatibility"]:"",
+                p.ContainsKey("DriverVersion")?p["DriverVersion"]:"",
+                p.ContainsKey("DriverDate")?Data(p["DriverDate"]):"",VersoesVideo.Registro)).ToArray();
+            e.Drivers=e.DriversVideo.Select(d=>d.VersaoWindows==""?"Sem dados":Juntar(d.VersaoWindows,d.Data)).ToArray();
             return e;
         }
         static bool Habilitada(Linha gpu)

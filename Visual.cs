@@ -179,8 +179,8 @@ namespace Vigia
                     "XMP / EXPO was not reported. Check the active profile in UEFI.\nSpeed and voltage alone cannot distinguish a profile from manual tuning.":
                     "A placa não informou o perfil XMP / EXPO. Confira na UEFI.\nVelocidade e tensão também podem resultar de um ajuste manual.");
             Texto("Perfil").ToolTip=Texto("Ram").ToolTip=info.Length==0?null:info;
-            Texto("Driver").Text=h.Drivers.Length==0?T("Sem dados"):string.Join("\n",h.Drivers.Select(d=>T(d).Split(' ')[0]));
-            Texto("Driver").ToolTip=string.Join("\n",h.Placas.Zip(h.Drivers,(g,d)=>T(g)+"\n"+T(d)))+
+            Texto("Driver").Text=h.DriversVideo.Length==0?T("Sem dados"):string.Join("\n",h.DriversVideo.Select(d=>d.Resumo()));
+            Texto("Driver").ToolTip=string.Join("\n",h.Placas.Zip(h.DriversVideo,(g,d)=>T(g)+"\n"+d.Detalhes()))+
                 (h.Telas.Length==0?"":"\n\n"+T("Telas")+"\n"+string.Join("\n",h.Telas));
             Texto("Plano").Text=NomePlano(h.Plano);
             Texto("Plano").ToolTip=h.Plano;
