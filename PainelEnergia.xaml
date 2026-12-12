@@ -67,9 +67,28 @@
       <RadioButton x:Name="SystemTab" Style="{DynamicResource Menu}"/>
       <RadioButton x:Name="Compare" Style="{DynamicResource Menu}"/>
       <RadioButton x:Name="Plans" Style="{DynamicResource Menu}"/>
+      <RadioButton x:Name="Profiles" Style="{DynamicResource Menu}"/>
     </WrapPanel>
     <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="14,12,14,8">
       <DockPanel>
+        <Grid x:Name="EditBar" DockPanel.Dock="Top" Margin="0,0,0,9" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <ComboBox x:Name="Preset" MinHeight="32"/>
+          <Button x:Name="ResetEdit" Grid.Column="1" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+          <Button x:Name="ReviewEdit" Grid.Column="2" Style="{DynamicResource Compacto}" Margin="8,0,0,0"
+                  Background="{DynamicResource Cor007F9E}" Foreground="{DynamicResource CorF4F6FA}" BorderBrush="{DynamicResource Cor007F9E}"/>
+        </Grid>
+        <Grid x:Name="PlanBar" DockPanel.Dock="Top" Margin="0,0,0,9" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <ComboBox x:Name="Installed" MaxDropDownHeight="260" MinHeight="32"/>
+          <Button x:Name="ActivatePlan" Grid.Column="1" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+          <Button x:Name="RestorePlan" Grid.Column="2" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+          <Button x:Name="Backups" Grid.Column="3" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+        </Grid>
         <Grid x:Name="Choose" DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -86,7 +105,7 @@
       </DockPanel>
     </Border>
     <DockPanel Grid.Row="4" Margin="2,10,2,0">
-      <Button x:Name="Done" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" MinWidth="80" IsCancel="True"/>
+      <Button x:Name="Done" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" MinWidth="80"/>
       <TextBlock x:Name="Footer" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Cor52657B}" VerticalAlignment="Center" Margin="0,0,12,0"/>
     </DockPanel>
   </Grid>

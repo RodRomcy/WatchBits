@@ -1,0 +1,134 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
+using WatchBits;
+
+internal sealed class TestesPlanos
+{
+    readonly PlanoLido original=new PlanoLido{Id=Guid.NewGuid(),Nome="Original",Completo=true};
+    readonly List<PlanoLido> planos=new List<PlanoLido>();
+    readonly LeituraEnergia r=new LeituraEnergia{Classes=new[]{new ClasseCpu{Classe=0},new ClasseCpu{Classe=1}}};
+    readonly OperacaoPlano op=new OperacaoPlano();
+    readonly EdicaoPlano ed;
+    Guid ativo;
+    int backups,gravacoes,descartes;
+    CopiaPlano backup;
+    void Campo(string guid,uint ac,uint dc)
+    {
+        var id=new Guid(guid);
+        var c=ParametroEnergia.Criar(Guid.Empty+"/"+id,id,"");
+        r.Chaves.Add(c);
+        original.Dados[c.Chave]=new uint?[]{ac,dc};
+    }
+    static uint[] Valores(ParametroEnergia c){return Enumerable.Range(0,101).Select(v=>(uint)v).ToArray();}
+    TestesPlanos()
+    {
+        Campo("36687f9e-e3a5-4dbf-b1dc-15eb381c6863",5,42);
+        Campo("36687f9e-e3a5-4dbf-b1dc-15eb381c6864",5,53);
+        Campo("893dee8e-2bef-41e0-89c6-b55d0929964c",100,5);
+        Campo("bc5038f7-23e0-4960-96da-33abaf5935ec",100,90);
+        Campo("0cc5b647-c1df-4637-891a-dec35c318584",0,0);
+        Campo("ea062031-0e34-4ff1-9b6d-eb1059334029",100,100);
+        planos.Add(original);
+        ativo=original.Id;
+        r.Ativo=original;
+        r.Planos=planos.ToArray();
+        ed=new EdicaoPlano(r,"GenuineIntel","Intel",Valores);
+        ed.Carregar(1);
+        op.Consultar=()=>new LeituraEnergia{Ativo=planos.First(x=>x.Id==ativo),Planos=planos.ToArray()};
+        op.Ativo=()=>ativo;
+        op.Duplicar=id=>{
+            var copia=new PlanoLido{Id=Guid.NewGuid(),Completo=true};
+            foreach(var x in planos.Single(p=>p.Id==id).Dados)copia.Dados[x.Key]=(uint?[])x.Value.Clone();
+            planos.Add(copia);
+            return copia.Id;
+        };
+        op.Nomear=(id,n)=>planos.Single(p=>p.Id==id).Nome=n;
+        op.Gravar=(id,m)=>{
+            if(id==original.Id || id==ativo)throw new Exception("Escrita no original ou ativo");
+            gravacoes++;
+            planos.Single(p=>p.Id==id).Dados[m.Campo.Chave][m.Bateria?1:0]=m.Depois;
+        };
+        op.Ativar=id=>{if(backups==0)throw new Exception("Ativou sem backup");ativo=id;};
+        op.Descartar=id=>{
+            if(id==ativo || id==original.Id)throw new Exception("Descarte indevido");
+            planos.RemoveAll(p=>p.Id==id);
+            descartes++;
+        };
+        op.Salvar=(a,id,retorno)=>{
+            var js=new JavaScriptSerializer();
+            var dados=new CopiaPlano{Original=a.Id,Destino=id,Nome=a.Nome,ValoresACDC=a.Dados,Retorno=retorno};
+            backup=js.Deserialize<CopiaPlano>(js.Serialize(dados));
+            if(!backup.Corresponde(a))throw new Exception("Backup inválido");
+            backups++;
+            return "simulado.json";
+        };
+        op.Registrar=arquivo=>arquivo;
+    }
+    void Aplicar(){op.Executar(original,ed.Proposta(),ed,false);}
+    bool Falhou()
+    {
+        try{Aplicar();return false;}
+        catch(InvalidOperationException){return true;}
+        catch(IOException){return true;}
+    }
+    internal static void Rodar(Action<bool,string> verificar)
+    {
+        var t=new TestesPlanos();
+        verificar(t.ed.Mudancas.Count==4 && t.ed.Mudancas.All(m=>!m.Bateria),"Gaming E/P na tomada");
+        t.ed.Carregar(4);
+        verificar(t.ed.Valor(t.r.Chaves[0],false)==10 && t.ed.Valor(t.r.Chaves[1],false)==0 &&
+            t.ed.Valor(t.r.Chaves[1],true)==53,"Baixa latência preserva bateria");
+        t.ed.Carregar(1);
+        var proposta=t.ed.Proposta();
+        t.Aplicar();
+        verificar(t.planos.Count==2 && t.gravacoes==4 && t.backups==1 && t.ativo!=t.original.Id,"Aplicação na cópia");
+        verificar(t.op.Consultar().Ativo.MesmoConteudo(proposta) && t.backup.Corresponde(t.original),"Plano e backup íntegros");
+        t.op.Executar(t.op.Consultar().Ativo,t.original,null,true);
+        verificar(t.ativo==t.original.Id && t.descartes==0 && t.backups==2,"Restauração sem excluir planos");
+        verificar(t.Falhou() && t.planos.Count==2,"Evita duplicar plano idêntico");
+        t=new TestesPlanos();
+        t.ed.Escolher(t.r.Chaves[2],true,95);
+        verificar(t.ed.Validar()!="" && t.Falhou() && t.gravacoes==0,"Mínimo acima do máximo na bateria");
+        t.ed.Escolher(t.r.Chaves[2],true,35);
+        t.Aplicar();
+        verificar(t.op.Consultar().Ativo.Valor(t.r.Chaves[2].Chave,true)==35 && t.original.Valor(t.r.Chaves[2].Chave,true)==5,"Bateria somente na cópia");
+        t=new TestesPlanos();
+        var amd=new EdicaoPlano(t.r,"AuthenticAMD","Ryzen X3D",Valores);
+        amd.Carregar(1);
+        verificar(amd.Mudancas.Count>0 && amd.Campos.Keys.All(c=>!c.Alias.StartsWith("CP")),"X3D preserva estacionamento");
+        t.r.Classes=new[]{new ClasseCpu{Classe=0}};
+        var simples=new EdicaoPlano(t.r,"GenuineIntel","Intel",Valores);
+        simples.Carregar(4);
+        verificar(simples.Campos.Keys.All(c=>c.Classe==0) && simples.Mudancas.All(m=>!m.Bateria),"HTPC com uma classe");
+        t=new TestesPlanos();
+        t.op.Gravar=(id,m)=>{throw new IOException("Escrita recusada");};
+        verificar(t.Falhou() && t.descartes==1 && t.ativo==t.original.Id && t.backups==0,"Falha antes da ativação");
+        t=new TestesPlanos();
+        t.op.Salvar=(a,b,c)=>{throw new IOException("Sem espaço");};
+        verificar(t.Falhou() && t.descartes==1 && t.ativo==t.original.Id,"Sem backup não ativa");
+        t=new TestesPlanos();
+        t.op.Ativar=id=>{t.ativo=id;if(id!=t.original.Id)throw new IOException("Ativação parcial");};
+        verificar(t.Falhou() && t.ativo==t.original.Id && t.descartes==1,"Reversão após falha de ativação");
+        t=new TestesPlanos();
+        t.op.Registrar=arquivo=>{throw new IOException("Sem permissão para gravar histórico");};
+        verificar(t.Falhou() && t.ativo==t.original.Id && t.descartes==1,"Reverte falha no registro do retorno");
+        t=new TestesPlanos();
+        t.op.Salvar=(a,b,c)=>{
+            t.planos.Single(p=>p.Id==b).Dados[t.r.Chaves[0].Chave][1]=22;
+            return "simulado.json";
+        };
+        verificar(t.Falhou() && t.ativo==t.original.Id && t.descartes==1,"Detecta mudança durante o backup");
+        t=new TestesPlanos();
+        t.op.Ativo=()=>Guid.NewGuid();
+        verificar(t.Falhou() && t.planos.Count==1,"Plano ativo mudou");
+        t=new TestesPlanos();
+        t.op.Gravar=(id,m)=>{};
+        verificar(t.Falhou() && t.descartes==1 && t.backups==0,"Confere valores após gravar");
+        t=new TestesPlanos();
+        t.original.Completo=false;
+        verificar(new EdicaoPlano(t.r,"GenuineIntel","Intel",Valores).Campos.Count==0,"Plano incompleto não é editável");
+    }
+}

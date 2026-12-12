@@ -10,6 +10,7 @@ namespace WatchBits
         internal string Chave,Alias,Nome;
         internal int Ordem=int.MaxValue,Classe=-1;
         string pt,en,formato;
+        internal string Formato {get{return formato;}}
         static readonly Dictionary<Guid,ParametroEnergia> mapa=new Dictionary<Guid,ParametroEnergia>();
         static void Definir(string guid,string alias,int classe,string pt,string en,string formato)
         {
@@ -148,7 +149,7 @@ namespace WatchBits
                 default:return v;
             }
         }
-        // Exemplos de comparação em AC. Nunca são registrados como esquemas do Windows.
+        // Referências em AC, usadas na comparação e como ponto de partida para uma edição.
         internal PlanoLido Referencia(string fabricante)
         {
             if(fabricante!="GenuineIntel" || Classes.Length==0 || Classes[0].Classe!=0)return null;

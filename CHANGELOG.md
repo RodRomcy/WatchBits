@@ -1,5 +1,19 @@
 # Changelog / Histórico de versões
 
+## WatchBits 2.9
+
+### English
+
+- Added a power plan editor, hardware-aware AC presets, separate manual battery settings, and a review of every change before activation.
+- Preserves the original plan, verifies all AC/DC indices against the preview, and reuses matching installed plans. AMD presets leave core parking untouched.
+- Added local JSON backups, additional .pow exports when elevated, previous-plan restoration, and a [field test checklist](TESTE-2.9.md).
+
+### PT-BR
+
+- Adiciona editor de planos, perfis de tomada conforme a CPU detectada, edição manual de bateria e revisão de cada diferença antes de ativar.
+- Mantém o original, confere os índices de tomada e bateria com a prévia e reutiliza planos equivalentes. Os perfis AMD preservam o estacionamento dos núcleos.
+- Inclui backup JSON local, exportação adicional .pow com elevação, retorno ao plano anterior e [roteiro de teste](TESTE-2.9.md).
+
 ## WatchBits 2.8
 
 ### English

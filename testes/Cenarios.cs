@@ -97,6 +97,7 @@ class Cenarios
     public static void Main()
     {
         TestarRam();
+        TestesPlanos.Rodar(Verificar);
         var sem = new Dictionary<string,object>();
         Verificar(Protecoes.Defender(sem, "Nenhum listado").Sinal == "Incerto", "Propriedades ausentes no Defender");
         Verificar(Protecoes.Vbs(sem).Sinal == "Incerto", "VBS não retornado");

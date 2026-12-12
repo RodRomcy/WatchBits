@@ -1,4 +1,4 @@
-# WatchBits 2.8
+# WatchBits 2.9
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -6,7 +6,7 @@ O WatchBits reúne as proteções e a inicialização do computador local. O exe
 
 Abra o WatchBits.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
 
-Abrir o painel e atualizar os dados são operações de leitura. Os ajustes são individuais e exigem confirmação. **Abrir como administrador** reabre a mesma seção e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas de usuário serão as da conta elevada.
+Abrir o painel e atualizar os dados são operações de leitura. Para aplicar mudanças, revise e confirme a operação. **Abrir como administrador** reabre o painel e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas e os backups de energia serão os da conta elevada.
 
 ## Idioma e aparência
 
@@ -56,7 +56,7 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
 
 ## Energia e CPU
 
-Clique em **Energia e CPU ↗** na terceira linha do resumo. A janela consulta o computador local sem baixar componentes. **F5** atualiza os dados da janela. **Opções de energia** abre o painel nativo do Windows. A janela do WatchBits não ativa, cria, modifica nem exclui planos.
+Clique em **Energia e CPU ↗** na terceira linha do resumo. A janela consulta o computador local sem baixar componentes. **F5** atualiza os dados da janela. **Opções de energia** abre o painel nativo do Windows. As abas de consulta e comparação não modificam o computador.
 
 O topo separa o plano clássico, o modo efetivo informado pelo Windows e a alimentação no momento da consulta. A linha **Ao vivo** atualiza a cada dois segundos enquanto a janela estiver aberta. Para cada classe, ela mostra os núcleos físicos e quantos dos processadores lógicos estão estacionados. Em Intel com classes 0 e 1, as letras E e P indicam a classificação por eficiência relatada pelo Windows. O sistema pode estacionar somente parte das threads de um núcleo.
 
@@ -67,7 +67,31 @@ O topo separa o plano clássico, o modo efetivo informado pelo Windows e a alime
 
 Na tela de proteções, **Salvar relatório** inclui o diagnóstico. O TXT registra a leitura pontual. No JSON, `EnergiaCpu` inclui o instante, a topologia, os planos, os grupos equivalentes, as preferências e os índices brutos de `ValoresAtivosACDC` em pares na ordem tomada e bateria. O relatório não guarda uma série temporal. Em um atendimento, registre uma leitura antes e outra depois de uma mudança.
 
-### CTT WinUtil
+### Perfis e ajustes
+
+O editor começa com os valores do plano ativo. **Personalizado** permite alterar a tomada e a bateria separadamente. Cada perfil pronto parte do plano ativo e propõe mudanças só na tomada. Trocar de perfil substitui o rascunho. **Recomeçar** descarta a proposta. **Revisar** mostra os valores atuais e propostos. É possível cancelar antes de gravar.
+
+| Perfil | Proposta para testar |
+| --- | --- |
+| Gaming | Em Intel com classes 0 e 1, EPP 25% e 10% respectivamente e mínimo de 100% de P-cores não estacionados. Nas demais topologias, EPP 15% e estacionamento preservado. |
+| Uso diário | EPP 50%, com 25% na classe 1 de Intel híbrido. |
+| Eficiência | EPP 75% e economia máxima de link PCIe quando disponível. |
+| HTPC | Em Intel com uma classe 0, EPP 25% e mínimo de 100% de núcleos não estacionados. |
+| Baixa latência | Em Intel com classes 0 e 1, EPP 10% e 0% respectivamente, núcleos não estacionados e suspensão seletiva USB desligada. |
+
+Os perfis são pontos de partida experimentais. Confira todas as diferenças na prévia e avalie desempenho, consumo e temperatura na carga de trabalho do cliente. O editor oferece opções que o Windows informa no computador e omite classes não detectadas. Os perfis gerais de AMD preservam o estacionamento e o agendamento. Em CPUs identificadas como X3D, o editor também omite os campos manuais de estacionamento e agendamento entre classes. O modo efetivo do Windows, opções da UEFI e ajustes de segurança ficam fora dos perfis de energia.
+
+### Cópia, ativação e retorno
+
+1. Se a leitura do plano ativo estiver incompleta, atualize com F5. A edição exige leitura completa. Confira os valores de mínimo e máximo para cada classe e alimentação.
+2. Ao confirmar, o WatchBits duplica o plano, grava as diferenças na cópia inativa e lê os valores de volta. Se já houver um plano equivalente, a prévia oferece ativá-lo. **Planos → Ativar** permite selecionar outro plano instalado. O WatchBits mantém o plano anterior instalado.
+3. Antes de ativar, o aplicativo salva um JSON com o identificador e os pares de valores de tomada e bateria em `%LOCALAPPDATA%\WatchBits\Energia`. Com privilégios de administrador, também exporta o arquivo nativo `.pow`. Se o backup falhar, a troca é interrompida. A pasta fica no PC consultado. Para abri-la, use **Planos → Backups**.
+4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
+5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
+
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-2.9.md).
+
+## CTT WinUtil
 
 Clique em **CTT WinUtil** no rodapé e confirme. O Windows pode pedir autorização de administrador. A janela do Windows PowerShell abre antes da consulta à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O PowerShell mostra a versão, baixa `winutil.ps1`, confere o tamanho e o SHA-256 publicado pelo GitHub e inicia a interface do WinUtil sem aplicar perfis automaticamente.
 

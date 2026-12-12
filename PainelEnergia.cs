@@ -25,7 +25,7 @@ namespace WatchBits
             }catch(Exception erro){Avisar(erro);}
         }
 
-        sealed class PainelEnergia
+        sealed partial class PainelEnergia
         {
             internal readonly Window janela;
             readonly Resultado pc;
@@ -62,7 +62,7 @@ namespace WatchBits
                 Visual.Recursos(janela);
                 janela.SourceInitialized+=delegate{Visual.Barra(janela);};
                 string titulo=L("Energia e CPU","Power & CPU");
-                janela.Title="WatchBits 2.8   ·   "+titulo;
+                janela.Title="WatchBits 2.9   ·   "+titulo;
                 Escrever("TitleText",titulo);
                 Escrever("Subtitle",Visual.T(pc.Processador));
                 Escrever("PlanLabel",L("Plano ativo","Active plan"));
@@ -75,6 +75,8 @@ namespace WatchBits
                 Botao("Power").Content=L("Opções de energia   ↗","Power options   ↗");
                 Botao("Power").Click+=delegate{painel.Abrir(Path.Combine(Environment.SystemDirectory,"powercfg.cpl"));};
                 Botao("Done").Content=L("Fechar","Close");
+                Botao("Done").Click+=delegate{janela.Close();};
+                ConfigurarEditor(painel);
                 Aba("Main").Content=L("Ajustes do plano","Plan settings");
                 Aba("SystemTab").Content=L("Windows e firmware","Windows & firmware");
                 Aba("Compare").Content=L("Comparar","Compare");
@@ -86,7 +88,7 @@ namespace WatchBits
                 mudancas.Content=L("Só diferenças","Differences only");
                 linhas=Item<StackPanel>("Rows");
                 info=Item<TextBlock>("Info");
-                foreach(var nome in new[]{"Main","Compare","Plans","SystemTab"})Aba(nome).Checked+=delegate{Mostrar();};
+                foreach(var nome in new[]{"Main","Compare","Plans","SystemTab","Profiles"})Aba(nome).Checked+=delegate{Mostrar();};
                 mudancas.Click+=delegate{Mostrar();};
                 outros.SelectionChanged+=delegate{Mostrar();};
                 fonte.SelectionChanged+=delegate{Mostrar();};
@@ -96,7 +98,6 @@ namespace WatchBits
                     catch{MostrarCpu(new ClasseCpu[0]);}
                 };
                 janela.Loaded+=async delegate{
-                    if(pc.EnergiaCpu!=null)Preencher(pc.EnergiaCpu);
                     pulso.Start();
                     await Atualizar();
                 };
@@ -108,9 +109,9 @@ namespace WatchBits
             }
             async Task Atualizar()
             {
-                if(ocupado)return;
+                if(ocupado || !DescartarEdicao())return;
                 ocupado=true;
-                atualizar.IsEnabled=false;
+                HabilitarEditor(false);
                 try{
                     var leitura=await Energia.LerAsync(Task.FromResult(pc.Equipamento));
                     if(!janela.IsVisible)return;
@@ -120,8 +121,8 @@ namespace WatchBits
                 }catch(Exception ex){
                     Escrever("Footer",L("Falha na atualização. ","Refresh failed. ")+ex.GetBaseException().Message);
                 }finally{
-                    atualizar.IsEnabled=true;
                     ocupado=false;
+                    HabilitarEditor(true);
                 }
             }
             static string Nome(PlanoLido p){return NomePlano(p.Nome);}
@@ -147,8 +148,9 @@ namespace WatchBits
                 if(fonte.SelectedIndex<0)fonte.SelectedIndex=r.Alimentacao=="Offline"?1:0;
                 Aba("Plans").Content=L("Planos","Plans")+"  ("+r.Planos.Length+")";
                 Escrever("Footer",(r.Parcial?L("Leitura parcial. ","Partial data. "):"")+
-                    L("Somente leitura   ·   Consulta às ","Read only   ·   Snapshot at ")+DateTimeOffset.Parse(r.Instante).ToString("HH:mm:ss")+
-                    L("   ·   F5 atualiza o plano e os ajustes do Windows.","   ·   F5 refreshes the plan and Windows settings."));
+                    L("Consulta às ","Snapshot at ")+DateTimeOffset.Parse(r.Instante).ToString("HH:mm:ss")+
+                    L("   ·   F5 atualiza os dados. Volte ao plano anterior em Planos.","   ·   F5 refreshes data. Restore the previous plan under Plans."));
+                PrepararEditor();
                 montando=false;
                 Mostrar();
             }
@@ -184,11 +186,15 @@ namespace WatchBits
             void Mostrar()
             {
                 if(montando || dados==null)return;
+                info.Foreground=Tinta("#52657B");
                 linhas.Children.Clear();
                 Item<ScrollViewer>("Scroll").ScrollToTop();
                 Item<Border>("Columns").Child=null;
                 bool comparar=Aba("Compare").IsChecked==true;
                 Item<Grid>("Choose").Visibility=comparar && outros.SelectedIndex>=0?Visibility.Visible:Visibility.Collapsed;
+                bool editar=Aba("Profiles").IsChecked==true;
+                Item<Grid>("EditBar").Visibility=editar && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
+                Item<Grid>("PlanBar").Visibility=Aba("Plans").IsChecked==true && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
                 if(Aba("SystemTab").IsChecked==true){
                     info.Text=L("Os valores do registro são preferências ou políticas. A tabela HPET não confirma uso. O BCD mostra a configuração de inicialização.",
                                 "Registry values are preferences or policies. The HPET table does not confirm use. BCD shows boot configuration.");
@@ -196,7 +202,8 @@ namespace WatchBits
                     foreach(var l in dados.DetalhesWindows(pc.Equipamento,pc.Fabricante))Linha(l[0],l[1],l[2],l[3]);
                 }else if(dados.Ativo==null){
                     info.Text=L("O Windows não informou o plano ativo. Tente atualizar com F5.","Windows did not report the active plan. Press F5 to refresh.");
-                }else if(Aba("Plans").IsChecked==true)Planos();
+                }else if(editar)Editor();
+                else if(Aba("Plans").IsChecked==true)Planos();
                 else if(comparar)Comparar();
                 else Destaques();
             }
@@ -217,8 +224,7 @@ namespace WatchBits
 
             void Planos()
             {
-                info.Text=L("Planos no mesmo grupo têm todos os valores lidos iguais em tomada e bateria. O identificador distingue cópias com o mesmo nome.",
-                            "Plans in a group have matching settings on AC and battery. The ID distinguishes copies with the same name.");
+                info.Text=L("Planos no mesmo grupo têm valores iguais na tomada e bateria. ","Plans in a group match on AC and battery. ")+notaRetorno;
                 Cabecalho(L("Plano e identificador","Plan and ID"),L("Valores lidos","Values read"),L("Equivalência","Matching settings"));
                 foreach(var p in dados.Planos){
                     int i=Array.FindIndex(dados.Equivalentes,g=>g.Contains(p.Id));
