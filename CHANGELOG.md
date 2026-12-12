@@ -1,4 +1,18 @@
-# Histórico de versões / Changelog
+# Changelog / Histórico de versões
+
+## WatchBits 2.7.1
+
+### English
+
+- Fixed Windows PowerShell 5.1 parsing of the Gamer and CPU panels. The executable now uses its bundled scripts, even on a read-only USB drive.
+- Gamer refreshes displays and power settings without repeating the full inventory. Basic shortcuts remain available if scripts cannot run.
+- CTT WinUtil opens a visible administrator PowerShell window before connecting to GitHub. It checks the stable release and SHA-256 and reports connection failures separately from invalid downloads.
+
+### PT-BR
+
+- Corrige a leitura dos painéis Gamer e CPU no Windows PowerShell 5.1. O executável usa os scripts incorporados mesmo em um pendrive somente leitura.
+- Gamer atualiza as telas e o plano de energia sem repetir o inventário completo. Se os scripts não puderem ser executados, os atalhos básicos continuam disponíveis.
+- CTT WinUtil abre uma janela visível do PowerShell como administrador antes de se conectar ao GitHub. Confere a versão estável e o SHA-256 e diferencia falhas de conexão de downloads inválidos.
 
 ## WatchBits 2.7
 

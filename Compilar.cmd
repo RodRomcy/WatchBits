@@ -14,13 +14,18 @@ set "watchBitsFiles=Nucleo.cs Consulta.cs Processador.cs Protecoes.cs Resultado.
 if /i "%~1"=="testes" set "watchBitsFiles=%watchBitsFiles% testes\Cenarios.cs"
 if /i "%~1"=="interface" set "watchBitsTarget=/target:exe /main:PainelTeste /out:testes\PainelTeste.exe"
 if /i "%~1"=="interface" set "watchBitsFiles=%watchBitsFiles% testes\PainelTeste.cs"
-"%fx%\csc.exe" /nologo /optimize+ /platform:x64 /codepage:65001 %watchBitsTarget% /r:Microsoft.CSharp.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.Xaml.dll /lib:"%fx%\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /resource:Visual.txt,Visual.txt /resource:Painel.xaml,Painel.xaml /resource:WatchBits.ico,WatchBits.ico /resource:Windows-Gamer.ps1,Windows-Gamer.ps1 /resource:WatchBits-CPU.ps1,WatchBits-CPU.ps1 %watchBitsFiles%
+"%fx%\csc.exe" /nologo /optimize+ /platform:x64 /codepage:65001 %watchBitsTarget% /r:Microsoft.CSharp.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.Xaml.dll /lib:"%fx%\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /resource:Visual.txt,Visual.txt /resource:Painel.xaml,Painel.xaml /resource:WatchBits.ico,WatchBits.ico /resource:WinUtil.ps1,WinUtil.ps1 /resource:Windows-Gamer.ps1,Windows-Gamer.ps1 /resource:WatchBits-CPU.ps1,WatchBits-CPU.ps1 %watchBitsFiles%
 if errorlevel 1 (
     popd
     exit /b 1
 )
-if /i "%~1"=="testes" testes\Cenarios.exe
+if /i "%~1"=="testes" (
+    testes\Cenarios.exe
+    if errorlevel 1 goto fim
+    "%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -File "testes\WinUtil.ps1"
+)
 if /i "%~1"=="interface" testes\PainelTeste.exe
+:fim
 set "watchBitsCode=%errorlevel%"
 popd
 exit /b %watchBitsCode%

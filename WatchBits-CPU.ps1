@@ -1,5 +1,5 @@
-#Requires -Version 5.1
-# Cópia integrada ao WatchBits 2.2. Use -Painel para abrir a interface gráfica.
+﻿#Requires -Version 5.1
+# Cópia integrada ao WatchBits. Use -Painel para abrir a interface gráfica.
 <#
 .SYNOPSIS
     Gerenciador de Mitigacoes de Execucao Especulativa para Windows 10 e Windows 11.
@@ -1622,8 +1622,8 @@ function Executar-Submenu-Perfis {
 
 # Interface do WatchBits. Os valores e as funções de configuração vêm do script fornecido.
 # As preferências são passadas somente ao processo desta janela.
-$script:WatchBitsEN=$env:VIGIA_UI_LANG -eq 'en'
-$script:WatchBitsDark=$env:VIGIA_UI_THEME -eq 'dark'
+$script:WatchBitsEN=$env:WATCHBITS_UI_LANG -eq 'en'
+$script:WatchBitsDark=$env:WATCHBITS_UI_THEME -eq 'dark'
 function Get-WatchBitsTexto([string]$Pt,[string]$En) {
     if($script:WatchBitsEN){return $En}
     return $Pt

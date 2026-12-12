@@ -154,18 +154,25 @@ namespace WatchBits
             return await Task.WhenAny(tarefa,Task.Delay(8500)).ConfigureAwait(false)==tarefa ? tarefa.Result : padrao;
         }
 
+        internal static async Task<Equipamento> SessaoGamer()
+        {
+            var plano=Consultar(Energia.Atual,"Sem dados");
+            var telas=Consultar(Energia.Telas,new string[0]);
+            await Task.WhenAll(plano,telas).ConfigureAwait(false);
+            return new Equipamento { Plano=plano.Result, Telas=telas.Result };
+        }
+
         public static async Task<Equipamento> Ler()
         {
             var ram=Consultar(Memoria,new Equipamento());
             var placa=Consultar(PlacaMae,new Equipamento());
             var bios=Consultar(Firmware,"Sem dados");
-            var plano=Consultar(Energia.Atual,"Sem dados");
-            var telas=Consultar(Energia.Telas,new string[0]);
+            var sessao=SessaoGamer();
             var gpu=Consultar(Graficos,new Equipamento());
             var tpm=Consultar(Tpm,"Sem dados");
             var boot=Consultar(Boot,"Sem dados");
             var disco=Consultar(Disco,new Equipamento());
-            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,plano,telas).ConfigureAwait(false);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao).ConfigureAwait(false);
             var e=disco.Result;
             e.Memoria=ram.Result.Memoria;
             e.TipoRam=ram.Result.TipoRam;
@@ -182,8 +189,8 @@ namespace WatchBits
             e.MarcaPlaca=placa.Result.MarcaPlaca;
             e.PerfilRam=placa.Result.PerfilRam;
             e.Bios=bios.Result;
-            e.Plano=plano.Result;
-            e.Telas=telas.Result;
+            e.Plano=sessao.Result.Plano;
+            e.Telas=sessao.Result.Telas;
             e.Tpm=tpm.Result;
             e.SecureBoot=boot.Result;
             return e;

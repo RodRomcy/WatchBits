@@ -182,30 +182,6 @@ class Cenarios
         Verificar(Inventario.IdentificarPerfil("AMD EXPO","Disabled")=="EXPO  ·  Desativado","EXPO desativado");
         Verificar(Inventario.IdentificarPerfil("XMP Support","Enabled")=="" && Inventario.IdentificarPerfil("Memory Profile","Auto")=="","Compatibilidade e escolha automática não confirmam o uso");
         Verificar(Inventario.ResolverPerfis(new[]{"EXPO  ·  Ativo","XMP  ·  Ativo"})=="Não confirmado","Respostas conflitantes do firmware");
-        string tag="26.11.13";
-        string url="https://github.com/ChrisTitusTech/winutil/releases/download/"+tag+"/winutil.ps1";
-        string hash="sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
-        string json="{\"tag_name\":\""+tag+"\",\"draft\":false,\"prerelease\":false,\"assets\":[{\"name\":\"winutil.ps1\",\"size\":3,\"digest\":\""+hash+"\",\"browser_download_url\":\""+url+"\"}]}";
-        var pacote=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<WinUtil.Versao>(json);
-        var script=WinUtil.Selecionar(pacote);
-        Verificar(script!=null,"WinUtil estável com SHA-256");
-        using(var teste=new System.IO.MemoryStream(System.Text.Encoding.ASCII.GetBytes("abc"))) Verificar(WinUtil.Verificar(script,teste),"SHA-256 conhecido");
-        using(var teste=new System.IO.MemoryStream(System.Text.Encoding.ASCII.GetBytes("abd"))) Verificar(!WinUtil.Verificar(script,teste),"Conteúdo modificado");
-        using(var teste=new System.IO.MemoryStream(System.Text.Encoding.ASCII.GetBytes("ab"))) Verificar(!WinUtil.Verificar(script,teste),"Download truncado");
-        pacote.prerelease=true;
-        Verificar(WinUtil.Selecionar(pacote)==null,"Pré-lançamento recusado");
-        pacote.prerelease=false;
-        pacote.draft=true;
-        Verificar(WinUtil.Selecionar(pacote)==null,"Rascunho recusado");
-        pacote.draft=false;
-        script.browser_download_url=url.Replace("github.com","github.com.example.org");
-        Verificar(WinUtil.Selecionar(pacote)==null,"URL de terceiros recusada");
-        script.browser_download_url=url;
-        script.digest=null;
-        Verificar(WinUtil.Selecionar(pacote)==null,"SHA-256 ausente");
-        Verificar(WinUtil.PermitirRedirecionamento(new Uri("https://release-assets.githubusercontent.com/file"))
-            && !WinUtil.PermitirRedirecionamento(new Uri("https://example.org/file"))
-            && !WinUtil.PermitirRedirecionamento(new Uri("http://release-assets.githubusercontent.com/file")),"Destino do redirecionamento");
         Verificar(VersoesVideo.Nvidia("32.0.16.2147")=="621.47","NVIDIA RTX 4070");
         Verificar(VersoesVideo.Nvidia("10.18.13.472")=="304.72","NVIDIA com zero omitido");
         Verificar(VersoesVideo.Nvidia("31.0.15.5001")=="550.01","NVIDIA com duas casas decimais");

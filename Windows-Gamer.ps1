@@ -1,5 +1,5 @@
-#requires -Version 5.1
-# Windows Gamer | WatchBits 2.4. Use o Windows PowerShell de 64 bits.
+﻿#requires -Version 5.1
+# Windows Gamer | WatchBits. Use o Windows PowerShell de 64 bits.
 [CmdletBinding()]
 param(
     [ValidateSet('Painel','Diagnostico','Comparar')]
@@ -9,8 +9,8 @@ param(
 )
 
 # As preferências são passadas somente ao processo desta janela.
-$script:WatchBitsEN=$env:VIGIA_UI_LANG -eq 'en'
-$script:WatchBitsDark=$env:VIGIA_UI_THEME -eq 'dark'
+$script:WatchBitsEN=$env:WATCHBITS_UI_LANG -eq 'en'
+$script:WatchBitsDark=$env:WATCHBITS_UI_THEME -eq 'dark'
 function Get-WatchBitsTexto([string]$Pt,[string]$En) {
     if($script:WatchBitsEN){return $En}
     return $Pt
@@ -407,8 +407,8 @@ function Update-WatchBitsTela {
         $hv=if($v.HVCI){(Get-WatchBitsTexto 'ativa' 'on')}else{(Get-WatchBitsTexto 'inativa' 'off')}
         $uiWatchBits.Resumo.Text=if($script:WatchBitsEN){"VBS $estado    ·    Memory integrity $hv"}else{"VBS $estado    ·    Integridade da memória $hv"}
         $uiWatchBits.Fabricante.Text=$v.Fabricante+(Get-WatchBitsTexto '   ·   O teste de VBS preserva as mitigações da CPU e o CFG.' '   ·   The VBS test preserves CPU mitigations and CFG.')
-        if($env:VIGIA_GAMER_ORIGEM -eq 'WatchBits27' -and $env:VIGIA_GAMER_CPU){
-            $uiWatchBits.Fabricante.Text=$v.Fabricante+'   /   '+$env:VIGIA_GAMER_CPU
+        if($env:WATCHBITS_GAMER_ORIGEM -eq 'WatchBits' -and $env:WATCHBITS_GAMER_CPU){
+            $uiWatchBits.Fabricante.Text=$v.Fabricante+'   /   '+$env:WATCHBITS_GAMER_CPU
         }
         $aviso=(Get-WatchBitsTexto 'O teste salva as duas preferências locais antes de solicitar a desativação. Reinicie o PC e reabra este painel para verificar o resultado.' 'The test saves both local preferences before requesting a change. Restart the PC and reopen this panel to check the result.')
         if($null -ne $v.Copia){
@@ -453,10 +453,10 @@ function Open-WatchBitsAlvo([string]$Alvo){
     try { Start-Process -FilePath $Alvo } catch { Show-WatchBitsMensagem $_.Exception.Message }
 }
 $script:abrirCpuWatchBits=$false
-if($env:VIGIA_GAMER_ORIGEM -eq 'WatchBits27'){
+if($env:WATCHBITS_GAMER_ORIGEM -eq 'WatchBits'){
     $uiWatchBits.RevisarCpu.Visibility='Visible'
     $uiWatchBits.RevisarCpu.Add_Click({$script:abrirCpuWatchBits=$true; $janelaWatchBits.Close()})
-    $itensSessao=@($env:VIGIA_GAMER_ENERGIA,$env:VIGIA_GAMER_TELAS | Where-Object {$_})
+    $itensSessao=@($env:WATCHBITS_GAMER_ENERGIA,$env:WATCHBITS_GAMER_TELAS | Where-Object {$_})
     if($itensSessao.Count){
         $uiWatchBits.Sessao.Text=(Get-WatchBitsTexto 'Ao abrir   ·   ' 'At launch   ·   ')+($itensSessao -join '     /     ')
         $uiWatchBits.Sessao.Visibility='Visible'

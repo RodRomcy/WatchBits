@@ -39,13 +39,21 @@ namespace WatchBits
             Botao("Elevar").Click += delegate { Elevar(); };
             Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
             Botao("Gamer").Click += async delegate {
-                Botao("Gamer").IsEnabled=false;
+                var botao=Botao("Gamer");
+                botao.IsEnabled=false;
+                botao.Content=Visual.EN?"Opening…":"Abrindo…";
                 try {
-                    // A janela Gamer mostra uma leitura feita ao abrir, mesmo após trocar de monitor.
-                    var leituraGamer=await Consulta.Ler();
+                    // Atualize telas e energia sem esperar por uma nova varredura completa do PC.
+                    var sessao=await Inventario.SessaoGamer();
                     if(!Tela.IsVisible)return;
-                    if(!ocupado && !EmInicio)Exibir(leituraGamer);
-                    bool irCpu=await AbrirScript(false,leituraGamer);
+                    var leituraGamer=new Resultado { Areas=dados==null?null:dados.Areas, Equipamento=sessao };
+                    botao.Content="Gamer   ↗";
+                    bool irCpu;
+                    try { irCpu=await AbrirScript(false,leituraGamer); }
+                    catch(Exception ex) {
+                        if(!Tela.IsVisible)return;
+                        irCpu=MostrarGamerBasico(leituraGamer,ex.Message);
+                    }
                     if(Tela.IsVisible){
                         if(irCpu){
                             Obter<RadioButton>("VerProtecoes").IsChecked=true;
@@ -55,8 +63,8 @@ namespace WatchBits
                         if(!ocupado && !mudando && !carregando)await Atualizar();
                     }
                 }
-                catch(Exception ex) { Avisar(ex); }
-                finally { Botao("Gamer").IsEnabled=true; }
+                catch(Exception ex) { if(Tela.IsVisible)Avisar(ex); }
+                finally { botao.Content="Gamer   ↗"; botao.IsEnabled=true; }
             };
             Botao("Contador").Click += delegate { Abrir(Path.Combine(Environment.SystemDirectory,"Taskmgr.exe")); };
             relogio.Interval=TimeSpan.FromSeconds(3);
@@ -95,49 +103,113 @@ namespace WatchBits
             Botao("Contador").Content=n.HasValue ? n+(Visual.EN?" processes   ↗":" processos   ↗") : T("Gerenciador de Tarefas   ↗");
         }
 
+        static string ResumoCpuGamer(Resultado leitura)
+        {
+            if(leitura==null || leitura.Areas==null || leitura.Areas.Length<4)return "";
+            return T(leitura.Areas[2].Nome)+"  ·  "+T(leitura.Areas[2].Estado)+"      /      CFG  ·  "+T(leitura.Areas[3].Estado);
+        }
+
+        // Atalhos nativos continuam disponíveis quando o PC não permite iniciar scripts.
+        bool MostrarGamerBasico(Resultado leitura,string motivo)
+        {
+            var area=SystemParameters.WorkArea;
+            var conteudo=new StackPanel { Margin=new Thickness(22) };
+            var janela=new Window {
+                Owner=Tela, Icon=Tela.Icon, Title="WatchBits  ·  Windows Gamer",
+                FontFamily=Tela.FontFamily, FontSize=14, Foreground=Tela.Foreground, Background=Tela.Background,
+                Width=Math.Min(660,area.Width), MaxHeight=area.Height, SizeToContent=SizeToContent.Height,
+                WindowStartupLocation=WindowStartupLocation.CenterOwner,
+                Content=new ScrollViewer { Content=conteudo, VerticalScrollBarVisibility=ScrollBarVisibility.Auto }
+            };
+            Visual.Recursos(janela);
+            conteudo.Children.Add(new TextBlock { Text="Windows Gamer", FontSize=23, FontWeight=FontWeights.SemiBold });
+            var info=new TextBlock { TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,16) };
+            info.Text=Visual.EN?"Basic mode. You can still check status and open Windows settings.":"Modo básico. Você ainda pode consultar o estado e abrir as configurações do Windows.";
+            conteudo.Children.Add(info);
+            var h=leitura==null?null:leitura.Equipamento;
+            if(h!=null){
+                conteudo.Children.Add(new TextBlock { Text=NomePlano(h.Plano)+"   "+string.Join("  /  ",h.Telas), TextWrapping=TextWrapping.Wrap });
+            }
+            if(leitura!=null && leitura.Areas!=null && leitura.Areas.Length>=4)
+                conteudo.Children.Add(new TextBlock { Text="VBS  ·  "+T(leitura.Areas[1].Estado)+"      /      "+ResumoCpuGamer(leitura), TextWrapping=TextWrapping.Wrap });
+            var atalhos=new WrapPanel { Margin=new Thickness(0,16,0,8) };
+            conteudo.Children.Add(atalhos);
+            Action<string,string,Action> adicionar=(pt,en,acao)=>{
+                var botao=new Button { Content=Visual.EN?en:pt, Style=(Style)Tela.FindResource("Compacto"), Margin=new Thickness(0,0,8,8) };
+                botao.Click+=delegate{acao();};
+                atalhos.Children.Add(botao);
+            };
+            adicionar("Modo de Jogo","Game Mode",()=>Abrir("ms-settings:gaming-gamemode"));
+            adicionar("Gráficos","Graphics",()=>Abrir("ms-settings:display-advancedgraphics"));
+            adicionar("Telas","Displays",()=>Abrir("ms-settings:display-advanced"));
+            adicionar("Capturas","Captures",()=>Abrir("ms-settings:gaming-gamedvr"));
+            adicionar("Energia","Power",()=>Abrir(Path.Combine(Environment.SystemDirectory,"powercfg.cpl")));
+            adicionar("Isolamento do núcleo","Core isolation",()=>Abrir("windowsdefender://coreisolation"));
+            adicionar("CFG por aplicativo","Per-app CFG",()=>Abrir("windowsdefender://exploitprotection"));
+            adicionar("Revisar mitigações de CPU →","Review CPU mitigations →",()=>janela.DialogResult=true);
+            conteudo.Children.Add(new Expander {
+                Header=Visual.EN?"Why is the full panel unavailable?":"Por que o painel completo não abriu?",
+                Content=new TextBlock { Text=motivo, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,0) }
+            });
+            return janela.ShowDialog()==true;
+        }
+
         internal static async Task<bool> AbrirScript(bool cpu,Resultado leitura=null)
         {
             var exe=Assembly.GetExecutingAssembly();
-            string diretorio=Path.GetDirectoryName(exe.Location);
             string nome=cpu ? "WatchBits-CPU.ps1" : "Windows-Gamer.ps1";
-            string caminho=Path.Combine(diretorio,nome);
+            // Um pendrive pode ser somente leitura ou ainda conter scripts de outra versão.
+            string caminho=Path.Combine(Path.GetTempPath(),"WatchBits-"+Guid.NewGuid().ToString("N")+"-"+nome);
+            byte[] codigo;
             using(var referencia=exe.GetManifestResourceStream(nome))
             using(var memoria=new MemoryStream())
             {
+                if(referencia==null)throw new FileNotFoundException(nome);
                 referencia.CopyTo(memoria);
-                var codigo=memoria.ToArray();
-                if(!File.Exists(caminho))
-                    using(var arquivo=new FileStream(caminho,FileMode.CreateNew,FileAccess.Write,FileShare.None))
-                        arquivo.Write(codigo,0,codigo.Length);
+                codigo=memoria.ToArray();
+            }
+            bool criado=false;
+            try
+            {
+                using(var arquivo=new FileStream(caminho,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
+                    criado=true;
+                    arquivo.Write(codigo,0,codigo.Length);
+                }
                 using(var arq=new FileStream(caminho,FileMode.Open,FileAccess.Read,FileShare.Read))
                 {
                     if(arq.Length!=codigo.Length || !new BinaryReader(arq).ReadBytes(codigo.Length).SequenceEqual(codigo))
-                        throw new IOException(Visual.EN?nome+" differs from the bundled version. Use files from the same package.":"A cópia de "+nome+" difere da versão do WatchBits. Use os arquivos do mesmo pacote.");
+                        throw new IOException(Visual.EN?"Could not verify the temporary copy of "+nome:"Não foi possível validar a cópia temporária de "+nome);
                     var inicio=new ProcessStartInfo {
                         FileName=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
                         Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\""+(cpu?" -Painel":""),
                         WorkingDirectory=Environment.SystemDirectory, UseShellExecute=false, CreateNoWindow=true,
                         RedirectStandardError=true
                     };
-                    inicio.EnvironmentVariables["VIGIA_UI_LANG"]=Visual.EN?"en":"pt";
-                    inicio.EnvironmentVariables["VIGIA_UI_THEME"]=Visual.Dark?"dark":"light";
+                    inicio.EnvironmentVariables["WATCHBITS_UI_LANG"]=Visual.EN?"en":"pt";
+                    inicio.EnvironmentVariables["WATCHBITS_UI_THEME"]=Visual.Dark?"dark":"light";
                     if(!cpu){
-                        inicio.EnvironmentVariables["VIGIA_GAMER_ORIGEM"]="WatchBits27";
-                        inicio.EnvironmentVariables["VIGIA_GAMER_CPU"]=leitura==null?"":T(leitura.Areas[2].Nome)+"  ·  "+T(leitura.Areas[2].Estado)+"      /      CFG  ·  "+T(leitura.Areas[3].Estado);
-                        var h=leitura==null?new Equipamento():leitura.Equipamento;
-                        inicio.EnvironmentVariables["VIGIA_GAMER_TELAS"]=string.Join("     /     ",h.Telas);
-                        inicio.EnvironmentVariables["VIGIA_GAMER_ENERGIA"]=NomePlano(h.Plano);
+                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ORIGEM"]="WatchBits";
+                        inicio.EnvironmentVariables["WATCHBITS_GAMER_CPU"]=ResumoCpuGamer(leitura);
+                        var h=leitura==null?null:leitura.Equipamento;
+                        inicio.EnvironmentVariables["WATCHBITS_GAMER_TELAS"]=h==null?"":string.Join("     /     ",h.Telas);
+                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ENERGIA"]=h==null?"":NomePlano(h.Plano);
                     }
                     using(var processo=Process.Start(inicio))
                     {
                         string erro=await processo.StandardError.ReadToEndAsync();
                         await Task.Run(()=>processo.WaitForExit());
                         if(!cpu && processo.ExitCode==24)return true;
-                        if(processo.ExitCode!=0)
-                            throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro);
+                        if(processo.ExitCode!=0){
+                            if(erro.Contains("PSSecurityException") || erro.Contains("UnauthorizedAccess"))
+                                throw new IOException(Visual.EN?"Windows PowerShell blocked the script. Check permissions and the execution policy on this PC.":"O Windows PowerShell bloqueou o script. Confira as permissões e a política de execução deste PC.");
+                            throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro.Trim());
+                        }
                         return false;
                     }
                 }
+            }
+            finally {
+                if(criado)try{File.Delete(caminho);}catch(IOException){}catch(UnauthorizedAccessException){}
             }
         }
 
@@ -432,7 +504,7 @@ namespace WatchBits
                 Falhas=inventario.Falhas.Count, Itens=itens
             });
             var s=new StringBuilder();
-            s.AppendLine("VIGIA    /    "+T("Inicialização").ToUpperInvariant()+"    /    "+T(Classe).ToUpperInvariant());
+            s.AppendLine("WatchBits    /    "+T("Inicialização").ToUpperInvariant()+"    /    "+T(Classe).ToUpperInvariant());
             s.AppendLine(instanteLista+"   ·   "+processosLista+" "+T("Processos").ToLower());
             s.AppendLine(Texto("Contagem").Text).AppendLine();
             foreach(var linha in itens) s.AppendLine(linha.Nome+"   |   "+linha.Origem+"   |   "+linha.Estado);

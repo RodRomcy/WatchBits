@@ -71,7 +71,7 @@ namespace WatchBits
         public string Texto()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("VIGIA    /    "+T("Proteções do Windows").ToUpperInvariant());
+            sb.AppendLine("WatchBits    /    "+T("Proteções do Windows").ToUpperInvariant());
             sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
             var h=Equipamento??new Equipamento();
             sb.AppendLine(T("Placa-mãe e BIOS")+"    "+h.MarcaPlaca+"  "+T(h.PlacaMae)+"  ·  "+T(h.Bios));

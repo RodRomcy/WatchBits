@@ -15,7 +15,9 @@ The system overview can include Windows, processor, motherboard and BIOS, memory
 
 The app is portable and installs no services. It includes Portuguese and English, light and dark themes, TXT/JSON reports, a shortcut to the latest CTT WinUtil, and a Windows Gamer section.
 
-**Downloads:** [WatchBits 2.7 portable package](WatchBits-2.7-Portable.zip) · [version history](CHANGELOG.md) · [detailed guide in Brazilian Portuguese](LEIA-ME.md)
+[Download WatchBits 2.7.1 for Windows x64](WatchBits-2.7.1-Portable.zip) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
+
+Extract the ZIP and run `WatchBits.exe`. You can also copy just the executable to a USB drive. **Gamer** works offline and offers basic shortcuts if PowerShell scripts are blocked. **CTT WinUtil** asks for confirmation, opens Windows PowerShell as administrator, and checks the latest stable download against GitHub's SHA-256 before starting it.
 
 ### Requirements
 
@@ -39,7 +41,9 @@ O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais
 
 O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
 
-**Downloads:** [pacote portátil 2.7](WatchBits-2.7-Portable.zip) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
+[Baixar WatchBits 2.7.1 para Windows x64](WatchBits-2.7.1-Portable.zip) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
+
+Extraia o ZIP e abra `WatchBits.exe`. Para levar em um pendrive, basta copiar o executável. **Gamer** funciona offline e oferece atalhos básicos se o PC bloquear scripts do PowerShell. **CTT WinUtil** pede confirmação, abre o Windows PowerShell como administrador e confere o SHA-256 da versão estável mais recente antes de executá-la.
 
 ### Requisitos
 

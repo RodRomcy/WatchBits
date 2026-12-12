@@ -1,4 +1,4 @@
-# WatchBits 2.7
+# WatchBits 2.7.1
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -14,7 +14,7 @@ Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa portug
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.7 na mesma pasta. Não misture scripts de versões diferentes.
+Para atender um cliente, extraia o ZIP e leve apenas `WatchBits.exe` se preferir. Os painéis Gamer e CPU usam os scripts incorporados ao executável. O WatchBits cria uma cópia temporária exclusiva, confere seu conteúdo e tenta removê-la ao fechar o painel. Pode rodar em um pendrive somente leitura e ignora scripts antigos na pasta do programa.
 
 ## Dados do computador
 
@@ -56,9 +56,9 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
 
 ### CTT WinUtil
 
-O botão **CTT WinUtil** no rodapé faz uma consulta sob demanda à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O WatchBits mostra a versão e pede confirmação. Se você aceitar, baixa o arquivo winutil.ps1 da versão selecionada, confere o tamanho e o SHA-256 publicado pelo GitHub e solicita a abertura no Windows PowerShell como administrador. Nenhum perfil do WinUtil é executado automaticamente. A janela pode solicitar autorização do Windows.
+Clique em **CTT WinUtil** no rodapé e confirme. O Windows pode pedir autorização de administrador. A janela do Windows PowerShell abre antes da consulta à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O PowerShell mostra a versão, baixa `winutil.ps1`, confere o tamanho e o SHA-256 publicado pelo GitHub e inicia a interface do WinUtil sem aplicar perfis automaticamente.
 
-A verificação confirma que o arquivo corresponde à publicação. Ela não atesta a segurança de todas as ações da ferramenta externa. Se faltar o hash, a versão não for reconhecida ou a rede falhar, o WatchBits interrompe a operação e oferece a página oficial. O atalho respeita a política de execução local. Mantenha o WatchBits aberto até fechar o WinUtil para permitir a remoção da cópia temporária.
+Em caso de falha de rede, confira a conexão, o proxy e os bloqueios de saída HTTPS do `powershell.exe` no Windows Firewall Control, se instalado. A consulta usa `api.github.com`, `github.com` e os servidores de arquivos do GitHub. Se houver erro HTTP, confira também a disponibilidade da versão e o limite da API. Se faltar o hash ou a validação falhar, o WinUtil não é executado. O WatchBits oferece um link para a página oficial. O programa não cria regras de firewall nem altera a política de execução.
 
 ## Perfis de CPU
 
@@ -78,13 +78,13 @@ Os testes de gravação e restauração foram feitos com um Registro simulado. A
 
 **Preparar o jogo** mostra o plano de energia e os modos de tela consultados ao abrir a janela. Use **Telas** para conferir a frequência no monitor do jogo. Em **Gráficos**, confira a GPU preferida do executável e, se o jogo for compatível, as [otimizações para jogos em janela](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Em **Capturas**, revise a gravação de replays em segundo plano. **Energia** abre os planos disponíveis. Os atalhos abrem as telas do Windows para você escolher os ajustes.
 
-**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do WatchBits. Ela mostra os detalhes do hardware detectado. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a leitura feita ao abrir a janela. Para atualizar esses dados, reabra Gamer. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
+**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do WatchBits. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a última leitura disponível no painel. Para atualizá-lo, use F5 antes de abrir Gamer. As telas e o plano de energia são consultados ao abrir. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
 
 A integração com o painel, incluindo o resumo e o retorno à aba de CPU, depende de abrir Gamer pelo WatchBits. O script independente mantém o diagnóstico e o comparador de capturas.
 
 ### Teste de virtualização
 
-Abra **Gamer** no topo do WatchBits. O script Windows-Gamer.ps1 acompanha o programa. Se estiver ausente, o WatchBits cria uma cópia na própria pasta usando a versão incorporada. O botão confere o conteúdo antes de abrir o Windows PowerShell. Também é possível executar o script diretamente em uma sessão de 64 bits do Windows PowerShell 5.1.
+Abra **Gamer** no topo do WatchBits. Se o Windows PowerShell não conseguir iniciar o script, o modo básico mantém o acesso aos atalhos do Windows e aos indicadores disponíveis. Expanda a mensagem no rodapé para ver a causa. O comparador e as ações de teste e restauração exigem o painel completo. O script independente `Windows-Gamer.ps1` está no código-fonte.
 
 1. Registre o estado das proteções e faça as capturas de referência com a mesma cena, resolução e limite de FPS.
 2. Use **Abrir como administrador** no WatchBits, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.
