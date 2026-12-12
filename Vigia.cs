@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Vigia")]
 [assembly: AssemblyDescription("Proteções, processos e inicialização do Windows")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 
 namespace Vigia
 {
@@ -44,9 +44,7 @@ namespace Vigia
         private RadioButton Aba(int indice) { return Obter<RadioButton>("Tab" + indice); }
         static SolidColorBrush Tinta(string hex)
         {
-            var pincel = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-            pincel.Freeze();
-            return pincel;
+            return Visual.Tinta(hex);
         }
 
         static SolidColorBrush Cor(string sinal, bool fundo = false)
@@ -66,6 +64,7 @@ namespace Vigia
             confirmar=perguntar;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Painel.xaml"))
                 Tela = (Window)XamlReader.Load(s);
+            Visual.Recursos(Tela);
             var area = SystemParameters.WorkArea;
             Tela.Width = Math.Min(Tela.Width, area.Width - 24);
             Tela.Height = Math.Min(Tela.Height, area.Height - 24);
@@ -75,6 +74,7 @@ namespace Vigia
                 Aba(i).Checked += delegate { Detalhar(indice); };
             }
             Configurar();
+            IniciarVisual();
             Botao("Atualizar").Click += async delegate { await Recarregar(); };
             Botao("Copiar").Click += delegate { Copiar(); };
             Botao("Salvar").Click += delegate { Salvar(); };
@@ -93,17 +93,19 @@ namespace Vigia
             {
                 var a = r == null ? null : r.Areas[i];
                 Aba(i).DataContext = new {
-                    Nome = nomes[i], Icone = Geometry.Parse(icones[i]),
-                    Estado = a == null ? "Consultando…" : a.Estado,
+                    Nome = T(nomes[i]), Icone = Geometry.Parse(icones[i]),
+                    Estado = a == null ? (Visual.EN?"Checking…":"Consultando…") : T(a.Estado),
                     Cor = Cor(a == null ? "Incerto" : a.Sinal)
                 };
             }
             if (r != null)
             {
+                DadosPc(r);
                 Texto("Sistema").Text = r.Sistema;
-                Texto("Cpu").Text = r.Processador;
-                Texto("Cpu").ToolTip = r.Processador;
-                Texto("Rodape").Text = "Última consulta em " + r.Instante;
+                Texto("Sistema").ToolTip = r.Sistema;
+                Texto("Cpu").Text = T(r.Processador);
+                Texto("Cpu").ToolTip = T(r.Processador);
+                Texto("Rodape").Text = T("Última consulta em ") + r.Instante;
             }
             Detalhar(atual);
         }
@@ -114,10 +116,10 @@ namespace Vigia
             var area = dados == null ? null : dados.Areas[indice];
             var linhas = Obter<StackPanel>("Linhas");
             linhas.Children.Clear();
-            Texto("Titulo").Text = area == null ? nomes[indice] : area.Nome;
-            Texto("Nota").Text = area == null ? "Lendo os indicadores do Windows…" : area.Nota;
-            Texto("Fonte").Text = area == null ? "" : "Fonte  •  " + area.Fonte;
-            Texto("Estado").Text = area == null ? "Aguarde" : area.Estado;
+            Texto("Titulo").Text = T(area == null ? nomes[indice] : area.Nome);
+            Texto("Nota").Text = T(area == null ? "Lendo os indicadores do Windows…" : area.Nota);
+            Texto("Fonte").Text = area == null ? "" : T("Fonte")+"  •  " + T(area.Fonte);
+            Texto("Estado").Text = T(area == null ? "Aguarde" : area.Estado);
             string sinal = area == null ? "Incerto" : area.Sinal;
             Texto("Estado").Foreground = Cor(sinal);
             Obter<Border>("FundoEstado").Background = Cor(sinal, true);
@@ -132,9 +134,9 @@ namespace Vigia
             var grade = new Grid();
             grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(56, GridUnitType.Star) });
             grade.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44, GridUnitType.Star) });
-            var rotulo = new TextBlock { Text = m.Item, TextWrapping = TextWrapping.Wrap,
+            var rotulo = new TextBlock { Text = T(m.Item), TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0,0,10,0), Foreground = Tinta("#354961") };
-            var valor = new TextBlock { Text = m.Valor, TextWrapping = TextWrapping.Wrap,
+            var valor = new TextBlock { Text = T(m.Valor), TextWrapping = TextWrapping.Wrap,
                 Foreground = Cor(m.Sinal), TextAlignment = TextAlignment.Right,
                 FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(valor, 1);
@@ -150,11 +152,11 @@ namespace Vigia
             ocupado = true;
             Obter<ProgressBar>("Progresso").Visibility = Visibility.Visible;
             Botao("Atualizar").IsEnabled = Botao("Salvar").IsEnabled = Botao("Copiar").IsEnabled = false;
-            Texto("Rodape").Text = "Consulta em andamento…";
+            Texto("Rodape").Text = T("Consulta em andamento…");
             try { Exibir(await Consulta.Ler()); }
             catch (Exception ex)
             {
-                Texto("Rodape").Text = "Falha ao atualizar os resultados.";
+                Texto("Rodape").Text = T("Falha ao atualizar os resultados.");
                 Avisar(ex);
             }
             finally
@@ -166,13 +168,13 @@ namespace Vigia
 
         private void Avisar(Exception ex)
         {
-            MessageBox.Show(Tela, ex.Message, "Vigia", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Tela, T(ex.Message), "Vigia", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private async void Confirmar(string frase)
         {
             var antigo = dados;
-            Texto("Rodape").Text = frase;
+            Texto("Rodape").Text = T(frase);
             await Task.Delay(3000);
             if (dados == antigo && !ocupado && !mudando) Rodape();
         }
@@ -186,7 +188,7 @@ namespace Vigia
         private void Salvar()
         {
             var destino = new SaveFileDialog {
-                Title = "Salvar relatório", Filter = "Texto (*.txt)|*.txt|JSON (*.json)|*.json",
+                Title = T("Salvar relatório"), Filter = T("Texto")+" (*.txt)|*.txt|JSON (*.json)|*.json",
                 FileName = "Vigia-" + (EmInicio ? Classe+"-" : "") + DateTime.Now.ToString("yyyyMMdd-HHmmss"),
                 AddExtension = true, OverwritePrompt = true
             };
@@ -194,7 +196,7 @@ namespace Vigia
             try
             {
                 string ext = Path.GetExtension(destino.FileName).ToLowerInvariant();
-                if (ext != ".json" && ext != ".txt") throw new IOException("Use a extensão .txt ou .json.");
+                if (ext != ".json" && ext != ".txt") throw new IOException(T("Use a extensão .txt ou .json."));
                 if(EmInicio) File.WriteAllText(destino.FileName,RelatorioLista(ext==".json"),new UTF8Encoding(ext!=".json"));
                 else Arquivo.Gravar(dados, destino.FileName, ext == ".json");
                 Confirmar("Relatório salvo.");

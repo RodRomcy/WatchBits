@@ -70,14 +70,14 @@ namespace Vigia
             };
             Botao("Aplicar").Click+=async delegate { await Aplicar(); };
             Botao("Nativo").Click+=delegate { AbrirWindows(); };
-            Botao("Autoruns").Click+=delegate { Abrir("https://learn.microsoft.com/pt-br/sysinternals/downloads/autoruns"); };
+            Botao("Autoruns").Click+=delegate { Abrir("https://learn.microsoft.com/"+(Visual.EN?"en-us":"pt-br")+"/sysinternals/downloads/autoruns"); };
             Botao("Salvar").ToolTip=Botao("Copiar").ToolTip="Na inicialização, o relatório inclui as linhas filtradas da lista atual.";
         }
 
         private void Contar()
         {
             int? n=Sistema.Contar();
-            Botao("Contador").Content=n.HasValue ? n+" processos em execução   ↗" : "Gerenciador de Tarefas   ↗";
+            Botao("Contador").Content=n.HasValue ? n+(Visual.EN?" processes   ↗":" processos   ↗") : T("Gerenciador de Tarefas   ↗");
         }
 
         internal static async Task AbrirScript(bool cpu)
@@ -97,19 +97,21 @@ namespace Vigia
                 using(var arq=new FileStream(caminho,FileMode.Open,FileAccess.Read,FileShare.Read))
                 {
                     if(arq.Length!=codigo.Length || !new BinaryReader(arq).ReadBytes(codigo.Length).SequenceEqual(codigo))
-                        throw new IOException("A cópia de "+nome+" difere da versão do Vigia. Use os arquivos do mesmo pacote.");
+                        throw new IOException(Visual.EN?nome+" differs from the bundled version. Use files from the same package.":"A cópia de "+nome+" difere da versão do Vigia. Use os arquivos do mesmo pacote.");
                     var inicio=new ProcessStartInfo {
                         FileName=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
                         Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\""+(cpu?" -Painel":""),
                         WorkingDirectory=Environment.SystemDirectory, UseShellExecute=false, CreateNoWindow=true,
                         RedirectStandardError=true
                     };
+                    inicio.EnvironmentVariables["VIGIA_UI_LANG"]=Visual.EN?"en":"pt";
+                    inicio.EnvironmentVariables["VIGIA_UI_THEME"]=Visual.Dark?"dark":"light";
                     using(var processo=Process.Start(inicio))
                     {
                         string erro=await processo.StandardError.ReadToEndAsync();
                         await Task.Run(()=>processo.WaitForExit());
                         if(processo.ExitCode!=0)
-                            throw new IOException("O Windows PowerShell não conseguiu abrir o painel.\n"+erro);
+                            throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro);
                     }
                 }
             }
@@ -117,9 +119,9 @@ namespace Vigia
 
         private void Rodape()
         {
-            Texto("Rodape").Text=carregando || ocupado ? "Consultando o Windows…" :
-                EmInicio ? "Lista atualizada em "+instanteLista :
-                dados!=null ? "Última consulta em "+dados.Instante : "Consulta indisponível.";
+            Texto("Rodape").Text=carregando || ocupado ? T("Consultando o Windows…") :
+                EmInicio ? T("Lista atualizada em ")+instanteLista :
+                dados!=null ? T("Última consulta em ")+dados.Instante : T("Consulta indisponível.");
         }
 
         private void Habilitar()
@@ -178,7 +180,7 @@ namespace Vigia
 
         private Button Comando(string rotulo,Action acao)
         {
-            var b=new Button{Content=rotulo,Style=(Style)Tela.FindResource("Compacto"),Margin=new Thickness(0,0,8,8)};
+            var b=new Button{Content=T(rotulo),Style=(Style)Tela.FindResource("Compacto"),Margin=new Thickness(0,0,8,8)};
             b.Click+=delegate{acao();};
             Obter<WrapPanel>("Comandos").Children.Add(b);
             return b;
@@ -198,7 +200,7 @@ namespace Vigia
                     catch(Exception ex){ Avisar(ex); }
                     finally { Tela.IsEnabled=true; }
                 });
-                perfis.ToolTip="Perfis, prévia, backups, restauração e verificação oficial";
+                perfis.ToolTip=T("Perfis, prévia, backups, restauração e verificação oficial");
                 if(!Sistema.Admin) Comando("Abrir como administrador",Elevar);
             }
             if(indice==0) Comando("Abrir Microsoft Defender   ↗",()=>Abrir("windowsdefender://threat"));
@@ -210,18 +212,20 @@ namespace Vigia
             {
                 int? antes=Sistema.LerVbs();
                 string bloqueio=Sistema.RestricaoVbs();
-                if(bloqueio!=null) { Texto("Nota").Text+=" "+bloqueio; return; }
+                if(bloqueio!=null) { Texto("Nota").Text+=" "+T(bloqueio); return; }
                 if(antes!=1) Comando("Ativar VBS",()=>MudarVbs(antes,1));
                 if(antes!=0) Comando("Desativar VBS",()=>MudarVbs(antes,0));
-                if(antes!=null) Comando("Usar padrão",()=>MudarVbs(antes,null)).ToolTip="Remover a preferência local de VBS";
+                if(antes!=null) Comando("Usar padrão",()=>MudarVbs(antes,null)).ToolTip=T("Remover a preferência local de VBS");
                 var linha=new Medida{Item="Configuração local do VBS",Valor=Sistema.EstadoVbs(antes),Sinal="Normal"};
                 Obter<StackPanel>("Linhas").Children.Insert(0,Linha(linha));
             }
-            catch { Texto("Nota").Text+=" Configuração local indisponível."; }
+            catch { Texto("Nota").Text+=T(" Configuração local indisponível."); }
         }
 
         private bool Perguntar(string titulo,string texto)
         {
+            titulo=T(titulo);
+            texto=string.Join("\n",texto.Split('\n').Select(T));
             if(confirmar!=null) return confirmar(titulo,texto);
             return MessageBox.Show(Tela,texto,titulo,MessageBoxButton.YesNo,MessageBoxImage.Question,
                 MessageBoxResult.No)==MessageBoxResult.Yes;
@@ -236,16 +240,32 @@ namespace Vigia
             }
             string msg=depois==0 ? "Desativar o VBS reduz o isolamento das proteções dependentes." :
                 depois==1 ? "Solicitar a ativação do VBS neste computador." : "Remover a preferência local e deixar a decisão para o Windows.";
-            if(!Perguntar("Configuração do VBS",msg+"\n\n"+Sistema.EstadoVbs(antes)+"  →  "+Sistema.EstadoVbs(depois)+
+            if(!Perguntar("Configuração do VBS",msg+"\n\n"+T(Sistema.EstadoVbs(antes))+"  →  "+T(Sistema.EstadoVbs(depois))+
                 "\n\nAplica-se após reiniciar. A integridade da memória, o Credential Guard e políticas do sistema podem manter o VBS ativo. Esses controles serão preservados.\n\nConfirmar a mudança local?")) return;
             try {
                 Sistema.AplicarVbs(antes,depois);
                 dados.ConfiguracaoVbs=Sistema.EstadoVbs(depois);
                 Detalhar(1);
-                Texto("Nota").Text="Preferência salva. Reinicie o PC quando for conveniente e verifique o estado do VBS novamente.";
+                Texto("Nota").Text=T("Preferência salva. Reinicie o PC quando for conveniente e verifique o estado do VBS novamente.");
                 MessageBox.Show(Tela,Texto("Nota").Text,"Vigia",MessageBoxButton.OK,MessageBoxImage.Information);
             }
             catch(Exception ex) { Avisar(ex); }
+        }
+
+        string[] opcoesFiltro, opcoesModo;
+        void NomeLista(string classe)
+        {
+            Botao("Nativo").Content=T(classe=="Serviços"?"Abrir Serviços   ↗":classe=="Tarefas"?"Abrir Agendador   ↗":"Apps de inicialização   ↗");
+            Tabela.Columns[1].Header=T(classe=="Serviços"?"Agora":classe=="Tarefas"?"Gatilho":"Origem");
+            Tabela.Columns[2].Header=T(classe=="Serviços"?"Tipo de início":"Inicialização");
+        }
+        void Categorias(string classe,int indice)
+        {
+                opcoesFiltro=classe=="Serviços"?new[]{"Todos os serviços","Automáticos","Manuais","Desativados","Em execução"}:
+                    classe=="Tarefas"?new[]{"Boot, logon e sessão","Todas as tarefas","Boot","Logon","Sessão","Desabilitadas"}:
+                    new[]{"Todos os aplicativos","Habilitados","Desabilitados","Registro","Pasta Inicializar"};
+            Filtro.ItemsSource=opcoesFiltro.Select(T).ToArray();
+            Filtro.SelectedIndex=indice;
         }
 
         internal async Task CarregarLista(bool limpar,string manter=null)
@@ -257,20 +277,15 @@ namespace Vigia
             inventario=null;
             visiveis=new Entrada[0];
             Tabela.ItemsSource=null;
-            Texto("Contagem").Text="Consultando "+classe.ToLower()+"…";
+            Texto("Contagem").Text=(Visual.EN?"Checking ":"Consultando ")+T(classe).ToLower()+"…";
             Habilitar();
             Rodape();
-            Botao("Nativo").Content=classe=="Serviços"?"Abrir Serviços   ↗":classe=="Tarefas"?"Abrir Agendador   ↗":"Apps de inicialização   ↗";
-            Tabela.Columns[1].Header=classe=="Serviços"?"Agora":classe=="Tarefas"?"Gatilho":"Origem";
-            Tabela.Columns[2].Header=classe=="Serviços"?"Tipo de início":"Inicialização";
+            NomeLista(classe);
             if(limpar || Filtro.ItemsSource==null)
             {
                 Busca.Clear();
                 Obter<CheckBox>("Editaveis").IsChecked=false;
-                Filtro.ItemsSource=classe=="Serviços"?new[]{"Todos os serviços","Automáticos","Manuais","Desativados","Em execução"}:
-                    classe=="Tarefas"?new[]{"Boot, logon e sessão","Todas as tarefas","Boot","Logon","Sessão","Desabilitadas"}:
-                    new[]{"Todos os aplicativos","Habilitados","Desabilitados","Registro","Pasta Inicializar"};
-                Filtro.SelectedIndex=0;
+                Categorias(classe,0);
             }
             Selecionar();
             try
@@ -288,7 +303,7 @@ namespace Vigia
                     if(anterior!=null) { Tabela.SelectedItem=anterior; Tabela.ScrollIntoView(anterior); }
                 }
             }
-            catch(Exception ex) { if(geracao==minha) { Texto("Contagem").Text="Falha ao consultar "+classe; Avisar(ex); } }
+            catch(Exception ex) { if(geracao==minha) { Texto("Contagem").Text=(Visual.EN?"Could not check ":"Falha ao consultar ")+T(classe); Avisar(ex); } }
             finally { if(geracao==minha) { carregando=false; Habilitar(); Rodape(); } }
         }
 
@@ -304,8 +319,8 @@ namespace Vigia
             if(inventario==null) return;
             IEnumerable<Entrada> q=inventario.Itens;
             if(Obter<CheckBox>("Editaveis").IsChecked==true) q=q.Where(e=>e.Alterar!=null);
-            if(busca!="") q=q.Where(e=>(e.Nome+" "+e.Detalhe+" "+e.Origem).IndexOf(busca,StringComparison.CurrentCultureIgnoreCase)>=0);
-            string f=Filtro.SelectedItem as string;
+            if(busca!="") q=q.Where(e=>(e.Nome+" "+e.Detalhe+" "+e.Origem+" "+e.OrigemTela).IndexOf(busca,StringComparison.CurrentCultureIgnoreCase)>=0);
+            string f=Filtro.SelectedIndex<0?null:opcoesFiltro[Filtro.SelectedIndex];
             switch(f)
             {
                 case "Automáticos": case "Habilitados": q=q.Where(e=>e.Ativa==true); break;
@@ -320,9 +335,11 @@ namespace Vigia
             }
             visiveis=q.OrderByDescending(e=>e.Ativa==true).ThenBy(e=>e.Nome,StringComparer.CurrentCultureIgnoreCase).ToArray();
             Tabela.ItemsSource=visiveis;
-            string quantidade=visiveis.Length+" de "+inventario.Itens.Count+" na lista    ·    "+visiveis.Count(e=>e.Ativa==true)+
-                (Classe=="Serviços"?" automáticos":Classe=="Tarefas"?" habilitadas":" habilitados");
-            if(inventario.Falhas.Count>0) quantidade+="    ·    Leitura parcial ("+inventario.Falhas.Count+" falhas)";
+            int ligados=visiveis.Count(e=>e.Ativa==true);
+            string tipo=Classe=="Serviços"?" automático":Classe=="Tarefas"?" habilitada":" habilitado";
+            string quantidade=visiveis.Length+(Visual.EN?" of ":" de ")+inventario.Itens.Count+(Visual.EN?" listed    ·    ":" na lista    ·    ")+ligados+
+                 (Visual.EN?(Classe=="Serviços"?" automatic":" enabled"):tipo+(ligados==1?"":"s"));
+            if(inventario.Falhas.Count>0) quantidade+=Visual.EN?"    ·    Partial results ("+inventario.Falhas.Count+" errors)":"    ·    Leitura parcial ("+inventario.Falhas.Count+" falhas)";
             Texto("Contagem").Text=quantidade;
             Texto("Contagem").ToolTip=inventario.Falhas.Count==0?null:string.Join("\n",inventario.Falhas.Take(8));
             Selecionar();
@@ -337,17 +354,18 @@ namespace Vigia
             Modo.Visibility=editar && e.Servico && !elevar?Visibility.Visible:Visibility.Collapsed;
             if(Modo.Visibility==Visibility.Visible)
             {
-                Modo.ItemsSource=new[]{"Automático","Manual","Desativado"}.Where(t=>t!=e.Estado).ToArray();
+                opcoesModo=new[]{"Automático","Manual","Desativado"}.Where(t=>t!=e.Estado).ToArray();
+                Modo.ItemsSource=opcoesModo.Select(T).ToArray();
                 Modo.SelectedIndex=0;
             }
-            Texto("Item").Text=e!=null ? e.Nome+"   ·   "+e.Estado : "Selecione uma linha para ver os detalhes";
-            Texto("Local").Text=e!=null?e.Detalhe:Classe=="Tarefas"?"O filtro inicial inclui tarefas de boot, logon e mudança de sessão.":
-                Classe=="Serviços"?"Alterar o tipo de início preserva os processos em execução.":"Entradas do Registro e das pastas Inicializar. Veja também Apps de inicialização.";
-            Texto("Local").ToolTip=e==null?null:e.Detalhe+"\n"+e.Motivo;
+            Texto("Item").Text=e!=null ? e.Nome+"   ·   "+e.EstadoTela : T("Selecione uma linha para ver os detalhes");
+            Texto("Local").Text=e!=null?e.Detalhe:Classe=="Tarefas"?T("O filtro inicial inclui tarefas de boot, logon e mudança de sessão."):
+                Classe=="Serviços"?T("Alterar o tipo de início preserva os processos em execução."):T("Entradas do Registro e das pastas Inicializar. Veja também Apps de inicialização.");
+            Texto("Local").ToolTip=e==null?null:e.Detalhe+"\n"+T(e.Motivo);
             Texto("Item").ToolTip=e==null?null:e.Nome;
             aplicar.IsEnabled=e!=null;
-            aplicar.ToolTip=e==null ? null : e.Motivo;
-            aplicar.Content=e==null?"Ajustar":!editar?"Abrir no Windows   ↗":elevar?"Abrir como administrador":e.Servico?"Aplicar":e.Ativa==true?"Desabilitar":"Habilitar";
+            aplicar.ToolTip=e==null ? null : T(e.Motivo);
+            aplicar.Content=T(e==null?"Ajustar":!editar?"Abrir no Windows   ↗":elevar?"Abrir como administrador":e.Servico?"Aplicar":e.Ativa==true?"Desabilitar":"Habilitar");
         }
 
         private async Task Aplicar()
@@ -356,11 +374,11 @@ namespace Vigia
             if(e==null || mudando || carregando || ocupado) return;
             if(e.Alterar==null) { AbrirWindows(); return; }
             if(e.Admin && !Sistema.Admin) { Elevar(); return; }
-            string alvo=e.Servico?(string)Modo.SelectedItem:e.Ativa==true?"Desativar":"Ativar";
+            string alvo=e.Servico?(Modo.SelectedIndex<0?null:opcoesModo[Modo.SelectedIndex]):e.Ativa==true?"Desativar":"Ativar";
             if(alvo==null) return;
             string efeito=e.Servico?"Muda o tipo de início. Os serviços em execução continuam ativos.":
                 e.Categoria=="Tarefas"?"A alteração vale para todos os gatilhos desta tarefa.":"A alteração passa a valer no próximo logon.";
-            if(!Perguntar("Confirmar ajuste",e.Nome+"\n"+e.Origem+"   ·   "+e.Estado+"  →  "+alvo+
+            if(!Perguntar("Confirmar ajuste",e.Nome+"\n"+e.OrigemTela+"   ·   "+e.EstadoTela+"  →  "+T(alvo)+
                 "\n\n"+e.Detalhe+"\n\n"+efeito+"\n\nAplicar somente a este item?")) return;
             mudando=true;
             Habilitar();
@@ -383,15 +401,15 @@ namespace Vigia
 
         private string RelatorioLista(bool json)
         {
-            var itens=visiveis.Select(e=>new {e.Nome,e.Origem,e.Estado}).ToArray();
+            var itens=visiveis.Select(e=>new {e.Nome,Origem=e.OrigemTela,Estado=e.EstadoTela}).ToArray();
             if(json) return new JavaScriptSerializer().Serialize(new{
-                Instante=instanteLista, Processos=processosLista, Grupo=Classe,
+                Instante=instanteLista, Processos=processosLista, Grupo=T(Classe),
                 Filtro=Filtro.SelectedItem, Exibidos=itens.Length, Total=inventario.Itens.Count,
                 Falhas=inventario.Falhas.Count, Itens=itens
             });
             var s=new StringBuilder();
-            s.AppendLine("VIGIA    /    INICIALIZAÇÃO    /    "+Classe.ToUpperInvariant());
-            s.AppendLine(instanteLista+"   ·   "+processosLista+" processos");
+            s.AppendLine("VIGIA    /    "+T("Inicialização").ToUpperInvariant()+"    /    "+T(Classe).ToUpperInvariant());
+            s.AppendLine(instanteLista+"   ·   "+processosLista+" "+T("Processos").ToLower());
             s.AppendLine(Texto("Contagem").Text).AppendLine();
             foreach(var linha in itens) s.AppendLine(linha.Nome+"   |   "+linha.Origem+"   |   "+linha.Estado);
             return s.ToString();

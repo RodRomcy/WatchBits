@@ -21,7 +21,10 @@ namespace Vigia
         public string Motivo;
         public Action<string> Alterar;
         public bool Servico { get { return Categoria == "Serviços"; } }
-        public string Cor { get { return Ativa == true ? "#056747" : "#586981"; } }
+        public string OrigemTela { get { return Visual.T(Origem); } }
+        public string EstadoTela { get { return Visual.T(Estado); } }
+        public string AcessoTela { get { return Visual.T(Acesso); } }
+        public System.Windows.Media.Brush Cor { get { return Visual.Tinta(Ativa == true ? "#056747" : "#586981"); } }
         public string Acesso { get { return Alterar==null ? "No Windows" : Admin && !Sistema.Admin ? "Administrador" : "No painel"; } }
     }
 

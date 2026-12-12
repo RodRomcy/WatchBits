@@ -68,6 +68,21 @@ class Cenarios
         amostra.AdicionarTarefa(@"\Exemplo",xml,true);
         amostra.AdicionarTarefa(@"\Microsoft\Exemplo",xml,true);
         Verificar(amostra.Itens.Count==2 && amostra.Itens[0].Origem=="Boot + Logon" && amostra.Itens[0].Alterar!=null && amostra.Itens[1].Alterar==null,"Tarefas com vários gatilhos e reserva de tarefas do sistema");
+        var video=new[]{
+            new Dictionary<string,string>{{"Name","GPU A"},{"ConfigManagerErrorCode","0"},{"Status","OK"}},
+            new Dictionary<string,string>{{"Name","GPU B"},{"ConfigManagerErrorCode","0"},{"Status","OK"}},
+            new Dictionary<string,string>{{"Name","GPU C"},{"ConfigManagerErrorCode","22"},{"Status","OK"}}
+        };
+        var tipos=new Dictionary<string,bool>{{"GPU A",true},{"GPU B",false}};
+        Verificar(Inventario.SelecionarPlacas(video,tipos).SequenceEqual(new[]{"GPU A  ·  integrada","GPU B  ·  dedicada"}),"Duas GPUs habilitadas, uma desabilitada");
+        Verificar(Inventario.SelecionarPlacas(video,new Dictionary<string,bool>()).SequenceEqual(new[]{"GPU A","GPU B"}),"GPU sem classificação");
+        Verificar(Inventario.Tipo("11","4")=="SSD SATA" && Inventario.Tipo("11","3")=="HDD SATA","Mídias SATA");
+        Verificar(Inventario.Tipo("17","4")=="SSD NVMe","Mídia NVMe");
+        Verificar(Inventario.Tipo("8","")=="RAID" && Inventario.Tipo("17","0")=="NVMe" && Inventario.Tipo("","")=="","Mídia desconhecida");
+        Visual.EN=true;
+        Verificar(Visual.T("GPU A  ·  integrada")=="GPU A  ·  integrated","Tipo de vídeo em inglês");
+        Verificar(!Visual.T("O Windows informa o estado destas mitigações para a CPU Intel. Uma mitigação inativa pode refletir a política padrão do Windows.").Contains("inativa"),"Tradução completa de CPU");
+        Verificar(Visual.T(Protecoes.Cfg("NOTSET").Nota).EndsWith("Each app can have its own settings."),"Nota do CFG em inglês");
         Console.WriteLine("{0} cenários verificados.",total);
     }
 }

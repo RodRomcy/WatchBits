@@ -59,6 +59,7 @@ namespace Vigia
         public string Fabricante { get; set; }
         public int? Processos { get; set; }
         public string ConfiguracaoVbs { get; set; }
+        public Equipamento Equipamento {get;set;}
         public Area[] Areas { get; set; }
 
         public string Json()
@@ -66,21 +67,27 @@ namespace Vigia
             return new JavaScriptSerializer().Serialize(this);
         }
 
+        static string T(string s) { return Visual.T(s); }
         public string Texto()
         {
             var sb = new StringBuilder();
-            sb.AppendLine("VIGIA    /    PROTEÇÕES DO WINDOWS");
-            sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(Processador);
-            sb.AppendLine("Processos na consulta    " + (Processos.HasValue ? Processos.ToString() : "Sem dados"));
-            sb.AppendLine("Configuração local do VBS    " + ConfiguracaoVbs);
+            sb.AppendLine("VIGIA    /    "+T("Proteções do Windows").ToUpperInvariant());
+            sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
+            var h=Equipamento??new Equipamento();
+            sb.AppendLine(T("Memória RAM")+"    "+T(h.Memoria));
+            sb.AppendLine(T("GPUs habilitadas")+"    "+string.Join(", ",h.Placas.Select(T)));
+            sb.AppendLine(T("Unidade do Windows")+"    "+T(h.Unidade)+"    "+h.Modelo+"    "+T(h.Livre));
+            sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));
+            sb.AppendLine(T("Processos na consulta")+"    " + (Processos.HasValue ? Processos.ToString() : T("Sem dados")));
+            sb.AppendLine(T("Configuração local do VBS")+"    " + T(ConfiguracaoVbs));
             foreach (var a in Areas)
             {
-                sb.AppendLine().AppendLine(a.Nome.ToUpperInvariant() + "   |   " + a.Estado);
+                sb.AppendLine().AppendLine(T(a.Nome).ToUpperInvariant() + "   |   " + T(a.Estado));
                 sb.AppendLine(new string('─', 58));
                 foreach (var linha in a.Medidas)
-                    sb.AppendLine(linha.Item.PadRight(38) + "  " + linha.Valor);
-                sb.AppendLine().AppendLine(a.Nota);
-                sb.AppendLine("Fonte • " + a.Fonte);
+                    sb.AppendLine(T(linha.Item).PadRight(38) + "  " + T(linha.Valor));
+                sb.AppendLine().AppendLine(T(a.Nota));
+                sb.AppendLine(T("Fonte")+" • " + T(a.Fonte));
             }
             return sb.ToString();
         }

@@ -1,0 +1,280 @@
+Vigia  ·  Painel do Windows|Vigia  ·  Windows dashboard
+Alternar tema claro e escuro|Switch light and dark mode
+Tema escuro|Dark mode
+Salvar relatório|Save report
+Verificar agora|Refresh
+Atualizar a página atual (F5)|Refresh this page (F5)
+Proteções|Protection
+Inicialização|Startup
+Abrir Windows Gamer|Open Windows Gamer
+Sistema|System
+Consultando o Windows…|Checking Windows…
+Processador|Processor
+Memória RAM|Memory
+Processos|Processes
+Abrir Gerenciador de Tarefas|Open Task Manager
+GPUs habilitadas|Enabled GPUs
+Unidade do Windows|Windows drive
+Mitigações de CPU|CPU mitigations
+Página do Autoruns da Microsoft para outros locais de inicialização|Explore other startup locations with Microsoft Autoruns
+Abrir no Windows|Open in Windows
+Aplicativos|Apps
+Serviços|Services
+Tarefas|Tasks
+Buscar por nome, origem ou caminho|Search by name, source or path
+Buscar na lista|Search this list
+Filtrar itens|Filter items
+Só ajustáveis no painel|Editable in Vigia
+Nome|Name
+Origem|Source
+Ajuste|Manage
+Novo tipo de início|New startup type
+Selecionar|Select
+Copiar relatório|Copy report
+Abrir como administrador|Run as administrator
+Consulta em andamento…|Checking…
+Sem dados|Unavailable
+Não detectado|Not detected
+Disponível|Available
+Nenhuma GPU confirmada|No enabled GPU confirmed
+integrada|integrated
+dedicada|discrete
+Ativo|On
+Ativa|On
+Desativado|Off
+Desativada|Off
+Ativar|Enable
+Desativar|Disable
+Administrador|Administrator
+Em execução|Running
+Inativo|Inactive
+Inativa|Inactive
+Modo passivo|Passive mode
+Tempo real desligado|Real-time protection off
+Leitura parcial|Partial results
+Atualização pendente|Update needed
+Modo de operação|Operating mode
+Parado|Stopped
+Não informado|Not reported
+Serviço antimalware|Antimalware service
+Antivírus|Antivirus
+Monitoramento em tempo real|Real-time protection
+Bloqueio de adulterações|Tamper protection
+Assinaturas|Security intelligence
+Desatualizadas|Out of date
+Em dia|Up to date
+Versão das assinaturas|Signature version
+Antivírus registrados|Registered antivirus products
+Central de Segurança do Windows|Windows Security Center
+Nenhum listado|None listed
+Consulta indisponível|Unavailable
+O Defender não é o antivírus principal. Confira qual provedor está ativo em Segurança do Windows.|Defender is not the primary antivirus. Check the active provider in Windows Security.
+O Defender está inativo. Confira o provedor em Segurança do Windows → Proteção contra vírus e ameaças. O registro de um antivírus não confirma que ele esteja ativo.|Defender is inactive. Check the provider under Windows Security → Virus & threat protection. A registered antivirus may be inactive.
+O Defender informa que a proteção em tempo real está desligada.|Defender reports that real-time protection is off.
+O Windows não confirmou todos os indicadores do modo ativo.|Windows could not verify all indicators for active mode.
+O Defender está ativo e sinalizou que as assinaturas estão desatualizadas.|Defender is active and reports outdated security intelligence.
+O antivírus e a proteção em tempo real estão ativos. O estado é o informado pelo Defender nesta consulta.|Antivirus and real-time protection are on, as reported by Defender at the last check.
+Segurança baseada em virtualização|Virtualization-based security
+Configurado e parado|Configured, not running
+Fora de execução|Not running
+O Windows iniciou o VBS. A lista mostra quais serviços estão em execução nesta inicialização.|Windows started VBS. These services are running in the current session.
+O VBS está habilitado na configuração, mas não entrou em execução nesta inicialização.|VBS is configured but did not start during this boot.
+O Windows informou que o VBS está desativado.|Windows reports that VBS is disabled.
+Integridade da memória (HVCI)|Memory integrity (HVCI)
+Tradução de páginas pelo hipervisor|Hypervisor-enforced paging translation
+Medição do firmware SMM|SMM firmware measurement
+Proteção de pilha do kernel|Kernel stack protection
+Auditoria da proteção de pilha|Stack protection auditing
+Códigos de serviços em execução|Running service IDs
+Códigos de serviços configurados|Configured service IDs
+Ativo por padrão|On by default
+O Windows usa o padrão do sistema.|Windows uses the system default.
+A política global do CFG vale para aplicativos compatíveis. Um programa pode ter sua própria configuração.|The system CFG policy applies to supported apps. Each app can have its own settings.
+Não foi possível confirmar a configuração global do CFG.|Could not confirm the system CFG policy.
+Política do sistema|System policy
+Valor informado pelo Windows|Value reported by Windows
+Escopo da consulta|Scope
+Exceções por aplicativo|Per-app exceptions
+Não consultadas|Not checked
+CPU não afetada|CPU unaffected
+Sem suporte|Unsupported
+Ativa e bloqueada|On and locked
+Dispensada|Not required
+A leitura das mitigações exige um processador Intel ou AMD identificado pelo Windows.|Windows must identify an Intel or AMD processor to check CPU mitigations.
+Desativada por política|Off by policy
+Sem suporte da CPU|No CPU support
+Ativa no sistema|Enabled system-wide
+Sem ativação global|Not enabled system-wide
+Divisão por zero|Divide by zero
+Mitigada|Mitigated
+Histórico de desvios (BHB)|Branch history buffer (BHB)
+Amostragem de dados (MDS)|Microarchitectural data sampling (MDS)
+Buffers de E/S (MMIO)|I/O buffers (MMIO)
+Limpeza ativa|Clearing enabled
+Limpeza inativa|Clearing disabled
+Arquivos de registradores (RFDS)|Register file data sampling (RFDS)
+O Windows informa o estado destas mitigações para a CPU|Windows reports these mitigations for the
+O SSBD pode variar por processo.|SSBD can vary by process.
+Uma mitigação inativa pode refletir a política padrão do Windows.|An inactive mitigation may reflect the default Windows policy.
+Faltam dados para|Missing data for
+item a revisar|item to review
+itens a revisar|items to review
+Sem alertas|No alerts
+O Windows não forneceu os indicadores do processador.|Windows did not report CPU mitigation data.
+O Windows não informou o estado desta proteção.|Windows did not report this protection's status.
+Tente verificar novamente como administrador.|Try again as administrator.
+O Windows negou acesso à consulta.|Windows denied access.
+O tempo de consulta terminou.|The check timed out.
+Falha ao consultar o Windows|Windows query failed
+Padrão do Windows|Windows default
+Configuração local do VBS|Local VBS preference
+Na inicialização, o relatório inclui as linhas filtradas da lista atual.|On Startup, the report includes the filtered rows from the current list.
+Gerenciador de Tarefas   ↗|Task Manager   ↗
+Lista atualizada em|List updated
+Última consulta em|Last checked
+Consulta indisponível.|Check unavailable.
+Gerenciar perfis de CPU   ↗|Manage CPU profiles   ↗
+Perfis, prévia, backups, restauração e verificação oficial|Profiles, preview, backups, restore and official verification
+Abrir Microsoft Defender   ↗|Open Microsoft Defender   ↗
+Proteção contra exploits   ↗|Exploit protection   ↗
+Isolamento do núcleo   ↗|Core isolation   ↗
+Ativar VBS|Enable VBS
+Desativar VBS|Disable VBS
+Usar padrão|Use default
+Remover a preferência local de VBS|Remove the local VBS preference
+Configuração local indisponível.|Local setting unavailable.
+Permissão de administrador|Administrator privileges
+Abrir o Vigia como administrador? Selecione a ação novamente na janela elevada.|Run Vigia as administrator? Select the action again in the elevated window.
+Desativar o VBS reduz o isolamento das proteções dependentes.|Turning VBS off reduces isolation for dependent protections.
+Solicitar a ativação do VBS neste computador.|Request VBS activation on this computer.
+Remover a preferência local e deixar a decisão para o Windows.|Remove the local preference and let Windows decide.
+Configuração do VBS|VBS settings
+Aplica-se após reiniciar. A integridade da memória, o Credential Guard e políticas do sistema podem manter o VBS ativo. Esses controles serão preservados.|This applies after a restart. Memory integrity, Credential Guard or system policies can keep VBS running. These settings will be preserved.
+Confirmar a mudança local?|Confirm the local change?
+Preferência salva. Reinicie o PC quando for conveniente e verifique o estado do VBS novamente.|Preference saved. Restart the PC when convenient and check VBS again.
+Abrir Serviços   ↗|Open Services   ↗
+Abrir Agendador   ↗|Task Scheduler   ↗
+Apps de inicialização   ↗|Startup apps   ↗
+Agora|Status
+Gatilho|Trigger
+Tipo de início|Startup type
+Todos os serviços|All services
+Automáticos|Automatic
+Manuais|Manual
+Desativados|Disabled
+Boot, logon e sessão|Boot, logon and session
+Todas as tarefas|All tasks
+Sessão|Session
+Desabilitadas|Disabled
+Todos os aplicativos|All apps
+Habilitados|Enabled
+Desabilitados|Disabled
+Registro|Registry
+Pasta Inicializar|Startup folder
+Inicializar|Startup folder
+Usuário|User
+Política|Policy
+Sob demanda|On demand
+Outros gatilhos|Other triggers
+inativo|inactive
+Habilitada|Enabled
+Habilitado|Enabled
+Desabilitada|Disabled
+Desabilitado|Disabled
+Automático|Automatic
+Automático (atraso)|Automatic (delayed)
+No Windows|In Windows
+No painel|In Vigia
+Uma vez|Once
+Por política|Policy
+Indefinido|Unknown
+Selecione uma linha para ver os detalhes|Select an item to see its details
+O filtro inicial inclui tarefas de boot, logon e mudança de sessão.|The default filter includes boot, logon and session change triggers.
+Alterar o tipo de início preserva os processos em execução.|Changing startup type leaves running processes active.
+Entradas do Registro e das pastas Inicializar. Veja também Apps de inicialização.|Registry entries and Startup folders. See also Startup apps.
+Ajustar|Manage
+Aplicar|Apply
+Desabilitar|Disable
+Habilitar|Enable
+Muda o tipo de início. Os serviços em execução continuam ativos.|Changes the startup type. Running services remain active.
+A alteração vale para todos os gatilhos desta tarefa.|This change applies to every trigger for the task.
+A alteração passa a valer no próximo logon.|This change takes effect at the next logon.
+Confirmar ajuste|Confirm change
+Aplicar somente a este item?|Apply to this item only?
+Acesso negado. Verifique as permissões do item ou abra o painel como administrador.|Access denied. Check item permissions or run Vigia as administrator.
+Alteração confirmada pelo Windows.|Windows confirmed the change.
+Aguarde|Please wait
+Lendo os indicadores do Windows…|Reading Windows indicators…
+Fonte|Source
+Falha ao atualizar os resultados.|Unable to refresh results.
+Relatório copiado.|Report copied.
+Relatório salvo.|Report saved.
+Texto|Text
+Use a extensão .txt ou .json.|Use the .txt or .json extension.
+Processos na consulta|Processes at last check
+Proteções do Windows|Windows protection
+GPU dedicada|Discrete GPU
+O VBS está definido por política.|VBS is managed by policy.
+Existe um bloqueio ou uma configuração obrigatória do Device Guard.|Device Guard has a lock or a mandatory setting.
+Para serviços do sistema, protegidos ou com início atrasado, use Serviços do Windows.|Use Windows Services for system, protected or delayed start services.
+Gerencie esta tarefa no Agendador do Windows.|Manage this task in Windows Task Scheduler.
+Use o controle do aplicativo ou a ferramenta do Windows para esta entrada.|Use the app or Windows settings for this entry.
+#143983|#E7F3FF
+#152941|#EFF6FF
+#162439|#F0F5FF
+#354961|#CBDCF3
+#435878|#C5D8F4
+#455976|#C2D3EC
+#536980|#ACC0D7
+#566780|#ABBCD7
+#586981|#B7C8DF
+#905300|#FFCA7C
+#FFFFFF|#182332
+#F4F6FA|#101824
+#52657B|#ADC0DA
+#1954C5|#235DD4
+#DBE3EE|#31435B
+#CAD5E3|#445978
+#243B58|#E2ECFD
+#5487E9|#8CACED
+#0B2153|#B9D1FC
+#EEF2F8|#233348
+#425C7C|#B3C9EB
+#98A7BC|#9AADCD
+#8BA9DC|#7097D6
+#F8FAFF|#22324C
+#487CE0|#629BFC
+#EAF1FF|#193358
+#D4E3FF|#355987
+#102A65|#C3DEFF
+#EFF4FD|#223550
+#E3EDFF|#223F69
+#1347AA|#A8CCFF
+#344A68|#DAE8FC
+#C8D3E1|#425775
+#596B80|#A1B4D2
+#F7F9FD|#111C2B
+#CFDAE8|#394D68
+#E8EDF5|#29394E
+#EFF3F9|#22354C
+#465C79|#C4D6EF
+#DFEBFF|#224578
+#253A57|#E6EFFF
+#F3F6FB|#213047
+#495F7C|#B6CAE5
+#EBF2FF|#2B425E
+#2864D8|#75A9FF
+#E5EAF2|#2C3C51
+#E1F5EC|#143F36
+#066846|#68E0AF
+#FDE9E9|#4D2636
+#B12532|#FF96A0
+#FFF0D8|#473322
+#EDF0F5|#273951
+#EBF1FC|#263C57
+#253F61|#D8E8FF
+#056747|#68E0AF
+NtQuerySystemInformation 201 e 196|NtQuerySystemInformation 201 and 196
+A política global do CFG vale para aplicativos compatíveis.|The system CFG policy applies to supported apps.
+Um programa pode ter sua própria configuração.|Each app can have its own settings.
+Processador não identificado|Unidentified processor

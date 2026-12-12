@@ -1,4 +1,4 @@
-# Vigia 2.2
+# Vigia 2.3
 
 O Vigia reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -7,6 +7,22 @@ O Vigia reúne as proteções e a inicialização do computador local. O execut�
 Abra o Vigia.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
 
 Abrir o painel e atualizar os dados são operações de leitura. Os ajustes são individuais e exigem confirmação. **Abrir como administrador** reabre a mesma seção e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas de usuário serão as da conta elevada.
+
+## Idioma e aparência
+
+Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\Vigia\interface.ini` para a conta atual. As janelas Gamer e Perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
+
+O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
+
+Use uma pasta separada para cada versão do programa. Os scripts da versão 2.2 não devem ser misturados com os da 2.3.
+
+## Dados do computador
+
+- **RAM** soma a capacidade dos módulos que o Windows conseguiu ler. Se todos tiverem a mesma capacidade, exibe também a quantidade e o tamanho de cada módulo.
+- **GPUs habilitadas** mostra os adaptadores que o Windows informa como habilitados e sem erro. O tipo integrada ou dedicada aparece quando o DXCore permite confirmá-lo. Duas GPUs podem estar habilitadas sem que as duas estejam renderizando o jogo.
+- **Unidade do Windows** usa a partição do sistema operacional para localizar o disco correto. Exibe a mídia, o barramento, a capacidade do disco e o espaço livre no volume do Windows. Passe o mouse sobre o campo para ver o modelo. Controladores RAID, máquinas virtuais e alguns drivers podem limitar as informações.
+- **Secure Boot** lê o estado da inicialização segura informado pelo Windows.
+- **TPM** exibe a versão e o estado quando disponíveis. “Disponível” indica que o Windows reconheceu o TPM. “Não detectado” pode indicar ausência ou desativação no firmware. “Sem dados” indica que o Vigia não conseguiu obter uma resposta conclusiva. Uma consulta com privilégios de administrador pode trazer mais detalhes.
 
 ## Perfis de CPU
 
@@ -70,7 +86,7 @@ Na pasta do executável, execute um dos comandos. Um destino já existente será
 .\Vigia.exe --relatorio ".\relatorio.json" | Out-Null
 ~~~
 
-O código de saída 0 indica gravação concluída, inclusive quando há indicadores indisponíveis. O código 1 indica erro de execução ou gravação. O código 2 indica argumentos inválidos. O relatório inclui a versão do sistema, o modelo da CPU, os nomes de antivírus registrados e a hora local.
+O código de saída 0 indica gravação concluída, inclusive quando há indicadores indisponíveis. O código 1 indica erro de execução ou gravação. O código 2 indica argumentos inválidos. O relatório inclui a versão do sistema, o processador, a memória, as GPUs habilitadas, a unidade do Windows, Secure Boot, TPM, os nomes de antivírus registrados e a hora local.
 
 ## Compilar e testar
 
@@ -80,6 +96,8 @@ Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o c
 .\Compilar.cmd testes
 .\Compilar.cmd interface
 ~~~
+
+O primeiro comando testa a interpretação dos indicadores e usa dados simulados para cenários como duas GPUs habilitadas e uma terceira desabilitada. O segundo testa a interface, o idioma e os filtros usando entradas fictícias. Nenhum deles modifica a inicialização do computador.
 
 ## Documentação da Microsoft
 

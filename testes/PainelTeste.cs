@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Threading.Tasks;
 using Vigia;
+using Visual=Vigia.Visual;
 
 class PainelTeste
 {
@@ -53,6 +54,8 @@ class PainelTeste
 
     static async Task Rodar(string pasta)
     {
+        Visual.EN=false;
+        Visual.Dark=false;
         var p=new Painel(Exemplo,(titulo,texto)=>{
             Verificar(texto.Contains("Aplicativo de teste 0"),"Item da confirmação");
             propostas++;
@@ -71,7 +74,16 @@ class PainelTeste
         p.Obter<TextBox>("Busca").Text="de teste 0";
         Verificar(tabela.Items.Count==1,"Busca por título");
         tabela.SelectedIndex=0;
-        Foto(raiz,pasta,"7",886,591);
+        Foto(raiz,pasta,"7",954,661);
+        var idioma=p.Obter<System.Windows.Controls.Primitives.ToggleButton>("Idioma");
+        var tema=p.Obter<System.Windows.Controls.Primitives.ToggleButton>("Tema");
+        idioma.IsChecked=true; tema.IsChecked=true;
+        p.MudarVisual(false);
+        Verificar(tabela.Items.Count==1 && tabela.SelectedIndex==0 && p.Obter<TextBox>("Busca").Text=="de teste 0","Busca e seleção após trocar idioma");
+        Verificar(tabela.Columns[1].Header.ToString()=="Source" && Visual.Dark && Visual.EN,"Tema e cabeçalho em inglês");
+        idioma.IsChecked=false;tema.IsChecked=false;
+        p.MudarVisual(false);
+        Verificar(tabela.Columns[1].Header.ToString()=="Origem" && !Visual.Dark && !Visual.EN,"Tema e cabeçalho em português");
         salvar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Verificar(ligado && propostas==1 && gravacoes==0,"Cancelar deve preservar o estado");
         aprovar=true;
@@ -85,6 +97,9 @@ class PainelTeste
         Verificar(tabela.Items.Count==0,"Filtro de desabilitados");
         p.Obter<TextBox>("Busca").Text="";
         Verificar(tabela.Items.Count==12,"Combinação de filtros");
+        idioma.IsChecked=true;
+        p.MudarVisual(false);
+        Verificar(p.Obter<ComboBox>("Filtro").SelectedIndex==2 && tabela.Items.Count==12,"Filtro preservado em inglês");
         p.Obter<RadioButton>("VerProtecoes").IsChecked=true;
         Verificar(p.Obter<Border>("Inicio").Visibility==Visibility.Collapsed,"Navegação");
         Console.WriteLine("Interface, filtros, cancelamento e alternância simulada verificados.");

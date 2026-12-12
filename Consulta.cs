@@ -152,11 +152,13 @@ Import-Module ([IO.Path]::Combine([Environment]::SystemDirectory,'WindowsPowerSh
                 Processador = Registro(cpu, "ProcessorNameString", "Processador não identificado"),
                 Fabricante = Registro(cpu, "VendorIdentifier")
             };
+            var hardware=Inventario.Ler();
             r.Areas = await Task.WhenAll(
                 Limitar("Microsoft Defender", Protecoes.FonteDefender, Defender),
                 Limitar("Segurança baseada em virtualização", Protecoes.FonteVbs, Vbs),
                 Limitar("Mitigações de CPU", "NtQuerySystemInformation", () => Processador.Avaliar(r.Fabricante, Nucleo.Ler())),
                 Limitar("Control Flow Guard", Protecoes.FonteCfg, Cfg)).ConfigureAwait(false);
+            r.Equipamento=await hardware.ConfigureAwait(false);
             r.Instante = DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm:ss zzz");
             r.Processos = Sistema.Contar();
             try { r.ConfiguracaoVbs = Sistema.EstadoVbs(Sistema.LerVbs()); }
