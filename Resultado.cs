@@ -75,6 +75,12 @@ namespace Vigia
             sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
             var h=Equipamento??new Equipamento();
             sb.AppendLine(T("Memória RAM")+"    "+T(h.Memoria));
+            sb.AppendLine(T("Placa-mãe e BIOS")+"    "+h.MarcaPlaca+"  "+T(h.PlacaMae)+"  ·  "+T(h.Bios));
+            sb.AppendLine(T("Velocidade da RAM  ·  XMP / EXPO")+"    "+h.TipoRam+"  "+T(h.Velocidade)+"  ·  "+T(h.PerfilRam));
+            foreach(var modulo in h.Modulos)sb.AppendLine("    "+modulo);
+            sb.AppendLine(T("Plano de energia")+"    "+T(h.Plano));
+            foreach(var tela in h.Telas)sb.AppendLine(T("Telas")+"    "+tela);
+            foreach(var driver in h.Placas.Zip(h.Drivers,(g,d)=>T(g)+"    "+T(d)))sb.AppendLine(T("Driver de vídeo")+"    "+driver);
             sb.AppendLine(T("GPUs habilitadas")+"    "+string.Join(", ",h.Placas.Select(T)));
             sb.AppendLine(T("Unidade do Windows")+"    "+T(h.Unidade)+"    "+h.Modelo+"    "+T(h.Livre));
             sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));

@@ -154,10 +154,36 @@ namespace Vigia
             NomeLista(Classe);
         }
 
+        static string NomePlano(string plano)
+        {
+            if(Visual.EN)return T(plano);
+            switch(plano){
+                case "High performance":return "Alto desempenho";
+                case "Balanced":return "Equilibrado";
+                case "Power saver":return "Economia de energia";
+                case "Ultimate Performance":return "Desempenho máximo";
+                default:return plano;
+            }
+        }
         void DadosPc(Resultado r)
         {
             var h=r.Equipamento??new Equipamento();
             Texto("Ram").Text=T(h.Memoria);
+            Texto("TipoRam").Text=h.TipoRam==""?"":"  ·  "+h.TipoRam;
+            Texto("Placa").Text=T(h.PlacaMae)+"  ·  "+T(h.Bios.Split(' ')[0]);
+            Texto("Placa").ToolTip=(h.MarcaPlaca==""?"":h.MarcaPlaca+"\n")+T(h.PlacaMae)+"\nBIOS  ·  "+T(h.Bios);
+            Texto("Perfil").Text=T(h.Velocidade)+"  ·  "+T(h.PerfilRam);
+            var info=string.Join("\n",h.Modulos);
+            if(h.PerfilRam=="Não confirmado")
+                info+=(info==""?"":"\n\n")+(Visual.EN?
+                    "XMP / EXPO was not reported. Check the active profile in UEFI.\nSpeed and voltage alone cannot distinguish a profile from manual tuning.":
+                    "A placa não informou o perfil XMP / EXPO. Confira na UEFI.\nVelocidade e tensão também podem resultar de um ajuste manual.");
+            Texto("Perfil").ToolTip=Texto("Ram").ToolTip=info.Length==0?null:info;
+            Texto("Driver").Text=h.Drivers.Length==0?T("Sem dados"):string.Join("\n",h.Drivers.Select(d=>T(d).Split(' ')[0]));
+            Texto("Driver").ToolTip=string.Join("\n",h.Placas.Zip(h.Drivers,(g,d)=>T(g)+"\n"+T(d)))+
+                (h.Telas.Length==0?"":"\n\n"+T("Telas")+"\n"+string.Join("\n",h.Telas));
+            Texto("Plano").Text=NomePlano(h.Plano);
+            Texto("Plano").ToolTip=h.Plano;
             Texto("Gpu").Text=string.Join("\n",h.Placas.Select(T));
             Texto("Disco").Text=T(h.Unidade)+(h.Livre==""?"":"  ·  "+T(h.Livre));
             Obter<StackPanel>("UnidadeBox").ToolTip=string.IsNullOrEmpty(h.Modelo)?null:h.Modelo;

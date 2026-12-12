@@ -278,3 +278,15 @@ NtQuerySystemInformation 201 e 196|NtQuerySystemInformation 201 and 196
 A política global do CFG vale para aplicativos compatíveis.|The system CFG policy applies to supported apps.
 Um programa pode ter sua própria configuração.|Each app can have its own settings.
 Processador não identificado|Unidentified processor
+Placa-mãe e BIOS|Motherboard and BIOS
+Velocidade da RAM  ·  XMP / EXPO|Memory speed  ·  XMP / EXPO
+Driver de vídeo|Graphics driver
+Plano de energia|Power plan
+Não confirmado|Unconfirmed
+Módulos de memória|Memory modules
+Telas|Displays
+Abrir a versão estável mais recente do WinUtil pelo PowerShell|Open the latest stable WinUtil release in PowerShell
+Alto desempenho|High performance
+Equilibrado|Balanced
+Economia de energia|Power saver
+Desempenho Máximo|Ultimate Performance

@@ -37,9 +37,24 @@ namespace Vigia
             Botao("Elevar").IsEnabled=!Sistema.Admin;
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
+            Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
             Botao("Gamer").Click += async delegate {
                 Botao("Gamer").IsEnabled=false;
-                try { await AbrirScript(false); }
+                try {
+                    // A janela Gamer mostra uma leitura feita ao abrir, mesmo após trocar de monitor.
+                    var leituraGamer=await Consulta.Ler();
+                    if(!Tela.IsVisible)return;
+                    if(!ocupado && !EmInicio)Exibir(leituraGamer);
+                    bool irCpu=await AbrirScript(false,leituraGamer);
+                    if(Tela.IsVisible){
+                        if(irCpu){
+                            Obter<RadioButton>("VerProtecoes").IsChecked=true;
+                            Aba(2).IsChecked=true;
+                            Tela.Activate();
+                        }
+                        if(!ocupado && !mudando && !carregando)await Atualizar();
+                    }
+                }
                 catch(Exception ex) { Avisar(ex); }
                 finally { Botao("Gamer").IsEnabled=true; }
             };
@@ -80,7 +95,7 @@ namespace Vigia
             Botao("Contador").Content=n.HasValue ? n+(Visual.EN?" processes   ↗":" processos   ↗") : T("Gerenciador de Tarefas   ↗");
         }
 
-        internal static async Task AbrirScript(bool cpu)
+        internal static async Task<bool> AbrirScript(bool cpu,Resultado leitura=null)
         {
             var exe=Assembly.GetExecutingAssembly();
             string diretorio=Path.GetDirectoryName(exe.Location);
@@ -106,12 +121,21 @@ namespace Vigia
                     };
                     inicio.EnvironmentVariables["VIGIA_UI_LANG"]=Visual.EN?"en":"pt";
                     inicio.EnvironmentVariables["VIGIA_UI_THEME"]=Visual.Dark?"dark":"light";
+                    if(!cpu){
+                        inicio.EnvironmentVariables["VIGIA_GAMER_ORIGEM"]="Vigia24";
+                        inicio.EnvironmentVariables["VIGIA_GAMER_CPU"]=leitura==null?"":T(leitura.Areas[2].Nome)+"  ·  "+T(leitura.Areas[2].Estado)+"      /      CFG  ·  "+T(leitura.Areas[3].Estado);
+                        var h=leitura==null?new Equipamento():leitura.Equipamento;
+                        inicio.EnvironmentVariables["VIGIA_GAMER_TELAS"]=string.Join("     /     ",h.Telas);
+                        inicio.EnvironmentVariables["VIGIA_GAMER_ENERGIA"]=NomePlano(h.Plano);
+                    }
                     using(var processo=Process.Start(inicio))
                     {
                         string erro=await processo.StandardError.ReadToEndAsync();
                         await Task.Run(()=>processo.WaitForExit());
+                        if(!cpu && processo.ExitCode==24)return true;
                         if(processo.ExitCode!=0)
                             throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro);
+                        return false;
                     }
                 }
             }

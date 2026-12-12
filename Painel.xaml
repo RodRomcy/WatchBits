@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="{DynamicResource Frase0}" Width="1140" Height="872"
+        Title="{DynamicResource Frase0}" Width="1140" Height="910"
         MinWidth="970" MinHeight="700" WindowStartupLocation="CenterScreen"
         Background="{DynamicResource CorF4F6FA}" Foreground="{DynamicResource Cor162439}" FontFamily="Segoe UI" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
@@ -262,7 +262,7 @@
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="32*"/><ColumnDefinition Width="30*"/><ColumnDefinition Width="18*"/><ColumnDefinition Width="20*"/>
       </Grid.ColumnDefinitions>
-      <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel Margin="0,0,9,0">
        <TextBlock Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}"/>
@@ -272,8 +272,11 @@
        <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
       <StackPanel Grid.Column="2" Margin="0,0,5,0">
-       <TextBlock Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Ram" Style="{StaticResource Info}" Text="…"/>
+       <StackPanel Orientation="Horizontal">
+        <TextBlock Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
+        <TextBlock x:Name="TipoRam" Style="{StaticResource Legenda}"/>
+       </StackPanel>
+       <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
       <Button Grid.Column="3" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
       <Border Grid.Row="1" Grid.ColumnSpan="4" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,10"/>
@@ -292,6 +295,23 @@
       <StackPanel Grid.Row="2" Grid.Column="3">
        <TextBlock Text="TPM" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Tpm" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <Border Grid.Row="3" Grid.ColumnSpan="4" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
+      <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,8,0">
+       <TextBlock Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="NoWrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,8,0">
+       <TextBlock Text="{DynamicResource Frase226}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Perfil" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,8,0">
+       <TextBlock Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="NoWrap"/>
+      </StackPanel>
+      <StackPanel Grid.Row="4" Grid.Column="3" Margin="0,0,0,0">
+       <TextBlock Text="{DynamicResource Frase228}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="Plano" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
      </Grid>
     </Border>
@@ -416,6 +436,7 @@
       <DockPanel>
         <Button x:Name="Copiar" DockPanel.Dock="Right" Style="{StaticResource Action}" Padding="11,6"
                 FontSize="13" Content="{DynamicResource Frase32}" AutomationProperties.Name="{DynamicResource Frase32}"/>
+        <Button x:Name="WinUtil" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" ToolTip="{DynamicResource Frase232}" Foreground="{DynamicResource Cor1347AA}" Content="CTT WinUtil   ↗"/>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Path Data="M2,6 H14 V15 H2 Z M4,6 V4 A4,4 0 1 1 12,4 V6 M8,9 V12" Stroke="{DynamicResource Cor536980}" VerticalAlignment="Center" StrokeThickness="1.4" StrokeLineJoin="Round"/>
           <Button x:Name="Elevar" Content="{DynamicResource Frase33}" Style="{StaticResource Compacto}" Margin="8,0,0,0"/>

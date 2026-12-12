@@ -1,4 +1,4 @@
-# Vigia 2.3
+# Vigia 2.4
 
 O Vigia reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -14,7 +14,7 @@ Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa portug
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Use uma pasta separada para cada versão do programa. Os scripts da versão 2.2 não devem ser misturados com os da 2.3.
+Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.4 na mesma pasta. Não misture scripts de versões diferentes.
 
 ## Dados do computador
 
@@ -23,6 +23,20 @@ Use uma pasta separada para cada versão do programa. Os scripts da versão 2.2 
 - **Unidade do Windows** usa a partição do sistema operacional para localizar o disco correto. Exibe a mídia, o barramento, a capacidade do disco e o espaço livre no volume do Windows. Passe o mouse sobre o campo para ver o modelo. Controladores RAID, máquinas virtuais e alguns drivers podem limitar as informações.
 - **Secure Boot** lê o estado da inicialização segura informado pelo Windows.
 - **TPM** exibe a versão e o estado quando disponíveis. “Disponível” indica que o Windows reconheceu o TPM. “Não detectado” pode indicar ausência ou desativação no firmware. “Sem dados” indica que o Vigia não conseguiu obter uma resposta conclusiva. Uma consulta com privilégios de administrador pode trazer mais detalhes.
+
+### Detalhes do equipamento
+
+- **Placa-mãe e BIOS** mostra o modelo e a versão. Passe o mouse sobre o valor para ver o fabricante, a versão completa e a data da BIOS.
+- **RAM** mostra a geração DDR e a taxa configurada em MT/s. Passe o mouse sobre a RAM para consultar os slots, os códigos dos módulos, a tensão e os campos de velocidade do SMBIOS. A taxa configurada vem do firmware e pode diferir da velocidade instantânea.
+- **XMP / EXPO** indica o perfil somente se houver um valor explícito de firmware reconhecido. A consulta inclui interfaces WMI compatíveis de Lenovo, Dell e HP. A disponibilidade varia por modelo. Quando o Windows não recebe essa informação, aparece **Não confirmado**. Em uma placa sem esse suporte, verifique a opção de perfil de memória na UEFI. A frequência e a tensão podem ser iguais em um ajuste manual e em um perfil. Veja [Intel XMP](https://www.intel.com/content/www/us/en/gaming/extreme-memory-profile-xmp.html), [AMD EXPO](https://www.amd.com/en/products/processors/technologies/expo.html) e [Win32_PhysicalMemory](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-physicalmemory).
+- **Driver de vídeo** mostra a versão registrada no Windows. A numeração do software da fabricante pode ser diferente. Passe o mouse para ver a data, a GPU correspondente e as telas ativas. A tela principal vem primeiro. As taxas estão arredondadas em Hz pelo Windows.
+- **Plano de energia** identifica o esquema ativo do Windows. A leitura acompanha o esquema clássico, que pode coexistir com o seletor de modo de energia do Windows 11.
+
+### CTT WinUtil
+
+O botão **CTT WinUtil** no rodapé faz uma consulta sob demanda à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O Vigia mostra a versão e pede confirmação. Se você aceitar, baixa o arquivo winutil.ps1 da versão selecionada, confere o tamanho e o SHA-256 publicado pelo GitHub e solicita a abertura no Windows PowerShell como administrador. Nenhum perfil do WinUtil é executado automaticamente. A janela pode solicitar autorização do Windows.
+
+A verificação confirma que o arquivo corresponde à publicação. Ela não atesta a segurança de todas as ações da ferramenta externa. Se faltar o hash, a versão não for reconhecida ou a rede falhar, o Vigia interrompe a operação e oferece a página oficial. O atalho respeita a política de execução local. Mantenha o Vigia aberto até fechar o WinUtil para permitir a remoção da cópia temporária.
 
 ## Perfis de CPU
 
@@ -39,6 +53,14 @@ Reinicie o computador manualmente após aplicar e confira a leitura do kernel na
 Os testes de gravação e restauração foram feitos com um Registro simulado. A consulta real e a interface foram verificadas em Intel. A compatibilidade AMD foi testada pela lógica dos perfis.
 
 ## Windows Gamer
+
+**Preparar o jogo** mostra o plano de energia e os modos de tela consultados ao abrir a janela. Use **Telas** para conferir a frequência no monitor do jogo. Em **Gráficos**, confira a GPU preferida do executável e, se o jogo for compatível, as [otimizações para jogos em janela](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Em **Capturas**, revise a gravação de replays em segundo plano. **Energia** abre os planos disponíveis. Os atalhos abrem as telas do Windows para você escolher os ajustes.
+
+**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do Vigia. Ela mostra os detalhes do hardware detectado. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a leitura feita ao abrir a janela. Para atualizar esses dados, reabra Gamer. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
+
+A integração com o painel, incluindo o resumo e o retorno à aba de CPU, depende de abrir Gamer pelo Vigia. O script independente mantém o diagnóstico e o comparador de capturas.
+
+### Teste de virtualização
 
 Abra **Gamer** no topo do Vigia. O script Windows-Gamer.ps1 acompanha o programa. Se estiver ausente, o Vigia cria uma cópia na própria pasta usando a versão incorporada. O botão confere o conteúdo antes de abrir o Windows PowerShell. Também é possível executar o script diretamente em uma sessão de 64 bits do Windows PowerShell 5.1.
 
@@ -97,7 +119,7 @@ Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o c
 .\Compilar.cmd interface
 ~~~
 
-O primeiro comando testa a interpretação dos indicadores e usa dados simulados para cenários como duas GPUs habilitadas e uma terceira desabilitada. O segundo testa a interface, o idioma e os filtros usando entradas fictícias. Nenhum deles modifica a inicialização do computador.
+O primeiro comando testa a interpretação dos indicadores, a triagem de versões do WinUtil e a verificação de integridade sem baixar scripts. Ele usa dados simulados para cenários como duas GPUs habilitadas e uma terceira desabilitada. O segundo testa a interface, o idioma e os filtros usando entradas fictícias. Nenhum deles modifica a inicialização do computador.
 
 ## Documentação da Microsoft
 

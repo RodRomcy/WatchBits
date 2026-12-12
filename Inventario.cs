@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace Vigia
 {
-    public sealed class Equipamento
+    public sealed partial class Equipamento
     {
         public string Memoria {get;set;}
         public string[] Placas {get;set;}
@@ -22,10 +22,13 @@ namespace Vigia
         {
             Memoria=SecureBoot=Tpm=Unidade="Sem dados";
             Placas=new[]{"Sem dados"};
-            Modelo=Livre="";
+            Modelo=Livre=TipoRam=MarcaPlaca="";
+            PlacaMae=Bios=Velocidade=Plano="Sem dados";
+            PerfilRam="Não confirmado";
+            Telas=Drivers=Modulos=new string[0];
         }
     }
-    internal static class Inventario
+    internal static partial class Inventario
     {
         const string Storage=@"root\Microsoft\Windows\Storage";
         const string Cim=@"root\cimv2";
@@ -47,13 +50,6 @@ namespace Vigia
             return dados;
         }
 
-        static string Ram()
-        {
-            var pentes=Ler(Cim,"Win32_PhysicalMemory","Capacity").Select(p=>Convert.ToDouble(p["Capacity"])/1073741824.0).ToArray();
-            if(pentes.Length==0 || pentes.Any(v=>v<=0))return "Sem dados";
-            return pentes.Sum().ToString("0.##")+" GB"+(pentes.Length>1 && pentes.Distinct().Count()==1 ?
-                "  ·  "+pentes.Length+" × "+pentes[0].ToString("0.##")+" GB":"");
-        }
 
         internal static string[] SelecionarPlacas(IEnumerable<Dictionary<string,string>> gpus,Dictionary<string,bool> tipos)
         {
@@ -61,8 +57,7 @@ namespace Vigia
             foreach(var gpu in gpus)
             {
                 string nome=gpu["Name"];
-                if(nome=="" || (gpu["ConfigManagerErrorCode"]!="0" &&
-                        !(gpu["ConfigManagerErrorCode"]=="" && gpu["Status"]=="OK")))continue;
+                if(!Habilitada(gpu))continue;
                 bool integrada;
                 string categoria=tipos.TryGetValue(nome,out integrada) ? (integrada?"integrada":"dedicada") : "";
                 lista.Add(nome+(categoria.Length==0?"":"  ·  "+categoria));
@@ -157,15 +152,29 @@ namespace Vigia
 
         public static async Task<Equipamento> Ler()
         {
-            var ram=Consultar(Ram,"Sem dados");
-            var gpu=Consultar(()=>SelecionarPlacas(Ler(Cim,"Win32_VideoController","Name,Status,ConfigManagerErrorCode"),Video.Classificar()), new[]{"Sem dados"});
+            var ram=Consultar(Memoria,new Equipamento());
+            var placa=Consultar(PlacaMae,new Equipamento());
+            var bios=Consultar(Firmware,"Sem dados");
+            var plano=Consultar(Energia.Atual,"Sem dados");
+            var telas=Consultar(Energia.Telas,new string[0]);
+            var gpu=Consultar(Graficos,new Equipamento());
             var tpm=Consultar(Tpm,"Sem dados");
             var boot=Consultar(Boot,"Sem dados");
             var disco=Consultar(Disco,new Equipamento());
-            await Task.WhenAll(ram,gpu,tpm,boot,disco).ConfigureAwait(false);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,plano,telas).ConfigureAwait(false);
             var e=disco.Result;
-            e.Memoria=ram.Result;
-            e.Placas=gpu.Result;
+            e.Memoria=ram.Result.Memoria;
+            e.TipoRam=ram.Result.TipoRam;
+            e.Velocidade=ram.Result.Velocidade;
+            e.Modulos=ram.Result.Modulos;
+            e.Placas=gpu.Result.Placas;
+            e.Drivers=gpu.Result.Drivers;
+            e.PlacaMae=placa.Result.PlacaMae;
+            e.MarcaPlaca=placa.Result.MarcaPlaca;
+            e.PerfilRam=placa.Result.PerfilRam;
+            e.Bios=bios.Result;
+            e.Plano=plano.Result;
+            e.Telas=telas.Result;
             e.Tpm=tpm.Result;
             e.SecureBoot=boot.Result;
             return e;

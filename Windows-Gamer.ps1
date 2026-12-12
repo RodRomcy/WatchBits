@@ -1,5 +1,5 @@
 ﻿#requires -Version 5.1
-# Windows Gamer | Vigia 2.3. Use o Windows PowerShell de 64 bits.
+# Windows Gamer | Vigia 2.4. Use o Windows PowerShell de 64 bits.
 [CmdletBinding()]
 param(
     [ValidateSet('Painel','Diagnostico','Comparar')]
@@ -227,7 +227,7 @@ if($Modo -eq 'Diagnostico') { Get-VigiaEstado; return }
 Add-Type -AssemblyName PresentationFramework
 $vigiaMarkup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Vigia  ·  Windows Gamer" Width="820" Height="755" MinWidth="710" MinHeight="520"
+ Title="Vigia  ·  Windows Gamer" Width="900" Height="918" MinWidth="740" MinHeight="520"
  WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F3F6FB" Foreground="#162944"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
@@ -287,7 +287,7 @@ $vigiaMarkup=@'
  <DockPanel>
   <Border DockPanel.Dock="Top" Background="White" Padding="24,16">
    <DockPanel>
-    <Button x:Name="Atualizar" DockPanel.Dock="Right" Content="Verificar agora" VerticalAlignment="Center" Margin="0"/>
+    <Button x:Name="Atualizar" DockPanel.Dock="Right" Content="Verificar VBS" VerticalAlignment="Center" Margin="0"/>
     <StackPanel>
      <TextBlock Text="Windows Gamer" FontSize="23" FontWeight="SemiBold" LineHeight="32"/>
      <TextBlock x:Name="Cpu" Foreground="#4F6380"/>
@@ -296,6 +296,20 @@ $vigiaMarkup=@'
   </Border>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
    <StackPanel Margin="22,15,22,6">
+    <Border Style="{StaticResource Cartao}">
+     <StackPanel>
+      <TextBlock Text="Preparar o jogo" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
+      <TextBlock x:Name="Sessao" Margin="0,6,0,0" Foreground="#1356B1" FontWeight="SemiBold" Visibility="Collapsed"/>
+      <TextBlock Text="Confira a taxa de atualização da tela do jogo. Em Gráficos, revise a GPU e as otimizações para jogos em janela. Se não usa replays, confira a gravação em segundo plano em Capturas." Foreground="#435977" Margin="0,6,0,8"/>
+      <WrapPanel>
+       <Button x:Name="Jogo" Content="Modo de Jogo   ↗"/>
+       <Button x:Name="Graficos" Content="Gráficos   ↗"/>
+       <Button x:Name="Monitores" Content="Telas   ↗"/>
+       <Button x:Name="Capturas" Content="Capturas   ↗"/>
+       <Button x:Name="Energia" Content="Energia   ↗"/>
+      </WrapPanel>
+     </StackPanel>
+    </Border>
     <Border Style="{StaticResource Cartao}">
      <StackPanel>
       <TextBlock Text="Virtualização e integridade da memória" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
@@ -310,13 +324,12 @@ $vigiaMarkup=@'
     </Border>
     <Border Style="{StaticResource Cartao}">
      <StackPanel>
-      <TextBlock Text="Control Flow Guard e CPU" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
-      <TextBlock x:Name="Fabricante" Margin="0,6,0,7" Foreground="#435977"/>
-      <TextBlock Text="Para testar o CFG em um jogo, abra Configurações do programa, escolha o caminho exato do executável e revise apenas o CFG. Registre o valor original para desfazer o teste." Foreground="#435977"/>
+      <TextBlock Text="Mitigações de CPU e Control Flow Guard" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
+      <TextBlock x:Name="Fabricante" Margin="0,6,0,7" Foreground="#1356B1" FontWeight="SemiBold"/>
+      <TextBlock Text="Reduzir a proteção da CPU afeta todo o Windows e pode não melhorar o jogo. Registre o ponto de partida e compare uma mudança por vez, incluindo o tempo de quadro P99." Foreground="#435977"/>
       <WrapPanel Margin="0,12,0,0">
        <Button x:Name="Cfg" Content="CFG por aplicativo   ↗"/>
-       <Button x:Name="Jogo" Content="Modo de Jogo   ↗"/>
-       <Button x:Name="Graficos" Content="Gráficos   ↗"/>
+       <Button x:Name="RevisarCpu" Content="Revisar mitigações de CPU   →" Visibility="Collapsed"/>
       </WrapPanel>
      </StackPanel>
     </Border>
@@ -337,13 +350,19 @@ $vigiaMarkup=@'
 </Window>
 '@
     if($script:VigiaEN){
-        $vigiaMarkup=$vigiaMarkup.Replace('Content="Verificar agora"','Content="Refresh"')
+        $vigiaMarkup=$vigiaMarkup.Replace('Content="Verificar VBS"','Content="Refresh VBS"')
         $vigiaMarkup=$vigiaMarkup.Replace('Text="Virtualização e integridade da memória"','Text="Virtualization and memory integrity"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Testar sem VBS e HVCI"','Content="Test without VBS and HVCI"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Restaurar configuração"','Content="Restore settings"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Isolamento do núcleo   ↗"','Content="Core isolation   ↗"')
-        $vigiaMarkup=$vigiaMarkup.Replace('Text="Control Flow Guard e CPU"','Text="Control Flow Guard and CPU"')
-        $vigiaMarkup=$vigiaMarkup.Replace('Text="Para testar o CFG em um jogo, abra Configurações do programa, escolha o caminho exato do executável e revise apenas o CFG. Registre o valor original para desfazer o teste."','Text="To test CFG for one game, open Program settings, select the exact path to its executable and review only CFG. Record the original setting so you can undo the change."')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Preparar o jogo"','"Game setup"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Confira a taxa de atualização da tela do jogo. Em Gráficos, revise a GPU e as otimizações para jogos em janela. Se não usa replays, confira a gravação em segundo plano em Capturas."','"Check the refresh rate of your gaming display. Under Graphics, review GPU selection and optimizations for windowed games. If you do not use replays, review background recording under Captures."')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Telas   ↗"','"Displays   ↗"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Capturas   ↗"','"Captures   ↗"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Energia   ↗"','"Power   ↗"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Revisar mitigações de CPU   →"','"Review CPU mitigations   →"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Mitigações de CPU e Control Flow Guard"','"CPU mitigations and Control Flow Guard"')
+        $vigiaMarkup=$vigiaMarkup.Replace('"Reduzir a proteção da CPU afeta todo o Windows e pode não melhorar o jogo. Registre o ponto de partida e compare uma mudança por vez, incluindo o tempo de quadro P99."','"Reducing CPU protection affects all of Windows and may not improve game performance. Record a baseline and compare one change at a time, including P99 frame time."')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="CFG por aplicativo   ↗"','Content="Per-app CFG   ↗"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Modo de Jogo   ↗"','Content="Game Mode   ↗"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Gráficos   ↗"','Content="Graphics   ↗"')
@@ -369,7 +388,7 @@ $vigiaMarkup=@'
 $janelaVigia=[Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $vigiaXaml))
 $janelaVigia.Height=[Math]::Min($janelaVigia.Height,[Windows.SystemParameters]::WorkArea.Height-18)
 $uiVigia=@{}
-foreach($nome in 'Cpu','Resumo','Recado','Fabricante','Testar','Voltar','Core','Cfg','Jogo','Graficos','Present','Atualizar','Comparar','Metricas'){
+foreach($nome in 'Cpu','Resumo','Recado','Fabricante','Testar','Voltar','Core','Cfg','Jogo','Graficos','Present','Atualizar','Comparar','Metricas','RevisarCpu','Sessao','Monitores','Capturas','Energia'){
     $uiVigia[$nome]=$janelaVigia.FindName($nome)
 }
 
@@ -387,12 +406,10 @@ function Update-VigiaTela {
         $estado=@((Get-VigiaTexto 'desativado' 'off'),(Get-VigiaTexto 'configurado e parado' 'configured but stopped'),(Get-VigiaTexto 'em execução' 'running'))[$v.VBS]
         $hv=if($v.HVCI){(Get-VigiaTexto 'ativa' 'on')}else{(Get-VigiaTexto 'inativa' 'off')}
         $uiVigia.Resumo.Text=if($script:VigiaEN){"VBS $estado    ·    Memory integrity $hv"}else{"VBS $estado    ·    Integridade da memória $hv"}
-        $nomeCpu=switch($v.Fabricante){
-            'Intel' {(Get-VigiaTexto 'Intel   ·   Consulte Spectre v2, BHB e RFDS na aba Mitigações de CPU do Vigia.' 'Intel   ·   Review Spectre v2, BHB and RFDS under CPU mitigations in Vigia.')}
-            'AMD' {(Get-VigiaTexto 'AMD   ·   Consulte Spectre v2, Retbleed e Inception na aba Mitigações de CPU do Vigia.' 'AMD   ·   Review Spectre v2, Retbleed and Inception under CPU mitigations in Vigia.')}
-            default {(Get-VigiaTexto 'O processador não foi identificado como AMD ou Intel.' 'The CPU could not be identified as AMD or Intel.')}
+        $uiVigia.Fabricante.Text=$v.Fabricante+(Get-VigiaTexto '   ·   O teste de VBS preserva as mitigações da CPU e o CFG.' '   ·   The VBS test preserves CPU mitigations and CFG.')
+        if($env:VIGIA_GAMER_ORIGEM -eq 'Vigia24' -and $env:VIGIA_GAMER_CPU){
+            $uiVigia.Fabricante.Text=$v.Fabricante+'   /   '+$env:VIGIA_GAMER_CPU
         }
-        $uiVigia.Fabricante.Text=$nomeCpu+(Get-VigiaTexto ' O perfil preserva as mitigações da CPU e a política global do CFG.' ' This profile preserves CPU mitigations and the global CFG policy.')
         $aviso=(Get-VigiaTexto 'O teste salva as duas preferências locais antes de solicitar a desativação. Reinicie o PC e reabra este painel para verificar o resultado.' 'The test saves both local preferences before requesting a change. Restart the PC and reopen this panel to check the result.')
         if($null -ne $v.Copia){
             $anterior=Get-VigiaOriginal $v.Copia
@@ -435,6 +452,19 @@ function Select-VigiaCsv([string]$Titulo) {
 function Open-VigiaAlvo([string]$Alvo){
     try { Start-Process -FilePath $Alvo } catch { Show-VigiaMensagem $_.Exception.Message }
 }
+$script:abrirCpuVigia=$false
+if($env:VIGIA_GAMER_ORIGEM -eq 'Vigia24'){
+    $uiVigia.RevisarCpu.Visibility='Visible'
+    $uiVigia.RevisarCpu.Add_Click({$script:abrirCpuVigia=$true; $janelaVigia.Close()})
+    $itensSessao=@($env:VIGIA_GAMER_ENERGIA,$env:VIGIA_GAMER_TELAS | Where-Object {$_})
+    if($itensSessao.Count){
+        $uiVigia.Sessao.Text=(Get-VigiaTexto 'Ao abrir   ·   ' 'At launch   ·   ')+($itensSessao -join '     /     ')
+        $uiVigia.Sessao.Visibility='Visible'
+    }
+}
+$uiVigia.Monitores.Add_Click({Open-VigiaAlvo 'ms-settings:display-advanced'})
+$uiVigia.Capturas.Add_Click({Open-VigiaAlvo 'ms-settings:gaming-gamedvr'})
+$uiVigia.Energia.Add_Click({Open-VigiaAlvo (Join-Path ([Environment]::SystemDirectory) 'powercfg.cpl')})
 $uiVigia.Testar.Add_Click({Confirm-VigiaPerfil $false})
 $uiVigia.Voltar.Add_Click({Confirm-VigiaPerfil $true})
 $uiVigia.Atualizar.Add_Click({Update-VigiaTela})
@@ -461,3 +491,4 @@ $uiVigia.Comparar.Add_Click({
 })
 Update-VigiaTela
 [void]$janelaVigia.ShowDialog()
+if($script:abrirCpuVigia){exit 24}
