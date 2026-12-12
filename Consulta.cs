@@ -7,7 +7,7 @@ using System.Management;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace Vigia
+namespace WatchBits
 {
     using Valores = Dictionary<string, object>;
 

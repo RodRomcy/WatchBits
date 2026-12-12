@@ -4,7 +4,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Xml.Linq;
 
-namespace Vigia
+namespace WatchBits
 {
     internal sealed partial class Arranque
     {

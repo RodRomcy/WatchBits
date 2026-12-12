@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Linha = System.Collections.Generic.Dictionary<string,string>;
 
-namespace Vigia
+namespace WatchBits
 {
     public sealed partial class Equipamento
     {

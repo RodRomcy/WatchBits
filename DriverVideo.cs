@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 
-namespace Vigia
+namespace WatchBits
 {
     public sealed class DriverVideo
     {

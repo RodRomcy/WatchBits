@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Vigia
+namespace WatchBits
 {
     // DXCore identifica a integração no chip sem depender de nomes ou do tamanho da VRAM.
     internal static class Video

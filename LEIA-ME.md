@@ -1,20 +1,20 @@
-# Vigia 2.6
+# WatchBits 2.7
 
-O Vigia reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
+O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
 ## Como usar
 
-Abra o Vigia.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
+Abra o WatchBits.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
 
 Abrir o painel e atualizar os dados são operações de leitura. Os ajustes são individuais e exigem confirmação. **Abrir como administrador** reabre a mesma seção e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas de usuário serão as da conta elevada.
 
 ## Idioma e aparência
 
-Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\Vigia\interface.ini` para a conta atual. As janelas Gamer e Perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
+Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\WatchBits\interface.ini` para a conta atual. As janelas Gamer e Perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.6 na mesma pasta. Não misture scripts de versões diferentes.
+Use uma pasta separada para cada versão do programa. Guarde o executável e os scripts da versão 2.7 na mesma pasta. Não misture scripts de versões diferentes.
 
 ## Dados do computador
 
@@ -41,7 +41,7 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
 - **GPUs habilitadas** mostra os adaptadores que o Windows informa como habilitados e sem erro. O tipo integrada ou dedicada aparece quando o DXCore permite confirmá-lo. Duas GPUs podem estar habilitadas sem que as duas estejam renderizando o jogo.
 - **Unidade do Windows** usa a partição do sistema operacional para localizar o disco correto. Exibe a mídia, o barramento, a capacidade do disco e o espaço livre no volume do Windows. Passe o mouse sobre o campo para ver o modelo. Controladores RAID, máquinas virtuais e alguns drivers podem limitar as informações.
 - **Secure Boot** lê o estado da inicialização segura informado pelo Windows.
-- **TPM** exibe a versão e o estado quando disponíveis. “Disponível” indica que o Windows reconheceu o TPM. “Não detectado” pode indicar ausência ou desativação no firmware. “Sem dados” indica que o Vigia não conseguiu obter uma resposta conclusiva. Uma consulta com privilégios de administrador pode trazer mais detalhes.
+- **TPM** exibe a versão e o estado quando disponíveis. “Disponível” indica que o Windows reconheceu o TPM. “Não detectado” pode indicar ausência ou desativação no firmware. “Sem dados” indica que o WatchBits não conseguiu obter uma resposta conclusiva. Uma consulta com privilégios de administrador pode trazer mais detalhes.
 
 ### Detalhes do equipamento
 
@@ -56,13 +56,13 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
 
 ### CTT WinUtil
 
-O botão **CTT WinUtil** no rodapé faz uma consulta sob demanda à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O Vigia mostra a versão e pede confirmação. Se você aceitar, baixa o arquivo winutil.ps1 da versão selecionada, confere o tamanho e o SHA-256 publicado pelo GitHub e solicita a abertura no Windows PowerShell como administrador. Nenhum perfil do WinUtil é executado automaticamente. A janela pode solicitar autorização do Windows.
+O botão **CTT WinUtil** no rodapé faz uma consulta sob demanda à [última versão estável do projeto](https://github.com/ChrisTitusTech/winutil/releases/latest). O WatchBits mostra a versão e pede confirmação. Se você aceitar, baixa o arquivo winutil.ps1 da versão selecionada, confere o tamanho e o SHA-256 publicado pelo GitHub e solicita a abertura no Windows PowerShell como administrador. Nenhum perfil do WinUtil é executado automaticamente. A janela pode solicitar autorização do Windows.
 
-A verificação confirma que o arquivo corresponde à publicação. Ela não atesta a segurança de todas as ações da ferramenta externa. Se faltar o hash, a versão não for reconhecida ou a rede falhar, o Vigia interrompe a operação e oferece a página oficial. O atalho respeita a política de execução local. Mantenha o Vigia aberto até fechar o WinUtil para permitir a remoção da cópia temporária.
+A verificação confirma que o arquivo corresponde à publicação. Ela não atesta a segurança de todas as ações da ferramenta externa. Se faltar o hash, a versão não for reconhecida ou a rede falhar, o WatchBits interrompe a operação e oferece a página oficial. O atalho respeita a política de execução local. Mantenha o WatchBits aberto até fechar o WinUtil para permitir a remoção da cópia temporária.
 
 ## Perfis de CPU
 
-Abra **Proteções → Mitigações de CPU → Gerenciar perfis de CPU**. O Vigia inclui uma cópia adaptada de Mitigacoes_Execucao_Especulativa.ps1, chamada Vigia-CPU.ps1. Abre a janela com o parâmetro -Painel e preserva o menu de console quando iniciado sem parâmetros. O executável contém os dois scripts e confere o conteúdo de cada cópia antes de abri-la.
+Abra **Proteções → Mitigações de CPU → Gerenciar perfis de CPU**. O WatchBits inclui uma cópia adaptada de Mitigacoes_Execucao_Especulativa.ps1, chamada WatchBits-CPU.ps1. Abre a janela com o parâmetro -Painel e preserva o menu de console quando iniciado sem parâmetros. O executável contém os dois scripts e confere o conteúdo de cada cópia antes de abri-la.
 
 O painel mostra os perfis compatíveis com o fabricante identificado. O catálogo inclui os 12 perfis do script original. A seleção de padrão limpa as demais escolhas. Para combinar perfis, marque as opções e confira a prévia. A combinação substitui o valor inteiro da configuração no Windows. Não é cumulativa com configurações anteriores que não estejam na seleção.
 
@@ -78,16 +78,16 @@ Os testes de gravação e restauração foram feitos com um Registro simulado. A
 
 **Preparar o jogo** mostra o plano de energia e os modos de tela consultados ao abrir a janela. Use **Telas** para conferir a frequência no monitor do jogo. Em **Gráficos**, confira a GPU preferida do executável e, se o jogo for compatível, as [otimizações para jogos em janela](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Em **Capturas**, revise a gravação de replays em segundo plano. **Energia** abre os planos disponíveis. Os atalhos abrem as telas do Windows para você escolher os ajustes.
 
-**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do Vigia. Ela mostra os detalhes do hardware detectado. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a leitura feita ao abrir a janela. Para atualizar esses dados, reabra Gamer. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
+**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do WatchBits. Ela mostra os detalhes do hardware detectado. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a leitura feita ao abrir a janela. Para atualizar esses dados, reabra Gamer. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
 
-A integração com o painel, incluindo o resumo e o retorno à aba de CPU, depende de abrir Gamer pelo Vigia. O script independente mantém o diagnóstico e o comparador de capturas.
+A integração com o painel, incluindo o resumo e o retorno à aba de CPU, depende de abrir Gamer pelo WatchBits. O script independente mantém o diagnóstico e o comparador de capturas.
 
 ### Teste de virtualização
 
-Abra **Gamer** no topo do Vigia. O script Windows-Gamer.ps1 acompanha o programa. Se estiver ausente, o Vigia cria uma cópia na própria pasta usando a versão incorporada. O botão confere o conteúdo antes de abrir o Windows PowerShell. Também é possível executar o script diretamente em uma sessão de 64 bits do Windows PowerShell 5.1.
+Abra **Gamer** no topo do WatchBits. O script Windows-Gamer.ps1 acompanha o programa. Se estiver ausente, o WatchBits cria uma cópia na própria pasta usando a versão incorporada. O botão confere o conteúdo antes de abrir o Windows PowerShell. Também é possível executar o script diretamente em uma sessão de 64 bits do Windows PowerShell 5.1.
 
 1. Registre o estado das proteções e faça as capturas de referência com a mesma cena, resolução e limite de FPS.
-2. Use **Abrir como administrador** no Vigia, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.
+2. Use **Abrir como administrador** no WatchBits, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.
 3. Ao confirmar **Testar sem VBS e HVCI**, o script salva as preferências de VBS e da integridade da memória em HKLM\SOFTWARE\Vigia\GamerV1, em EstadoOriginal. Só então solicita a desativação local de ambos. Isso reduz o isolamento do kernel. Jogos com requisitos específicos de segurança podem deixar de abrir.
 4. Reinicie manualmente e confira os indicadores em **Gamer**. A presença de VBS depois do reinício significa que a solicitação local não bastou. O script respeita bloqueios e não força o resultado. O registro da preferência não garante que ela permaneça indefinidamente após políticas, atualizações ou alterações do sistema.
 5. Para voltar, abra **Gamer** como administrador, clique em **Restaurar configuração**, confirme e reinicie. A restauração recupera os dois valores, inclusive a ausência de uma preferência anterior. Ela continua disponível após o fechamento do programa. Durante o teste, evite editar essas preferências por outra ferramenta. Se o painel indicar conflitos ou políticas, a cópia é preservada.
@@ -98,17 +98,17 @@ O botão isolado da aba **Proteções → VBS** altera apenas a preferência do 
 
 Selecione **Comparar antes e depois**. Use o mesmo número de capturas do [PresentMon](https://github.com/GameTechDev/PresentMon/blob/main/README-ConsoleApplication.md) para cada etapa, de preferência três ou mais. Selecione um jogo e uma única fila de apresentação por CSV. São necessários Application, ProcessID, SwapChainAddress e MsBetweenPresents. Cada arquivo deve conter ao menos 500 intervalos positivos e 30 segundos de dados. A diferença entre as durações não pode ultrapassar 10%.
 
-O FPS de cada arquivo é 1000 dividido pelo intervalo médio em milissegundos entre chamadas de apresentação. O P99 é o percentil 99 desses intervalos. Um P99 mais alto sugere pior regularidade. O comparador mostra a mediana de cada grupo. O limite de 3% é uma heurística de triagem, sem garantia de significância estatística. Verifique também estabilidade, erros ao iniciar e compatibilidade com o anticheat. O Vigia não instala o PresentMon.
+O FPS de cada arquivo é 1000 dividido pelo intervalo médio em milissegundos entre chamadas de apresentação. O P99 é o percentil 99 desses intervalos. Um P99 mais alto sugere pior regularidade. O comparador mostra a mediana de cada grupo. O limite de 3% é uma heurística de triagem, sem garantia de significância estatística. Verifique também estabilidade, erros ao iniciar e compatibilidade com o anticheat. O WatchBits não instala o PresentMon.
 
  [Documentação do VBS e da integridade da memória](https://learn.microsoft.com/en-us/windows/security/hardware-security/enable-virtualization-based-protection-of-code-integrity) · [Requisitos do Vanguard](https://support-leagueoflegends.riotgames.com/hc/en-us/articles/49277523219859-Error-VAN-RESTRICTION-5)
 
 ## Antes de ajustar
 
-Salve as leituras que pretende comparar. Anote o tipo de início anterior de cada serviço para poder restaurá-lo. Os relatórios são registros de consulta. O Vigia não os importa como cópias de restauração.
+Salve as leituras que pretende comparar. Anote o tipo de início anterior de cada serviço para poder restaurá-lo. Os relatórios são registros de consulta. O WatchBits não os importa como cópias de restauração.
 
 - Em **Proteções**, o botão do Defender abre a Segurança do Windows. O painel não instala o Defender Control. O botão do CFG abre a proteção contra exploits.
 - **VBS** permite solicitar ativação ou desativação local, ou voltar ao padrão. O único valor alterado é EnableVirtualizationBasedSecurity em HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard. A opção de padrão remove essa preferência. Reinicie manualmente e consulte **VBS** novamente. Integridade da memória, Credential Guard ou políticas podem manter o VBS em execução. O programa não desliga recursos dependentes, não altera o boot nem remove bloqueios de firmware.
-- Em **Inicialização → Aplicativos**, as chaves Run do usuário e do computador, inclusive a área de 32 bits do computador, e as pastas Inicializar usam as preferências StartupApproved. O Vigia reconhece os formatos binários usuais e preserva o comando e o atalho. O formato pode variar entre versões do Windows. Use **Apps de inicialização** para aplicativos empacotados e outras entradas geridas pelo Windows. As entradas RunOnce e de política são informativas.
+- Em **Inicialização → Aplicativos**, as chaves Run do usuário e do computador, inclusive a área de 32 bits do computador, e as pastas Inicializar usam as preferências StartupApproved. O WatchBits reconhece os formatos binários usuais e preserva o comando e o atalho. O formato pode variar entre versões do Windows. Use **Apps de inicialização** para aplicativos empacotados e outras entradas geridas pelo Windows. As entradas RunOnce e de política são informativas.
 - **Serviços** mostra os modos de início e o estado atual. Para os serviços elegíveis, escolha Automático, Manual ou Desativado. Manual permite que um programa, dependência ou gatilho inicie o serviço. Desativado impede novas inicializações e pode afetar dependentes. Nenhuma opção encerra um serviço em execução. Serviços de sistema, com atraso ou identificados como sensíveis são encaminhados ao console do Windows.
 - **Tarefas** abre com os gatilhos de boot, logon e mudança de sessão. Use **Todas as tarefas** para consultar as demais. A alteração de uma tarefa elegível vale para todos os gatilhos dela. As tarefas do Windows, sem gatilhos iniciais ativos ou com ações especiais ficam para o Agendador. A permissão efetiva depende da tarefa.
 
@@ -119,22 +119,22 @@ A coluna **Ajuste** indica se a ação é direta, requer elevação ou abre a fe
 - **Microsoft Defender** consulta o serviço, o modo, o antivírus, a proteção em tempo real, o bloqueio de adulterações e as assinaturas. Os nomes da Central de Segurança indicam apenas o registro dos produtos. Confira o provedor ativo em Segurança do Windows → Proteção contra vírus e ameaças → Gerenciar provedores.
 - **VBS** usa Win32_DeviceGuard. O valor 0 indica que o recurso está desativado. Com 1, o recurso está configurado e parado. Com 2, está em execução. A integridade da memória e o Credential Guard têm indicadores próprios.
 - **Mitigações de CPU** usa as classes 201 e 196 de NtQuerySystemInformation. A leitura inclui Spectre v2, Meltdown e SSBD. Para Intel, inclui BHB, MDS, MMIO, GDS e RFDS. Para AMD, inclui Retbleed, SRSO e divisão por zero. Os indicadores seguem a interpretação do SpeculationControl 1.0.19 nas verificações cobertas. O estado global do SSBD pode diferir do estado de cada processo. Uma proteção dispensada indica que o Windows ou o hardware não exige aquela mitigação. As leituras dependem da versão do Windows, do hardware e dos dados expostos pelo hipervisor. A lista não cobre todas as falhas de CPU nem verifica a versão do firmware.
-- **Control Flow Guard** mostra a política global de Get-ProcessMitigation -System. ON e OFF indicam políticas explícitas. NOTSET usa o padrão ativo para aplicativos compatíveis. O Vigia não examina cada executável nem suas exceções.
+- **Control Flow Guard** mostra a política global de Get-ProcessMitigation -System. ON e OFF indicam políticas explícitas. NOTSET usa o padrão ativo para aplicativos compatíveis. O WatchBits não examina cada executável nem suas exceções.
 
 ## Gerar arquivo pelo PowerShell
 
 Na pasta do executável, execute um dos comandos. Um destino já existente será substituído.
 
 ~~~powershell
-.\Vigia.exe --relatorio ".\relatorio.txt" | Out-Null
-.\Vigia.exe --relatorio ".\relatorio.json" | Out-Null
+.\WatchBits.exe --relatorio ".\relatorio.txt" | Out-Null
+.\WatchBits.exe --relatorio ".\relatorio.json" | Out-Null
 ~~~
 
 O código de saída 0 indica gravação concluída, inclusive quando há indicadores indisponíveis. O código 1 indica erro de execução ou gravação. O código 2 indica argumentos inválidos. O relatório inclui a versão do sistema, o processador, a memória, as GPUs habilitadas, a unidade do Windows, Secure Boot, TPM, os nomes de antivírus registrados e a hora local.
 
 ## Compilar e testar
 
-Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o compilador do .NET Framework instalado no Windows e produz Vigia.exe na mesma pasta. Para reproduzir os testes de interpretação, execute no PowerShell dessa pasta o comando abaixo.
+Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o compilador do .NET Framework instalado no Windows e produz WatchBits.exe na mesma pasta. Para reproduzir os testes de interpretação, execute no PowerShell dessa pasta o comando abaixo.
 
 ~~~powershell
 .\Compilar.cmd testes

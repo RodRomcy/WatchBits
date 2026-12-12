@@ -12,7 +12,7 @@ using System.Windows.Threading;
 using System.Web.Script.Serialization;
 using System.Reflection;
 
-namespace Vigia
+namespace WatchBits
 {
     internal sealed partial class Painel
     {
@@ -99,7 +99,7 @@ namespace Vigia
         {
             var exe=Assembly.GetExecutingAssembly();
             string diretorio=Path.GetDirectoryName(exe.Location);
-            string nome=cpu ? "Vigia-CPU.ps1" : "Windows-Gamer.ps1";
+            string nome=cpu ? "WatchBits-CPU.ps1" : "Windows-Gamer.ps1";
             string caminho=Path.Combine(diretorio,nome);
             using(var referencia=exe.GetManifestResourceStream(nome))
             using(var memoria=new MemoryStream())
@@ -112,7 +112,7 @@ namespace Vigia
                 using(var arq=new FileStream(caminho,FileMode.Open,FileAccess.Read,FileShare.Read))
                 {
                     if(arq.Length!=codigo.Length || !new BinaryReader(arq).ReadBytes(codigo.Length).SequenceEqual(codigo))
-                        throw new IOException(Visual.EN?nome+" differs from the bundled version. Use files from the same package.":"A cópia de "+nome+" difere da versão do Vigia. Use os arquivos do mesmo pacote.");
+                        throw new IOException(Visual.EN?nome+" differs from the bundled version. Use files from the same package.":"A cópia de "+nome+" difere da versão do WatchBits. Use os arquivos do mesmo pacote.");
                     var inicio=new ProcessStartInfo {
                         FileName=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
                         Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\""+(cpu?" -Painel":""),
@@ -122,7 +122,7 @@ namespace Vigia
                     inicio.EnvironmentVariables["VIGIA_UI_LANG"]=Visual.EN?"en":"pt";
                     inicio.EnvironmentVariables["VIGIA_UI_THEME"]=Visual.Dark?"dark":"light";
                     if(!cpu){
-                        inicio.EnvironmentVariables["VIGIA_GAMER_ORIGEM"]="Vigia24";
+                        inicio.EnvironmentVariables["VIGIA_GAMER_ORIGEM"]="WatchBits27";
                         inicio.EnvironmentVariables["VIGIA_GAMER_CPU"]=leitura==null?"":T(leitura.Areas[2].Nome)+"  ·  "+T(leitura.Areas[2].Estado)+"      /      CFG  ·  "+T(leitura.Areas[3].Estado);
                         var h=leitura==null?new Equipamento():leitura.Equipamento;
                         inicio.EnvironmentVariables["VIGIA_GAMER_TELAS"]=string.Join("     /     ",h.Telas);
@@ -259,7 +259,7 @@ namespace Vigia
         {
             if(!Sistema.Admin)
             {
-                if(Perguntar("Permissão de administrador","Abrir o Vigia como administrador? Selecione a ação novamente na janela elevada.")) Elevar();
+                if(Perguntar("Permissão de administrador","Abrir o WatchBits como administrador? Selecione a ação novamente na janela elevada.")) Elevar();
                 return;
             }
             string msg=depois==0 ? "Desativar o VBS reduz o isolamento das proteções dependentes." :
@@ -271,7 +271,7 @@ namespace Vigia
                 dados.ConfiguracaoVbs=Sistema.EstadoVbs(depois);
                 Detalhar(1);
                 Texto("Nota").Text=T("Preferência salva. Reinicie o PC quando for conveniente e verifique o estado do VBS novamente.");
-                MessageBox.Show(Tela,Texto("Nota").Text,"Vigia",MessageBoxButton.OK,MessageBoxImage.Information);
+                MessageBox.Show(Tela,Texto("Nota").Text,"WatchBits",MessageBoxButton.OK,MessageBoxImage.Information);
             }
             catch(Exception ex) { Avisar(ex); }
         }

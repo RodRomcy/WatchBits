@@ -2,7 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{DynamicResource Frase0}" Width="1140" Height="910"
         MinWidth="970" MinHeight="700" WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource CorF4F6FA}" Foreground="{DynamicResource Cor162439}" FontFamily="Segoe UI" FontSize="14"
+        Background="{DynamicResource CorF4F6FA}" Foreground="{DynamicResource Cor162439}" FontFamily="Segoe UI Variable, Bahnschrift, Segoe UI" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
   <Window.Resources>
     <Style TargetType="ComboBoxItem">
@@ -237,20 +237,23 @@
               <TextBlock Margin="9,0,0,0" Text="{DynamicResource Frase3}"/>
             </StackPanel>
           </Button>
-          <Button x:Name="Atualizar" Style="{StaticResource Action}" Background="{DynamicResource Cor1954C5}" Foreground="White"
-                  BorderBrush="{DynamicResource Cor1954C5}" AutomationProperties.Name="{DynamicResource Frase4}" ToolTip="{DynamicResource Frase5}">
+          <Button x:Name="Atualizar" Style="{StaticResource Action}" Background="{DynamicResource Cor007F9E}" Foreground="White"
+                  BorderBrush="{DynamicResource Cor007F9E}" AutomationProperties.Name="{DynamicResource Frase4}" ToolTip="{DynamicResource Frase5}">
             <StackPanel Orientation="Horizontal">
               <Path Data="M15,6 A7,7 0 1 0 15,11 M15,1 V6 H10" Stroke="White" StrokeLineJoin="Round" StrokeThickness="1.6" VerticalAlignment="Center"/>
               <TextBlock Text="{DynamicResource Frase4}" Margin="9,0,0,0"/>
             </StackPanel>
           </Button>
         </StackPanel>
-        <Border DockPanel.Dock="Left" Width="43" Height="43" CornerRadius="11" Background="{DynamicResource Cor1954C5}" Margin="0,0,14,0">
-          <Path Width="23" Height="26" Data="M12,1 L22,5 V12 Q22,20 12,25 Q2,20 2,12 V5 Z M7,12 L11,16 L17,9"
-                Stroke="White" StrokeThickness="2" Stretch="Uniform" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+        <Border DockPanel.Dock="Left" Width="43" Height="43" CornerRadius="11" Background="{DynamicResource CorF4F6FA}" Margin="0,0,14,0">
+          <Canvas Width="30" Height="30">
+            <Ellipse Width="28" Height="28" Canvas.Left="1" Canvas.Top="1" Stroke="{DynamicResource Cor00A6C9}" StrokeThickness="2.7"/>
+            <Rectangle Width="6" Height="6" Canvas.Left="12" Canvas.Top="0" Fill="{DynamicResource Cor00A6C9}"/>
+            <Ellipse Width="4" Height="4" Canvas.Left="13" Canvas.Top="13" Fill="{DynamicResource Cor00A6C9}"/>
+          </Canvas>
         </Border>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock Text="Vigia" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,11,1"/>
+          <TextBlock FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,11,1"><Run Text="Watch"/><Run Text="Bits" Foreground="{DynamicResource Cor00A6C9}"/></TextBlock>
           <RadioButton x:Name="VerProtecoes" Style="{StaticResource Menu}" Content="{DynamicResource Frase6}" GroupName="Pagina" IsChecked="True"/>
           <RadioButton x:Name="VerInicio" Style="{StaticResource Menu}" Content="{DynamicResource Frase7}" GroupName="Pagina"/>
           <Button x:Name="Gamer" Style="{StaticResource Compacto}" Foreground="{DynamicResource Cor1347AA}" Margin="7,0,0,0" Content="Gamer   ↗" ToolTip="{DynamicResource Frase8}"/>
@@ -419,7 +422,7 @@
           <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
               <ComboBox x:Name="NovoModo" Visibility="Collapsed" VerticalContentAlignment="Center" Width="128" Margin="0,0,8,0" AutomationProperties.Name="{DynamicResource Frase30}"/>
-              <Button x:Name="Aplicar" Style="{StaticResource Compacto}" Content="{DynamicResource Frase31}" Background="{DynamicResource Cor1954C5}" Foreground="White" BorderBrush="{DynamicResource Cor1954C5}"/>
+              <Button x:Name="Aplicar" Style="{StaticResource Compacto}" Content="{DynamicResource Frase31}" Background="{DynamicResource Cor007F9E}" Foreground="White" BorderBrush="{DynamicResource Cor007F9E}"/>
             </StackPanel>
             <StackPanel VerticalAlignment="Center">
               <TextBlock x:Name="Item" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
@@ -442,7 +445,7 @@
       </DockPanel>
     </Border>
     <ProgressBar x:Name="Progresso" Grid.Row="0" VerticalAlignment="Bottom" Height="3" Background="{DynamicResource CorEBF2FF}" BorderThickness="0"
-                 Foreground="{DynamicResource Cor2864D8}" IsIndeterminate="True" Visibility="Collapsed"/>
+                 Foreground="{DynamicResource Cor00A6C9}" IsIndeterminate="True" Visibility="Collapsed"/>
   </Grid>
   </Grid>
 </Window>

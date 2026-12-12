@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
-namespace Vigia
+namespace WatchBits
 {
     public sealed partial class Equipamento
     {

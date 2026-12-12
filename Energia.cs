@@ -2,7 +2,7 @@ using System;
 using System.Text;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-namespace Vigia
+namespace WatchBits
 {
     internal static class Energia
     {

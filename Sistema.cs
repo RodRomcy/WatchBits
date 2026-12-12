@@ -4,7 +4,7 @@ using System.Linq;
 using System.Security.Principal;
 using Microsoft.Win32;
 
-namespace Vigia
+namespace WatchBits
 {
     internal static class Sistema
     {

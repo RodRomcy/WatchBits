@@ -10,11 +10,11 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Vigia")]
-[assembly: AssemblyDescription("Proteções, processos e inicialização do Windows")]
-[assembly: AssemblyVersion("2.6.0.0")]
+[assembly: AssemblyTitle("WatchBits")]
+[assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
+[assembly: AssemblyVersion("2.7.0.0")]
 
-namespace Vigia
+namespace WatchBits
 {
     internal static class Arquivo
     {
@@ -64,6 +64,8 @@ namespace Vigia
             confirmar=perguntar;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Painel.xaml"))
                 Tela = (Window)XamlReader.Load(s);
+            using (var icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("WatchBits.ico"))
+                Tela.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(icon, System.Windows.Media.Imaging.BitmapCreateOptions.None, System.Windows.Media.Imaging.BitmapCacheOption.OnLoad);
             Visual.Recursos(Tela);
             var area = SystemParameters.WorkArea;
             // Em telas com escala elevada, mantenha o resumo e os comandos dentro da área útil.
@@ -183,7 +185,7 @@ namespace Vigia
 
         private void Avisar(Exception ex)
         {
-            MessageBox.Show(Tela, T(ex.Message), "Vigia", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(Tela, T(ex.Message), "WatchBits", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
 
         private async void Confirmar(string frase)
@@ -204,7 +206,7 @@ namespace Vigia
         {
             var destino = new SaveFileDialog {
                 Title = T("Salvar relatório"), Filter = T("Texto")+" (*.txt)|*.txt|JSON (*.json)|*.json",
-                FileName = "Vigia-" + (EmInicio ? Classe+"-" : "") + DateTime.Now.ToString("yyyyMMdd-HHmmss"),
+                FileName = "WatchBits-" + (EmInicio ? Classe+"-" : "") + DateTime.Now.ToString("yyyyMMdd-HHmmss"),
                 AddExtension = true, OverwritePrompt = true
             };
             if (destino.ShowDialog(Tela) != true) return;
@@ -248,7 +250,7 @@ namespace Vigia
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.GetBaseException().Message, "Vigia", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.GetBaseException().Message, "WatchBits", MessageBoxButton.OK, MessageBoxImage.Error);
                 return 1;
             }
         }

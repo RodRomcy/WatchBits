@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using System.ComponentModel;
 using System.Windows;
 
-namespace Vigia
+namespace WatchBits
 {
     // O painel consulta a versão somente depois do clique. Não aceita uma URL fornecida pelo usuário.
     internal static class WinUtil
@@ -54,7 +54,7 @@ namespace Vigia
             var atual=new Uri(endereco);
             for(int i=0;i<4;i++){
                 var pedido=(HttpWebRequest)WebRequest.Create(atual);
-                pedido.UserAgent="Vigia-Windows/2.6";
+                pedido.UserAgent="WatchBits-Windows/2.7";
                 pedido.AllowAutoRedirect=false;
                 pedido.Timeout=15000;
                 pedido.ReadWriteTimeout=15000;
@@ -98,7 +98,7 @@ namespace Vigia
         {
             byte[] dados=Obter(anexo.browser_download_url,anexo.size,true);
             using(var s=new MemoryStream(dados))if(!Verificar(anexo,s))throw new InvalidDataException();
-            string caminho=Path.Combine(Path.GetTempPath(),"Vigia-WinUtil-"+Guid.NewGuid().ToString("N")+".ps1");
+            string caminho=Path.Combine(Path.GetTempPath(),"WatchBits-WinUtil-"+Guid.NewGuid().ToString("N")+".ps1");
             bool criado=false;
             try{
                 using(var saida=new FileStream(caminho,FileMode.CreateNew,FileAccess.Write,FileShare.None)){
@@ -134,8 +134,8 @@ namespace Vigia
                 if(a==null)throw new InvalidDataException();
                 var origem="github.com/ChrisTitusTech/winutil  ·  "+v.tag_name;
                 var aviso=Visual.EN?
-                    "Download this stable release and run WinUtil as administrator in Windows PowerShell?\n\nVigia checks the SHA-256 published by GitHub. This external tool can change system settings. No preset will be applied by Vigia.":
-                    "Baixar esta versão estável e abrir o WinUtil como administrador no Windows PowerShell?\n\nO Vigia confere o SHA-256 publicado pelo GitHub. A ferramenta externa pode alterar o Windows. O Vigia não aplicará nenhum perfil automaticamente.";
+                    "Download this stable release and run WinUtil as administrator in Windows PowerShell?\n\nWatchBits checks the SHA-256 published by GitHub. This external tool can change system settings. No preset will be applied by WatchBits.":
+                    "Baixar esta versão estável e abrir o WinUtil como administrador no Windows PowerShell?\n\nO WatchBits confere o SHA-256 publicado pelo GitHub. A ferramenta externa pode alterar o Windows. O WatchBits não aplicará nenhum perfil automaticamente.";
                 if(!Tela.IsVisible || MessageBox.Show(Tela,origem+"\n\n"+aviso,"CTT WinUtil",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                 botao.Content="WinUtil  ·  "+v.tag_name;
                 await Task.Run(()=>WinUtil.Executar(a));

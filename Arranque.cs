@@ -6,7 +6,7 @@ using System.Management;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace Vigia
+namespace WatchBits
 {
     internal sealed class Entrada
     {

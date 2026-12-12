@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace Vigia
+namespace WatchBits
 {
     public enum Tom { Normal, Ativo, Rever, Inativo, Incerto }
 

@@ -1,4 +1,4 @@
-Vigia  ·  Painel do Windows|Vigia  ·  Windows dashboard
+WatchBits  ·  Painel do Windows|WatchBits  ·  Windows dashboard
 Alternar tema claro e escuro|Switch light and dark mode
 Tema escuro|Dark mode
 Salvar relatório|Save report
@@ -24,7 +24,7 @@ Tarefas|Tasks
 Buscar por nome, origem ou caminho|Search by name, source or path
 Buscar na lista|Search this list
 Filtrar itens|Filter items
-Só ajustáveis no painel|Editable in Vigia
+Só ajustáveis no painel|Editable in WatchBits
 Nome|Name
 Origem|Source
 Ajuste|Manage
@@ -144,7 +144,7 @@ Usar padrão|Use default
 Remover a preferência local de VBS|Remove the local VBS preference
 Configuração local indisponível.|Local setting unavailable.
 Permissão de administrador|Administrator privileges
-Abrir o Vigia como administrador? Selecione a ação novamente na janela elevada.|Run Vigia as administrator? Select the action again in the elevated window.
+Abrir o WatchBits como administrador? Selecione a ação novamente na janela elevada.|Run WatchBits as administrator? Select the action again in the elevated window.
 Desativar o VBS reduz o isolamento das proteções dependentes.|Turning VBS off reduces isolation for dependent protections.
 Solicitar a ativação do VBS neste computador.|Request VBS activation on this computer.
 Remover a preferência local e deixar a decisão para o Windows.|Remove the local preference and let Windows decide.
@@ -184,7 +184,7 @@ Desabilitado|Disabled
 Automático|Automatic
 Automático (atraso)|Automatic (delayed)
 No Windows|In Windows
-No painel|In Vigia
+No painel|In WatchBits
 Uma vez|Once
 Por política|Policy
 Indefinido|Unknown
@@ -201,7 +201,7 @@ A alteração vale para todos os gatilhos desta tarefa.|This change applies to e
 A alteração passa a valer no próximo logon.|This change takes effect at the next logon.
 Confirmar ajuste|Confirm change
 Aplicar somente a este item?|Apply to this item only?
-Acesso negado. Verifique as permissões do item ou abra o painel como administrador.|Access denied. Check item permissions or run Vigia as administrator.
+Acesso negado. Verifique as permissões do item ou abra o painel como administrador.|Access denied. Check item permissions or run WatchBits as administrator.
 Alteração confirmada pelo Windows.|Windows confirmed the change.
 Aguarde|Please wait
 Lendo os indicadores do Windows…|Reading Windows indicators…
@@ -230,9 +230,9 @@ Use o controle do aplicativo ou a ferramenta do Windows para esta entrada.|Use t
 #586981|#B7C8DF
 #905300|#FFCA7C
 #FFFFFF|#182332
-#F4F6FA|#101824
+#F4F6FA|#101820
 #52657B|#ADC0DA
-#1954C5|#235DD4
+#007F9E|#36C5F0
 #DBE3EE|#31435B
 #CAD5E3|#445978
 #243B58|#E2ECFD
@@ -263,7 +263,7 @@ Use o controle do aplicativo ou a ferramenta do Windows para esta entrada.|Use t
 #F3F6FB|#213047
 #495F7C|#B6CAE5
 #EBF2FF|#2B425E
-#2864D8|#75A9FF
+#00A6C9|#55D4F6
 #E5EAF2|#2C3C51
 #E1F5EC|#143F36
 #066846|#68E0AF

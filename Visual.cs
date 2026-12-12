@@ -11,13 +11,14 @@ using System.Windows.Media;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
 
-namespace Vigia
+namespace WatchBits
 {
     internal static class Visual
     {
         public static bool EN, Dark;
-        static readonly string Diretorio=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Vigia");
+        static readonly string Diretorio=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"WatchBits");
         static readonly string Preferencias=Path.Combine(Diretorio,"interface.ini");
+        static readonly string PreferenciasAntigas=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Vigia","interface.ini");
         static readonly Dictionary<string,string> Ingles=new Dictionary<string,string>();
         static readonly Dictionary<string,string> Cores=new Dictionary<string,string>();
         static readonly List<string> Idiomas=new List<string>();
@@ -36,7 +37,7 @@ namespace Vigia
                 }
             }
             try {
-                string[] preferencias=File.ReadAllLines(Preferencias);
+                string[] preferencias=File.ReadAllLines(File.Exists(Preferencias)?Preferencias:PreferenciasAntigas);
                 EN=preferencias.Contains("en");
                 Dark=preferencias.Contains("dark");
             } catch {}

@@ -1,5 +1,5 @@
-﻿#Requires -Version 5.1
-# Cópia integrada ao Vigia 2.2. Use -Painel para abrir a interface gráfica.
+#Requires -Version 5.1
+# Cópia integrada ao WatchBits 2.2. Use -Painel para abrir a interface gráfica.
 <#
 .SYNOPSIS
     Gerenciador de Mitigacoes de Execucao Especulativa para Windows 10 e Windows 11.
@@ -265,7 +265,7 @@ function Caminho-Reg {
 function Iniciar-Elevado {
     param([string[]]$ArgumentosExtras = @())
 
-    if ($Painel) { throw 'Abra o Vigia como administrador e selecione novamente a ação.' }
+    if ($Painel) { throw 'Abra o WatchBits como administrador e selecione novamente a ação.' }
     # Reabre ESTE script numa sessao elevada.
     #   - Interativo: "-NoExit" mantem a janela aberta para voce ver o resultado.
     #   - Com -Sim (automacao): espera a janela terminar e devolve o codigo de saida dela.
@@ -778,7 +778,7 @@ function Mostrar-Status {
     # Interpretacao
     if ($null -eq $mit.Override) {
         Escrever-Linha '  Leitura: NENHUMA sobrescrita aplicada.' Green
-        Escrever-Linha '  O Windows usa o padrão. Consulte o estado real na tela de CPU do Vigia ou na verificação oficial.' Green
+        Escrever-Linha '  O Windows usa o padrão. Consulte o estado real na tela de CPU do WatchBits ou na verificação oficial.' Green
     } else {
         if (-not $mit.OverrideEfetivo) {
             Escrever-Linha '  Leitura: existe um Override, mas sem Mask valido ele provavelmente NAO tem efeito.' Yellow
@@ -1433,7 +1433,7 @@ function Gerar-Relatorio {
         if (-not $Painel -and -not (Test-Path -LiteralPath $PastaRelatorio)) {
             New-Item -ItemType Directory -Path $PastaRelatorio -WhatIf:$false -ErrorAction Stop | Out-Null
         }
-        if($Painel -and $script:VigiaEN){$linhas=@($linhas | ForEach-Object { Convert-VigiaDiagnostico $_ })}
+        if($Painel -and $script:WatchBitsEN){$linhas=@($linhas | ForEach-Object { Convert-WatchBitsDiagnostico $_ })}
         $linhas | Set-Content -LiteralPath $arquivo -Encoding UTF8 -WhatIf:$false -ErrorAction Stop
         Escrever-Linha ("  Relatorio salvo em: {0}" -f $arquivo) Green
     } catch {
@@ -1620,17 +1620,17 @@ function Executar-Submenu-Perfis {
 # Principal
 # ----------------------------------------------------------------------------
 
-# Interface do Vigia. Os valores e as funções de configuração vêm do script fornecido.
+# Interface do WatchBits. Os valores e as funções de configuração vêm do script fornecido.
 # As preferências são passadas somente ao processo desta janela.
-$script:VigiaEN=$env:VIGIA_UI_LANG -eq 'en'
-$script:VigiaDark=$env:VIGIA_UI_THEME -eq 'dark'
-function Get-VigiaTexto([string]$Pt,[string]$En) {
-    if($script:VigiaEN){return $En}
+$script:WatchBitsEN=$env:VIGIA_UI_LANG -eq 'en'
+$script:WatchBitsDark=$env:VIGIA_UI_THEME -eq 'dark'
+function Get-WatchBitsTexto([string]$Pt,[string]$En) {
+    if($script:WatchBitsEN){return $En}
     return $Pt
 }
 
-function Convert-VigiaDiagnostico([string]$texto) {
-    if(-not $script:VigiaEN){return $texto}
+function Convert-WatchBitsDiagnostico([string]$texto) {
+    if(-not $script:WatchBitsEN){return $texto}
     $pares=[ordered]@{
         'ESTADO DAS MITIGACOES DE EXECUCAO ESPECULATIVA'='SPECULATIVE EXECUTION MITIGATIONS'
         'Relatorio de Mitigacoes de Execucao Especulativa'='Speculative execution mitigations report'
@@ -1662,7 +1662,7 @@ function Convert-VigiaDiagnostico([string]$texto) {
         '(legada)'='(legacy)'
         'AVISO:'='WARNING:'
         'Leitura: NENHUMA sobrescrita aplicada.'='No override is set.'
-        'O Windows usa o padrão. Consulte o estado real na tela de CPU do Vigia ou na verificação oficial.'='Windows uses defaults. Check actual status in CPU mitigations or use Microsoft check.'
+        'O Windows usa o padrão. Consulte o estado real na tela de CPU do WatchBits ou na verificação oficial.'='Windows uses defaults. Check actual status in CPU mitigations or use Microsoft check.'
         'Leitura: existe um Override, mas sem Mask valido ele provavelmente NAO tem efeito.'='An override exists but may not take effect without a valid mask.'
         'Use a verificacao oficial para confirmar o estado real.'='Use Microsoft check to confirm the actual status.'
         'Leitura: Spectre v2 e Meltdown DESATIVADOS.'='Requested settings: Spectre v2 and Meltdown off.'
@@ -1701,10 +1701,10 @@ function Convert-VigiaDiagnostico([string]$texto) {
     return $texto
 }
 
-function Show-VigiaCpuHelp {
+function Show-WatchBitsCpuHelp {
     Escrever-Linha 'CPU PROFILES'
     Escrever-Linha ''
-    Escrever-Linha 'Status shows registry settings. For the effective state, see CPU mitigations in Vigia or select Microsoft check.'
+    Escrever-Linha 'Status shows registry settings. For the effective state, see CPU mitigations in WatchBits or select Microsoft check.'
     Escrever-Linha 'Select a profile to preview the proposed changes. Windows defaults is exclusive. Combining profiles replaces the full current override.'
     Escrever-Linha 'Red labels indicate reduced protection. Restart manually after a change and check the actual status. Performance gains are not guaranteed.'
     Escrever-Linha ''
@@ -1712,16 +1712,16 @@ function Show-VigiaCpuHelp {
         Escrever-Linha ($c.Tag+'   ·   '+$script:DescricoesCpu[$c.Tag])
     }
     Escrever-Linha ''
-    Escrever-Linha 'Applying or restoring settings requires administrator rights. Vigia creates a backup before changes. To restore, choose a backup by date and review the confirmation.'
+    Escrever-Linha 'Applying or restoring settings requires administrator rights. WatchBits creates a backup before changes. To restore, choose a backup by date and review the confirmation.'
 }
 
 function Confirmar-PainelCpu {
     param([string]$Mensagem)
-    $detalhe=Convert-VigiaDiagnostico $script:HistoricoCpu.ToString().Trim()
+    $detalhe=Convert-WatchBitsDiagnostico $script:HistoricoCpu.ToString().Trim()
     if($script:AcaoCpu -eq 'Aplicar') { $detalhe=$script:ResumoSelecao }
     if($detalhe.Length -gt 1050) { $detalhe=$detalhe.Substring(0,1050)+'…' }
-    $corpo=$detalhe+[Environment]::NewLine+[Environment]::NewLine+(Convert-VigiaDiagnostico $Mensagem.Trim())
-    return ([Windows.MessageBox]::Show($script:TelaCpu,$corpo,(Get-VigiaTexto 'Vigia  ·  Confirmar ação' 'Vigia  ·  Confirm action'),'YesNo','Warning','No') -eq 'Yes')
+    $corpo=$detalhe+[Environment]::NewLine+[Environment]::NewLine+(Convert-WatchBitsDiagnostico $Mensagem.Trim())
+    return ([Windows.MessageBox]::Show($script:TelaCpu,$corpo,(Get-WatchBitsTexto 'WatchBits  ·  Confirmar ação' 'WatchBits  ·  Confirm action'),'YesNo','Warning','No') -eq 'Yes')
 }
 
 function Atualizar-CopiasCpu {
@@ -1745,40 +1745,40 @@ function Obter-EscolhaCpu {
     return @($script:BotoesCpu | Where-Object { $_.IsChecked } | ForEach-Object {$_.Tag})
 }
 function Formatar-ValorCpu($Numero) {
-    if($null -eq $Numero){ return (Get-VigiaTexto 'ausente' 'not set') }
+    if($null -eq $Numero){ return (Get-WatchBitsTexto 'ausente' 'not set') }
     return ('{0}  (0x{0:X8})' -f $Numero)
 }
 function Obter-PlanoCpu {
     $ids=@(Obter-EscolhaCpu)
-    if(-not $ids.Count) { throw (Get-VigiaTexto 'Selecione pelo menos um perfil.' 'Select at least one profile.') }
+    if(-not $ids.Count) { throw (Get-WatchBitsTexto 'Selecione pelo menos um perfil.' 'Select at least one profile.') }
     $res=Resolver-Perfil -Nomes $ids
     if($res.Erro) {throw $res.Erro}
-    if($res.Aplica -notcontains $script:SistemaCpu.Fabricante){throw (Get-VigiaTexto 'Seleção incompatível com o processador.' 'This selection is incompatible with your CPU.')}
+    if($res.Aplica -notcontains $script:SistemaCpu.Fabricante){throw (Get-WatchBitsTexto 'Seleção incompatível com o processador.' 'This selection is incompatible with your CPU.')}
     $atual=Obter-Mitigacoes
     $nota=@(
-        (Get-VigiaTexto 'PERFIS   ·   ' 'PROFILES   ·   ')+($ids -join ' + ')
+        (Get-WatchBitsTexto 'PERFIS   ·   ' 'PROFILES   ·   ')+($ids -join ' + ')
         ''
-        (Get-VigiaTexto 'Valores atuais no Registro' 'Current registry settings')
+        (Get-WatchBitsTexto 'Valores atuais no Registro' 'Current registry settings')
         '  Override       '+(Formatar-ValorCpu $atual.Override)
-        (Get-VigiaTexto '  Máscara        ' '  Mask           ')+(Formatar-ValorCpu $atual.Mask)
-        (Get-VigiaTexto '  Versão de VM   ' '  VM version     ')+$(if($null -eq $atual.MinVm){(Get-VigiaTexto 'ausente' 'not set')}else{$atual.MinVm})
+        (Get-WatchBitsTexto '  Máscara        ' '  Mask           ')+(Formatar-ValorCpu $atual.Mask)
+        (Get-WatchBitsTexto '  Versão de VM   ' '  VM version     ')+$(if($null -eq $atual.MinVm){(Get-WatchBitsTexto 'ausente' 'not set')}else{$atual.MinVm})
         ''
-        (Get-VigiaTexto 'Configuração solicitada' 'Requested settings')
+        (Get-WatchBitsTexto 'Configuração solicitada' 'Requested settings')
     )
-    if($res.Apagar) { $nota+=(Get-VigiaTexto '  Remover as substituições e a preferência de VM para voltar ao padrão do Windows.' '  Remove the overrides and VM preference to restore Windows defaults.') }
+    if($res.Apagar) { $nota+=(Get-WatchBitsTexto '  Remover as substituições e a preferência de VM para voltar ao padrão do Windows.' '  Remove the overrides and VM preference to restore Windows defaults.') }
     else {
         $nota+=('  Override       '+(Formatar-ValorCpu $res.Valor))
-        $nota+=(Get-VigiaTexto '  Máscara        3' '  Mask           3')
-        if($res.MinVm -and $script:SistemaCpu.HyperV) { $nota+=(Get-VigiaTexto '  Versão de VM   1.0' '  VM version     1.0') }
+        $nota+=(Get-WatchBitsTexto '  Máscara        3' '  Mask           3')
+        if($res.MinVm -and $script:SistemaCpu.HyperV) { $nota+=(Get-WatchBitsTexto '  Versão de VM   1.0' '  VM version     1.0') }
         $nota+=''
         foreach($id in $ids){ $nota+='• '+$script:DescricoesCpu[$id] }
         $nota+=''
-        $nota+=(Get-VigiaTexto 'A combinação substitui o valor atual inteiro. Opções anteriores fora da seleção podem deixar de valer.' 'This combination replaces the entire current value. Previous options outside this selection may no longer apply.')
+        $nota+=(Get-WatchBitsTexto 'A combinação substitui o valor atual inteiro. Opções anteriores fora da seleção podem deixar de valer.' 'This combination replaces the entire current value. Previous options outside this selection may no longer apply.')
     }
-    if($res.Seguranca -eq 'REDUZIDA') { $nota+=(Get-VigiaTexto 'Este perfil reduz a proteção da CPU.' 'This profile reduces CPU protection.') }
-    if($res.Valor -band 8192) { $nota+=(Get-VigiaTexto 'A seleção pede Hyper-Threading desativado.' 'This selection requests Hyper-Threading to be disabled.') }
+    if($res.Seguranca -eq 'REDUZIDA') { $nota+=(Get-WatchBitsTexto 'Este perfil reduz a proteção da CPU.' 'This profile reduces CPU protection.') }
+    if($res.Valor -band 8192) { $nota+=(Get-WatchBitsTexto 'A seleção pede Hyper-Threading desativado.' 'This selection requests Hyper-Threading to be disabled.') }
     $nota+=''
-    $nota+=(Get-VigiaTexto 'O script exige backup antes da alteração. Reinicie manualmente e confira o estado real no Vigia.' 'The script requires a backup before any change. Restart manually and verify the actual status in Vigia.')
+    $nota+=(Get-WatchBitsTexto 'O script exige backup antes da alteração. Reinicie manualmente e confira o estado real no WatchBits.' 'The script requires a backup before any change. Restart manually and verify the actual status in WatchBits.')
     return ($nota -join [Environment]::NewLine)
 }
 function Atualizar-SelecaoCpu {
@@ -1794,23 +1794,23 @@ function Atualizar-SelecaoCpu {
         $ids=@(Obter-EscolhaCpu)
         $uiCpu.Simular.IsEnabled=($ids.Count -gt 0)
         $uiCpu.Aplicar.IsEnabled=($ids.Count -gt 0 -and (Testar-Administrador))
-        $uiCpu.Aviso.Foreground=$(if($script:VigiaDark){'#C5D8F4'}else{'#435977'})
-        $uiCpu.Aviso.Text=(Get-VigiaTexto 'A prévia mostra o que será substituído no Registro.' 'Preview shows which registry settings would change.')
+        $uiCpu.Aviso.Foreground=$(if($script:WatchBitsDark){'#C5D8F4'}else{'#435977'})
+        $uiCpu.Aviso.Text=(Get-WatchBitsTexto 'A prévia mostra o que será substituído no Registro.' 'Preview shows which registry settings would change.')
         if($ids.Count -gt 0){
             $r=Resolver-Perfil -Nomes $ids
             if($r.Erro) {throw $r.Erro}
             $alertas=@()
-            if($r.Seguranca -eq 'REDUZIDA'){$alertas+=(Get-VigiaTexto 'Reduz a proteção da CPU.' 'Reduces CPU protection.')}
-            if($r.Valor -band 8192){$alertas+=(Get-VigiaTexto 'Solicita Hyper-Threading desligado.' 'Requests that Hyper-Threading be turned off.')}
-            if($alertas.Count){ $uiCpu.Aviso.Text=($alertas -join ' '); $uiCpu.Aviso.Foreground=$(if($script:VigiaDark){'#FF96A0'}else{'#A12A27'}) }
+            if($r.Seguranca -eq 'REDUZIDA'){$alertas+=(Get-WatchBitsTexto 'Reduz a proteção da CPU.' 'Reduces CPU protection.')}
+            if($r.Valor -band 8192){$alertas+=(Get-WatchBitsTexto 'Solicita Hyper-Threading desligado.' 'Requests that Hyper-Threading be turned off.')}
+            if($alertas.Count){ $uiCpu.Aviso.Text=($alertas -join ' '); $uiCpu.Aviso.Foreground=$(if($script:WatchBitsDark){'#FF96A0'}else{'#A12A27'}) }
             $script:ResumoSelecao=Obter-PlanoCpu
-            $uiCpu.TituloLeitura.Text=(Get-VigiaTexto 'Prévia da seleção' 'Selection preview')
+            $uiCpu.TituloLeitura.Text=(Get-WatchBitsTexto 'Prévia da seleção' 'Selection preview')
             $uiCpu.Saida.Text=$script:ResumoSelecao
             $uiCpu.Saida.ScrollToHome()
         } else {
             $script:ResumoSelecao=''
-            $uiCpu.TituloLeitura.Text=(Get-VigiaTexto 'Sem seleção' 'No selection')
-            $uiCpu.Saida.Text=(Get-VigiaTexto 'Use Estado para conferir a configuração ou marque um perfil para visualizar as mudanças.' 'Use Status to check current settings or select a profile to preview changes.')
+            $uiCpu.TituloLeitura.Text=(Get-WatchBitsTexto 'Sem seleção' 'No selection')
+            $uiCpu.Saida.Text=(Get-WatchBitsTexto 'Use Estado para conferir a configuração ou marque um perfil para visualizar as mudanças.' 'Use Status to check current settings or select a profile to preview changes.')
         }
     } catch {
         $uiCpu.Aplicar.IsEnabled=$false
@@ -1827,11 +1827,11 @@ function Executar-AcaoCpu([string]$Operacao) {
     $script:TelaCpu.Cursor=[Windows.Input.Cursors]::Wait
     $escrita=$Operacao -in 'Aplicar','Guardar','Restaurar'
     try {
-        if($escrita -and -not (Testar-Administrador)) {throw (Get-VigiaTexto 'Reabra o Vigia como administrador.' 'Reopen Vigia as administrator.')}
+        if($escrita -and -not (Testar-Administrador)) {throw (Get-WatchBitsTexto 'Reabra o WatchBits como administrador.' 'Reopen WatchBits as administrator.')}
         switch($Operacao){
             'Estado' {Mostrar-Status | Out-Null}
             'Verificar' {Executar-VerificacaoOficial}
-            'Ajuda' {if($script:VigiaEN){Show-VigiaCpuHelp}else{Mostrar-Ajuda}}
+            'Ajuda' {if($script:WatchBitsEN){Show-WatchBitsCpuHelp}else{Mostrar-Ajuda}}
             'Simular' {Atualizar-SelecaoCpu $null; return}
             'Limpar' {
                 foreach($b in $script:BotoesCpu){$b.IsChecked=$false}
@@ -1841,23 +1841,23 @@ function Executar-AcaoCpu([string]$Operacao) {
             'Copiar' {[Windows.Clipboard]::SetText($uiCpu.Saida.Text);return}
             'Guardar' {Fazer-Backup | Out-Null}
             'Restaurar' {
-                if(-not $uiCpu.Copias.SelectedItem){throw (Get-VigiaTexto 'Escolha uma cópia completa.' 'Choose a complete backup.')}
+                if(-not $uiCpu.Copias.SelectedItem){throw (Get-WatchBitsTexto 'Escolha uma cópia completa.' 'Choose a complete backup.')}
                 $script:Backup=[string]$uiCpu.Copias.SelectedItem.Tag
-                if($script:Backup -notmatch '^\d{8}_\d{6}$'){throw (Get-VigiaTexto 'Identificação de backup inválida.' 'Invalid backup ID.')}
+                if($script:Backup -notmatch '^\d{8}_\d{6}$'){throw (Get-WatchBitsTexto 'Identificação de backup inválida.' 'Invalid backup ID.')}
                 Restaurar-Backup
             }
             'Salvar' {
                 $dialogo=New-Object Microsoft.Win32.SaveFileDialog
-                $dialogo.Filter=(Get-VigiaTexto 'Relatório de CPU (*.txt)|*.txt' 'CPU report (*.txt)|*.txt')
-                $dialogo.FileName='Vigia-CPU-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.txt'
+                $dialogo.Filter=(Get-WatchBitsTexto 'Relatório de CPU (*.txt)|*.txt' 'CPU report (*.txt)|*.txt')
+                $dialogo.FileName='WatchBits-CPU-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.txt'
                 if(-not $dialogo.ShowDialog($script:TelaCpu)){return}
-                if([IO.Path]::GetExtension($dialogo.FileName) -ne '.txt'){throw (Get-VigiaTexto 'Use a extensão .txt.' 'Use the .txt extension.')}
+                if([IO.Path]::GetExtension($dialogo.FileName) -ne '.txt'){throw (Get-WatchBitsTexto 'Use a extensão .txt.' 'Use the .txt extension.')}
                 $script:DestinoCpu=$dialogo.FileName
                 Gerar-Relatorio
             }
 
             'Modulo' {
-                if(-not (Confirmar-PainelCpu (Get-VigiaTexto 'Instalar o módulo SpeculationControl da PowerShell Gallery para o usuário atual?' 'Install the SpeculationControl module from PowerShell Gallery for the current user?'))){return}
+                if(-not (Confirmar-PainelCpu (Get-WatchBitsTexto 'Instalar o módulo SpeculationControl da PowerShell Gallery para o usuário atual?' 'Install the SpeculationControl module from PowerShell Gallery for the current user?'))){return}
                 Instalar-Modulo
             }
             'Aplicar' {
@@ -1869,26 +1869,26 @@ function Executar-AcaoCpu([string]$Operacao) {
                     $r=Resolver-Perfil -Nomes $escolhidos
                     $lido=Obter-Mitigacoes
                     if($r.Apagar) {
-                        if($null -ne $lido.Override -or $null -ne $lido.Mask -or $null -ne $lido.MinVm) { throw (Get-VigiaTexto 'A remoção não foi confirmada pelo Windows.' 'Windows did not confirm the removal.') }
+                        if($null -ne $lido.Override -or $null -ne $lido.Mask -or $null -ne $lido.MinVm) { throw (Get-WatchBitsTexto 'A remoção não foi confirmada pelo Windows.' 'Windows did not confirm the removal.') }
                     } elseif($lido.Override -ne $r.Valor -or $lido.Mask -ne 3 -or
                         ($r.MinVm -and $script:SistemaCpu.HyperV -and $lido.MinVm -ne '1.0')){
-                        throw (Get-VigiaTexto 'A configuração lida não corresponde à seleção. Confira o estado e o backup.' 'The settings read back do not match your selection. Check status and backup.')
+                        throw (Get-WatchBitsTexto 'A configuração lida não corresponde à seleção. Confira o estado e o backup.' 'The settings read back do not match your selection. Check status and backup.')
                     }
-                    Escrever-Linha (Get-VigiaTexto 'Preferências conferidas no Registro. Confira o estado efetivo após reiniciar.' 'Preferences verified in the registry. Check the actual status after restarting.')
+                    Escrever-Linha (Get-WatchBitsTexto 'Preferências conferidas no Registro. Confira o estado efetivo após reiniciar.' 'Preferences verified in the registry. Check the actual status after restarting.')
                 }
             }
         }
         if($escrita){ Atualizar-CopiasCpu }
         $uiCpu.TituloLeitura.Text=switch($script:CodigoSaida){
-            1 {(Get-VigiaTexto 'Não foi possível concluir' 'Unable to complete')}
-            2 {(Get-VigiaTexto 'Operação cancelada' 'Operation canceled')}
+            1 {(Get-WatchBitsTexto 'Não foi possível concluir' 'Unable to complete')}
+            2 {(Get-WatchBitsTexto 'Operação cancelada' 'Operation canceled')}
             default {$script:TitulosCpu[$Operacao]}
         }
         $uiCpu.Saida.Text=$script:HistoricoCpu.ToString().Trim()
-        if($Operacao -in 'Estado','Verificar','Salvar') { $uiCpu.Saida.Text=Convert-VigiaDiagnostico $uiCpu.Saida.Text }
+        if($Operacao -in 'Estado','Verificar','Salvar') { $uiCpu.Saida.Text=Convert-WatchBitsDiagnostico $uiCpu.Saida.Text }
         if($escrita -and $Operacao -ne 'Guardar'){$uiCpu.Saida.ScrollToEnd()}else{$uiCpu.Saida.ScrollToHome()}
     } catch {
-        $uiCpu.TituloLeitura.Text=(Get-VigiaTexto 'Falha na operação' 'Operation failed')
+        $uiCpu.TituloLeitura.Text=(Get-WatchBitsTexto 'Falha na operação' 'Operation failed')
         $uiCpu.Saida.Text=$script:HistoricoCpu.ToString()+[Environment]::NewLine+$_.Exception.Message
         $uiCpu.Saida.ScrollToEnd()
     } finally {
@@ -1903,32 +1903,32 @@ function Inicializar-PainelCpu {
     $script:SomenteConsulta=$true
     $script:SistemaCpu=Obter-Sistema
     $script:DescricoesCpu=@{
-        'padrao'=(Get-VigiaTexto 'Padrão do Windows' 'Windows defaults')
-        'desligar-v2'=(Get-VigiaTexto 'Desativar Spectre v2' 'Disable Spectre v2')
-        'desligar-tudo'=(Get-VigiaTexto 'Desativar o conjunto de mitigações' 'Disable the mitigation set')
-        'ssbd'=(Get-VigiaTexto 'Ativar SSBD, Spectre v2 e Meltdown' 'Enable SSBD, Spectre v2 and Meltdown')
-        'amd-arm-v2'=(Get-VigiaTexto 'Spectre v2 entre usuário e kernel' 'Spectre v2 between user and kernel')
-        'amd-completo'=(Get-VigiaTexto 'Spectre v2 e SSBD para AMD' 'Spectre v2 and SSBD for AMD')
-        'intel-full'=(Get-VigiaTexto 'Mitigações Intel com HT' 'Intel mitigations with HT')
-        'intel-full-semht'=(Get-VigiaTexto 'Mitigações Intel sem HT' 'Intel mitigations without HT')
+        'padrao'=(Get-WatchBitsTexto 'Padrão do Windows' 'Windows defaults')
+        'desligar-v2'=(Get-WatchBitsTexto 'Desativar Spectre v2' 'Disable Spectre v2')
+        'desligar-tudo'=(Get-WatchBitsTexto 'Desativar o conjunto de mitigações' 'Disable the mitigation set')
+        'ssbd'=(Get-WatchBitsTexto 'Ativar SSBD, Spectre v2 e Meltdown' 'Enable SSBD, Spectre v2 and Meltdown')
+        'amd-arm-v2'=(Get-WatchBitsTexto 'Spectre v2 entre usuário e kernel' 'Spectre v2 between user and kernel')
+        'amd-completo'=(Get-WatchBitsTexto 'Spectre v2 e SSBD para AMD' 'Spectre v2 and SSBD for AMD')
+        'intel-full'=(Get-WatchBitsTexto 'Mitigações Intel com HT' 'Intel mitigations with HT')
+        'intel-full-semht'=(Get-WatchBitsTexto 'Mitigações Intel sem HT' 'Intel mitigations without HT')
         'intel-bhi'='Branch History Injection (BHI)'
-        'intel-completo'=(Get-VigiaTexto 'Mitigações Intel e BHI sem HT' 'Intel mitigations and BHI without HT')
+        'intel-completo'=(Get-WatchBitsTexto 'Mitigações Intel e BHI sem HT' 'Intel mitigations and BHI without HT')
         'amd-btc'='Branch Type Confusion (BTC)'
         'amd-inception'='Inception (SRSO)'
     }
     $script:TitulosCpu=@{
-        'Estado'=(Get-VigiaTexto 'Estado e configuração' 'Status and settings')
-        'Verificar'=(Get-VigiaTexto 'Verificação da Microsoft' 'Microsoft check')
-        'Ajuda'=(Get-VigiaTexto 'Perfis e opções do script' 'Profiles and options')
-        'Guardar'=(Get-VigiaTexto 'Backup criado' 'Backup created')
-        'Restaurar'=(Get-VigiaTexto 'Restauração' 'Restore')
-        'Salvar'=(Get-VigiaTexto 'Relatório de CPU' 'CPU report')
-        'Modulo'=(Get-VigiaTexto 'Módulo SpeculationControl' 'SpeculationControl module')
-        'Aplicar'=(Get-VigiaTexto 'Resultado da configuração' 'Settings result')
+        'Estado'=(Get-WatchBitsTexto 'Estado e configuração' 'Status and settings')
+        'Verificar'=(Get-WatchBitsTexto 'Verificação da Microsoft' 'Microsoft check')
+        'Ajuda'=(Get-WatchBitsTexto 'Perfis e opções do script' 'Profiles and options')
+        'Guardar'=(Get-WatchBitsTexto 'Backup criado' 'Backup created')
+        'Restaurar'=(Get-WatchBitsTexto 'Restauração' 'Restore')
+        'Salvar'=(Get-WatchBitsTexto 'Relatório de CPU' 'CPU report')
+        'Modulo'=(Get-WatchBitsTexto 'Módulo SpeculationControl' 'SpeculationControl module')
+        'Aplicar'=(Get-WatchBitsTexto 'Resultado da configuração' 'Settings result')
     }
     $vigiaMarkup=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Vigia  ·  Perfis de CPU" Width="1110" Height="790" MinWidth="870" MinHeight="585"
+ Title="WatchBits  ·  Perfis de CPU" Width="1110" Height="790" MinWidth="870" MinHeight="585"
  WindowStartupLocation="CenterScreen" FontFamily="Segoe UI" FontSize="14" Background="#F3F6FB" Foreground="#162944"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
@@ -2070,7 +2070,7 @@ function Inicializar-PainelCpu {
          <TextBlock x:Name="Aviso" Margin="0,10,0,9" Foreground="#435977" FontSize="13"/>
          <WrapPanel>
           <Button x:Name="Simular" Content="Prévia"/>
-          <Button x:Name="Aplicar" Content="Aplicar seleção" Background="#1954C5" Foreground="White"/>
+          <Button x:Name="Aplicar" Content="Aplicar seleção" Background="#007F9E" Foreground="White"/>
           <Button x:Name="Limpar" Content="Limpar" Padding="8,7" Margin="0"/>
          </WrapPanel>
        </StackPanel>
@@ -2101,8 +2101,8 @@ function Inicializar-PainelCpu {
  </DockPanel>
 </Window>
 '@
-    if($script:VigiaEN){
-        $vigiaMarkup=$vigiaMarkup.Replace('Title="Vigia  ·  Perfis de CPU"','Title="Vigia  ·  CPU profiles"')
+    if($script:WatchBitsEN){
+        $vigiaMarkup=$vigiaMarkup.Replace('Title="WatchBits  ·  Perfis de CPU"','Title="WatchBits  ·  CPU profiles"')
         $vigiaMarkup=$vigiaMarkup.Replace('Text="Mitigações de execução especulativa"','Text="Speculative execution mitigations"')
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Criar backup"','Content="Create backup"')
         $vigiaMarkup=$vigiaMarkup.Replace('AutomationProperties.Name="Backup por data"','AutomationProperties.Name="Backup by date"')
@@ -2119,8 +2119,8 @@ function Inicializar-PainelCpu {
         $vigiaMarkup=$vigiaMarkup.Replace('Content="Copiar texto"','Content="Copy text"')
         $vigiaMarkup=$vigiaMarkup.Replace('AutomationProperties.Name="Detalhes"','AutomationProperties.Name="Details"')
     }
-    if($script:VigiaDark){
-        $vigiaMarkup=$vigiaMarkup.Replace('#F3F6FB','#101824')
+    if($script:WatchBitsDark){
+        $vigiaMarkup=$vigiaMarkup.Replace('#F3F6FB','#101820')
         $vigiaMarkup=$vigiaMarkup.Replace('#162944','#EFF6FF')
         $vigiaMarkup=$vigiaMarkup.Replace('#C9D6EA','#445978')
         $vigiaMarkup=$vigiaMarkup.Replace('#174A9B','#A8CCFF')
@@ -2141,7 +2141,7 @@ function Inicializar-PainelCpu {
         $vigiaMarkup=$vigiaMarkup.Replace('#344963','#CBDCF3')
         $vigiaMarkup=$vigiaMarkup.Replace('#475C79','#C4D6EF')
         $vigiaMarkup=$vigiaMarkup.Replace('#435977','#C5D8F4')
-        $vigiaMarkup=$vigiaMarkup.Replace('#1954C5','#235DD4')
+        $vigiaMarkup=$vigiaMarkup.Replace('#007F9E','#36C5F0')
         $vigiaMarkup=$vigiaMarkup.Replace('#F5F8FD','#111C2B')
         $vigiaMarkup=$vigiaMarkup.Replace('#1A344F','#E2ECFD')
         $vigiaMarkup=$vigiaMarkup.Replace('Background="White"','Background="#182332"').Replace('Property="Background" Value="White"','Property="Background" Value="#182332"')
@@ -2162,9 +2162,9 @@ function Inicializar-PainelCpu {
     $admin=Testar-Administrador
     $sys=$script:SistemaCpu
     $uiCpu.Hardware.Text=($sys.Cpu+'   ·   '+$sys.Nome+' '+$sys.Versao)
-    $uiCpu.TituloPerfis.Text=(Get-VigiaTexto 'Perfis para ' 'Profiles for ')+$sys.Fabricante
-    $uiCpu.Permissao.Text=if($admin){(Get-VigiaTexto 'Administrador' 'Administrator')}else{(Get-VigiaTexto 'Consulta e prévia' 'Read and preview')}
-    $uiCpu.Rodape.Text=if($admin){(Get-VigiaTexto 'Backup automático antes de alterar. Reinicie manualmente.' 'Automatic backup before changes. Restart manually.')}else{(Get-VigiaTexto 'Para aplicar ou restaurar, abra o Vigia como administrador.' 'To apply or restore settings, run Vigia as administrator.')}
+    $uiCpu.TituloPerfis.Text=(Get-WatchBitsTexto 'Perfis para ' 'Profiles for ')+$sys.Fabricante
+    $uiCpu.Permissao.Text=if($admin){(Get-WatchBitsTexto 'Administrador' 'Administrator')}else{(Get-WatchBitsTexto 'Consulta e prévia' 'Read and preview')}
+    $uiCpu.Rodape.Text=if($admin){(Get-WatchBitsTexto 'Backup automático antes de alterar. Reinicie manualmente.' 'Automatic backup before changes. Restart manually.')}else{(Get-WatchBitsTexto 'Para aplicar ou restaurar, abra o WatchBits como administrador.' 'To apply or restore settings, run WatchBits as administrator.')}
     $uiCpu.Guardar.IsEnabled=$admin
     $script:BotoesCpu=@()
     foreach($id in $Perfis.Keys) {
@@ -2172,7 +2172,7 @@ function Inicializar-PainelCpu {
         if($d.Aplica -notcontains $sys.Fabricante){continue}
         $c=New-Object Windows.Controls.CheckBox
         $c.Tag=$id
-        $c.ToolTip=if($script:VigiaEN){$script:DescricoesCpu[$id]}else{$d.Nome}
+        $c.ToolTip=if($script:WatchBitsEN){$script:DescricoesCpu[$id]}else{$d.Nome}
         $c.Margin='0,3,2,4'
         $c.VerticalContentAlignment='Center'
         $c.Padding='5,0,0,0'
@@ -2180,13 +2180,13 @@ function Inicializar-PainelCpu {
         $titulo=New-Object Windows.Controls.TextBlock
         $titulo.Text=$script:DescricoesCpu[$id]
         $titulo.FontWeight='SemiBold'
-        $titulo.Foreground=if($d.Seguranca -eq 'REDUZIDA'){$(if($script:VigiaDark){'#FF96A0'}else{'#AB2534'})}else{$(if($script:VigiaDark){'#E2ECFD'}else{'#1A3558'})}
+        $titulo.Foreground=if($d.Seguranca -eq 'REDUZIDA'){$(if($script:WatchBitsDark){'#FF96A0'}else{'#AB2534'})}else{$(if($script:WatchBitsDark){'#E2ECFD'}else{'#1A3558'})}
         $legenda=New-Object Windows.Controls.TextBlock
         $legenda.FontSize=12
-        $legenda.Foreground=$(if($script:VigiaDark){'#B7C8DF'}else{'#52647C'})
+        $legenda.Foreground=$(if($script:WatchBitsDark){'#B7C8DF'}else{'#52647C'})
         $legenda.Text=$id
-        if($d.Seguranca -eq 'REDUZIDA'){$legenda.Text+=(Get-VigiaTexto '  ·  Proteção reduzida' '  ·  Reduced protection')}
-        if($d.Apagar){$legenda.Text+=(Get-VigiaTexto '  ·  Remover substituições' '  ·  Remove overrides')}
+        if($d.Seguranca -eq 'REDUZIDA'){$legenda.Text+=(Get-WatchBitsTexto '  ·  Proteção reduzida' '  ·  Reduced protection')}
+        if($d.Apagar){$legenda.Text+=(Get-WatchBitsTexto '  ·  Remover substituições' '  ·  Remove overrides')}
         [void]$rotulo.Children.Add($titulo)
         [void]$rotulo.Children.Add($legenda)
         $c.Content=$rotulo

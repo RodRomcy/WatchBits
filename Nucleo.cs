@@ -2,7 +2,7 @@ using System;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace Vigia
+namespace WatchBits
 {
     // As classes 201 e 196 são as consultas de leitura usadas pelo SpeculationControl 1.0.19.
     // Somente o comprimento efetivamente retornado determina se o segundo campo existe.

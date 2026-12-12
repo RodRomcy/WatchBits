@@ -3,7 +3,7 @@ using System.Management;
 using System.Linq;
 using System.IO;
 
-namespace Vigia
+namespace WatchBits
 {
     internal sealed partial class Arranque
     {

@@ -6,8 +6,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Threading.Tasks;
-using Vigia;
-using Visual=Vigia.Visual;
+using WatchBits;
+using Visual=WatchBits.Visual;
 
 class PainelTeste
 {

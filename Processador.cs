@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 
-namespace Vigia
+namespace WatchBits
 {
     internal static class Processador
     {
