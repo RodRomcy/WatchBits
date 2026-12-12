@@ -13,7 +13,7 @@ O resumo pode incluir Windows, processador, placa-mãe e BIOS, memória e canais
 
 O pacote é portátil e não instala serviços. A interface oferece português e inglês, temas claro e escuro, relatórios TXT/JSON, atalho para a versão atual do CTT WinUtil e a seção Windows Gamer.
 
-**Downloads:** [versão mais recente](https://github.com/RodRomcy/WatchBits/releases/latest) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
+**Downloads:** [pacote portátil 2.7](WatchBits-2.7-Portable.zip) · [histórico de versões](CHANGELOG.md) · [guia detalhado em PT-BR](LEIA-ME.md)
 
 ### Requisitos
 
@@ -37,7 +37,7 @@ The system overview can include Windows, processor, motherboard and BIOS, memory
 
 The app is portable and installs no services. It includes Portuguese and English, light and dark themes, TXT/JSON reports, a shortcut to the latest CTT WinUtil, and a Windows Gamer section.
 
-**Downloads:** [latest release](https://github.com/RodRomcy/WatchBits/releases/latest) · [version history](CHANGELOG.md) · [detailed guide in Brazilian Portuguese](LEIA-ME.md)
+**Downloads:** [WatchBits 2.7 portable package](WatchBits-2.7-Portable.zip) · [version history](CHANGELOG.md) · [detailed guide in Brazilian Portuguese](LEIA-ME.md)
 
 ### Requirements
 
