@@ -5,6 +5,26 @@
         Background="{DynamicResource CorF4F6FA}" Foreground="{DynamicResource Cor162439}" FontFamily="Segoe UI Variable, Bahnschrift, Segoe UI" FontSize="14"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
   <Window.Resources>
+    <Style x:Key="InfoClicavel" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Cor162439}"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="ToolTipService.InitialShowDelay" Value="240"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="CaixaInfo" CornerRadius="5" Margin="-6,-4" Padding="6,4" Background="{TemplateBinding Background}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaixaInfo" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaixaInfo" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style TargetType="ComboBoxItem">
       <Setter Property="Padding" Value="9,6"/>
       <Setter Property="Foreground" Value="{DynamicResource Cor243B58}"/>
@@ -131,6 +151,7 @@
                   <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                     <Ellipse Height="7" Width="7" Fill="{Binding Cor}"/>
                     <TextBlock Margin="7,0,0,0" Text="{Binding Estado}" Foreground="{Binding Cor}" FontSize="13" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding Excecoes}" Foreground="{Binding CorExcecoes}" FontSize="13" FontWeight="SemiBold"/>
                   </StackPanel>
                 </StackPanel>
                 <Path x:Name="Arrow" Grid.Column="2" Data="M 0,0 L 5,5 L 0,10" Stroke="{DynamicResource Cor98A7BC}" StrokeThickness="1.6" VerticalAlignment="Center"/>
@@ -262,10 +283,15 @@
         <ColumnDefinition Width="30*"/><ColumnDefinition Width="15*"/><ColumnDefinition Width="17*"/><ColumnDefinition Width="22*" MinWidth="221"/><ColumnDefinition Width="16*" MinWidth="135"/>
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <StackPanel Margin="0,0,12,0">
-       <TextBlock x:Name="TituloSistema" Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
-       <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}" TextWrapping="Wrap"/>
-      </StackPanel>
+      <Button x:Name="AbrirWindowsUpdate" Style="{StaticResource InfoClicavel}" Margin="0,0,12,0" AutomationProperties.Name="Windows Update" ToolTip="Windows Update">
+       <StackPanel>
+        <DockPanel>
+         <TextBlock DockPanel.Dock="Right" Text="↗" Foreground="{DynamicResource Cor007F9E}" FontSize="12"/>
+         <TextBlock x:Name="TituloSistema" Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}" TextWrapping="Wrap"/>
+       </StackPanel>
+      </Button>
       <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,12,0">
        <TextBlock Text="{DynamicResource Frase11}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
@@ -282,18 +308,7 @@
        <TextBlock x:Name="TituloRam" Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
-       <Button x:Name="AbrirDisco" ToolTipService.ShowDuration="45000" ToolTipService.InitialShowDelay="240" Foreground="{DynamicResource Cor162439}" Grid.Column="1" HorizontalContentAlignment="Stretch" Background="Transparent" Cursor="Hand">
-        <Button.Template>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="CaixaDisco" CornerRadius="5" Margin="-6,-4" Padding="6,4" Background="{TemplateBinding Background}">
-              <ContentPresenter/>
-            </Border>
-            <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaixaDisco" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaixaDisco" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
-            </ControlTemplate.Triggers>
-          </ControlTemplate>
-        </Button.Template>
+       <Button x:Name="AbrirDisco" Style="{StaticResource InfoClicavel}" ToolTipService.ShowDuration="45000" Grid.Column="1">
         <StackPanel x:Name="UnidadeBox">
        <DockPanel>
         <TextBlock x:Name="DetalhesDisco" DockPanel.Dock="Right" Foreground="{DynamicResource Cor007F9E}" FontSize="12" FontWeight="SemiBold"/>
@@ -333,7 +348,7 @@
     </Border>
     <Grid x:Name="Protecao" Grid.Row="2" Margin="23,0,23,16">
       <Grid.ColumnDefinitions><ColumnDefinition Width="30*" MinWidth="263" MaxWidth="332"/><ColumnDefinition Width="20"/><ColumnDefinition Width="70*"/></Grid.ColumnDefinitions>
-      <Grid>
+      <Grid x:Name="ListaProtecoes">
         <Grid.RowDefinitions><RowDefinition Height="*" MaxHeight="376"/></Grid.RowDefinitions>
         <UniformGrid Rows="4" Columns="1">
         <RadioButton x:Name="Tab0" Style="{StaticResource Tab}" GroupName="Area" AutomationProperties.Name="Microsoft Defender"/>
@@ -342,7 +357,7 @@
         <RadioButton x:Name="Tab3" Style="{StaticResource Tab}" GroupName="Area" AutomationProperties.Name="Control Flow Guard"/>
         </UniformGrid>
       </Grid>
-      <Border Grid.Column="2" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="12">
+      <Border x:Name="DetalheProtecao" Grid.Column="2" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="12">
         <ScrollViewer x:Name="Rolagem" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6">
           <StackPanel Margin="25,15,25,16">
             <DockPanel>
@@ -358,6 +373,45 @@
           </StackPanel>
         </ScrollViewer>
       </Border>
+      <Grid x:Name="PerfisCpu" Grid.ColumnSpan="3" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,10">
+          <Button x:Name="VoltarCpu" Style="{StaticResource Compacto}"/>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button x:Name="ExportarCpu" Style="{StaticResource Compacto}"/>
+            <Button x:Name="BackupCpu" Style="{StaticResource Compacto}" Margin="8,0,0,0"/>
+            <Button x:Name="RestaurarCpu" Style="{StaticResource Compacto}" Margin="8,0,0,0"/>
+          </StackPanel>
+          <TextBlock x:Name="TituloCpu" Margin="14,0" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+        <Grid Grid.Row="1">
+          <Grid.ColumnDefinitions><ColumnDefinition Width="41*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="59*"/></Grid.ColumnDefinitions>
+          <Border Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="11" Padding="14,12,10,10">
+            <DockPanel>
+              <TextBlock x:Name="ModeloCpu" DockPanel.Dock="Top" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Cor007F9E}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="EscolhasCpu"/>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+          <Border Grid.Column="2" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="11" Padding="16,12,14,12">
+            <DockPanel>
+              <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                <Button x:Name="AplicarCpu" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="10,0,0,0"/>
+                <TextBlock x:Name="AvisoCpu" VerticalAlignment="Center" FontSize="13" TextWrapping="Wrap"/>
+              </DockPanel>
+              <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="0,0,8,0">
+                  <TextBlock x:Name="ConfiguradoCpu" TextWrapping="Wrap" FontSize="15" FontWeight="SemiBold"/>
+                  <StackPanel x:Name="PreviaCpu" Margin="0,7,0,4"/>
+                  <TextBlock x:Name="ResumoCpu" Foreground="{DynamicResource Cor52657B}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,6"/>
+                  <StackPanel x:Name="AtivosCpu"/>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Border>
+        </Grid>
+      </Grid>
     </Grid>
 
     <Border x:Name="Inicio" Grid.Row="2" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1"

@@ -191,6 +191,7 @@ namespace WatchBits
             var valores=new List<uint>();
             uint limite;
             switch(c.Formato){
+                case "ms":
                 case "seconds":
                 case "raw":
                 case "pct":
@@ -202,8 +203,8 @@ namespace WatchBits
                         if(c.Formato=="seconds")
                             return new uint[]{0,60,120,180,300,600,900,1200,1800,2700,3600,5400,7200,10800,14400}
                                 .Where(x=>x>=min && x<=max && (x-min)%passo==0).ToArray();
-                        if(max<=100 && passo<=100)
-                            for(uint v=min;v<=max;v+=passo)valores.Add(v);
+                        if(max>=min && (c.Formato=="ms" ? (max-min)/passo<5000 : max<=100 && passo<=100))
+                            for(ulong v=min;v<=max;v+=passo)valores.Add((uint)v);
                     }
                     return valores.ToArray();
                 case "perf":case "parking":limite=3;break;

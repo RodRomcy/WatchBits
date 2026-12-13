@@ -1,4 +1,4 @@
-# WatchBits 3.4
+# WatchBits 3.6
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -8,17 +8,19 @@ Abra `WatchBits.exe`. A navegação no topo segue **Proteções → Inicializaç
 
 Se a conta tiver um token administrativo vinculado, o WatchBits pede autorização ao Windows. Cancele o pedido para abrir com as permissões atuais. O comando `WatchBits.exe --normal` pula a solicitação e mantém os privilégios de quem o iniciou. Uma conta padrão abre com seu próprio perfil. Para usar outra conta, clique em **Abrir como administrador** e confira o usuário no botão do rodapé. Aplicativos de inicialização, preferências pessoais e backups locais dependem da conta. O modo `--relatorio` não pede elevação.
 
+Clique em **Sistema** ou na versão do Windows na primeira linha para abrir **Windows Update**. O atalho só abre a página de Configurações. Passe o mouse para consultar a versão, o tempo ligado e a indicação de reinício pendente.
+
 A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
 
 Abrir o painel e atualizar os dados são operações de leitura. Para aplicar mudanças, revise e confirme a operação. **Abrir como administrador** reabre o painel e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas e os backups de energia serão os da conta elevada.
 
 ## Idioma e aparência
 
-Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\WatchBits\interface.ini` para a conta atual. Os diálogos auxiliares de VBS e de perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
+Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\WatchBits\interface.ini` para a conta atual. O editor de perfis de CPU acompanha essas escolhas. O diálogo de VBS usa as preferências disponíveis ao abrir.
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Para atender um cliente, extraia o ZIP e leve apenas `WatchBits.exe` se preferir. A comparação de capturas, o diálogo de VBS e a ferramenta de CPU usam scripts incorporados ao executável. O WatchBits cria uma cópia temporária exclusiva, confere seu conteúdo e tenta removê-la ao fechar o painel. Pode rodar em um pendrive somente leitura e ignora scripts antigos na pasta do programa.
+Para atender um cliente, extraia o ZIP e leve apenas `WatchBits.exe` se preferir. O editor de perfis de CPU funciona no próprio executável. A comparação de capturas e o diálogo de VBS usam o script do Gamer incorporado ao executável. O WatchBits cria uma cópia temporária exclusiva, confere seu conteúdo e tenta removê-la ao fechar o painel. Pode rodar em um pendrive somente leitura e ignora scripts antigos na pasta do programa.
 
 ## Dados do computador
 
@@ -91,6 +93,7 @@ Clique em **Energia e CPU ↗** na terceira linha do resumo. A janela consulta o
 O topo separa o plano clássico, o modo efetivo informado pelo Windows e a alimentação no momento da consulta. A linha **Ao vivo** atualiza a cada dois segundos enquanto a janela estiver aberta. Para cada classe, ela mostra os núcleos físicos e quantos dos processadores lógicos estão estacionados. Em Intel com classes 0 e 1, as letras E e P indicam a classificação por eficiência relatada pelo Windows. O sistema pode estacionar somente parte das threads de um núcleo.
 
 - **Ajustes do plano** exibe valores configurados para tomada e bateria. A coluna de bateria também pode existir em desktops. EPP menor indica preferência por desempenho. O mínimo de núcleos não estacionados define um limite do plano. Para ver o comportamento instantâneo, use a linha ao vivo. O mínimo da CPU em 100% não confirma frequência máxima. Firmware, driver e modo de energia podem influenciar o resultado.
+- **Intervalo de verificação de desempenho da CPU** (`PERFCHECK`) usa milissegundos. Os limiares para um estado ocioso mais leve (`IDLEDEMOTE`) e mais profundo (`IDLEPROMOTE`) usam porcentagens. Em **Perfis e ajustes**, escolha os valores de tomada e bateria separadamente. Os campos dependem dos limites informados pelo Windows. Se quiser alterar só esses valores, selecione o plano atual como base, use o perfil **Personalizado** e confira as diferenças em **Revisar**.
 - **Windows e firmware** informa a origem de cada valor. “Sem valor explícito” significa que a preferência ou política consultada está ausente. O padrão pode variar. A presença da tabela HPET não confirma que o Windows usa esse temporizador. A tabela WPBT não comprova execução de software. O BCD requer administrador e descreve as opções de inicialização. O cache de gravação corresponde ao dispositivo do Windows indicado pelo driver. Se o driver não responder, a indicação será “Sem dados”. Opções de firmware sem leitura confiável ficam marcadas para conferência na UEFI.
 - **Comparar** usa o plano ativo e outro plano instalado. Escolha a alimentação e desmarque **Só diferenças** para ver todos os índices, inclusive os que não se aplicam ao processador presente. Passe o mouse sobre uma linha para conferir os identificadores. Valores ausentes ficam fora da contagem de diferenças. Em Intel com duas classes 0 e 1 há um exemplo Gaming e em Intel com uma classe 0 há um exemplo HTPC. Os exemplos comparam somente valores da tomada e não constituem recomendações para todo PC. Máquinas AMD mantêm a comparação entre planos reais.
 - **Planos** identifica cada esquema pelo início do GUID. Dois planos só aparecem juntos se a leitura estiver completa e as chaves e valores coincidirem tanto na tomada quanto na bateria. Passe o mouse sobre a linha para ver o GUID completo.
@@ -124,7 +127,7 @@ Os perfis são pontos de partida experimentais. Confira todas as diferenças na 
 4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
 5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
 
-Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.4.md).
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.6.md).
 
 ### Por aplicativo
 
@@ -154,17 +157,14 @@ Em caso de falha de rede, confira a conexão, o proxy e os bloqueios de saída H
 
 ## Perfis de CPU
 
-Abra **Proteções → Mitigações de CPU → Gerenciar perfis de CPU**. O WatchBits inclui uma cópia adaptada de Mitigacoes_Execucao_Especulativa.ps1, chamada WatchBits-CPU.ps1. Abre a janela com o parâmetro -Painel e preserva o menu de console quando iniciado sem parâmetros. O executável contém os dois scripts e confere o conteúdo de cada cópia antes de abri-la.
+Abra **Proteções → Mitigações de CPU → Gerenciar perfis de CPU**. O editor roda dentro do WatchBits, inclusive em PCs com a política `Restricted`. A abertura, a prévia, o relatório, a aplicação e os backups usam código nativo do aplicativo e dispensam o Windows PowerShell. A política de execução do cliente permanece intacta.
 
-O painel mostra os perfis compatíveis com o fabricante identificado. O catálogo inclui os 12 perfis do script original. A seleção de padrão limpa as demais escolhas. Para combinar perfis, marque as opções e confira a prévia. A combinação substitui o valor inteiro da configuração no Windows. Não é cumulativa com configurações anteriores que não estejam na seleção.
-
-O perfil desligar-v2 altera a preferência do Spectre v2. O perfil desligar-tudo se refere ao conjunto de mitigações de execução especulativa coberto pelo script. Ele não altera Defender, VBS ou CFG. Esses dois perfis reduzem a proteção. O efeito das opções e o suporte dependem do hardware, do firmware e do Windows. Consulte [KB4073119](https://support.microsoft.com/help/4073119) e [KB4074629](https://support.microsoft.com/help/4074629).
-
-Use **Abrir como administrador** antes de entrar no gerenciador para aplicar, salvar backups ou restaurá-los. O painel exige confirmação e cria uma cópia antes de mudar a configuração. O programa mantém o formato e a pasta de backups do script original em %ProgramData%\MitigacoesEspeculativas\Backup. O histórico é compartilhado e o script mantém os 20 grupos mais recentes. Selecione uma data para recuperar seus valores. **Padrão do Windows** remove as substituições em vez de restaurar um backup.
-
-Reinicie o computador manualmente após aplicar e confira a leitura do kernel na tela de CPU. O painel de perfis também oferece relatório TXT, ajuda e consulta pelo módulo SpeculationControl, se disponível. A instalação do módulo é opcional pela PowerShell Gallery. O programa não muda a política de execução para carregar o módulo.
-
-Os testes de gravação e restauração foram feitos com um Registro simulado. A consulta real e a interface foram verificadas em Intel. A compatibilidade AMD foi testada pela lógica dos perfis.
+- O editor filtra o catálogo de 12 perfis para o processador Intel ou AMD identificado. O lado direito compara as preferências salvas com a seleção. **Em vigor nesta inicialização** mostra a leitura do kernel. É possível ter preferências salvas que ainda dependem de reinicialização.
+- Escolha **Padrão do Windows** sozinho ou combine outros perfis compatíveis. A seleção substitui o conjunto de preferências. Confira a prévia e as opções em vermelho, que reduzem a proteção. O programa não garante ganho de desempenho. Consulte [KB4073119](https://support.microsoft.com/help/4073119).
+- **Relatório TXT** exporta as preferências, a prévia, quando disponível, e as mitigações lidas. Para alterar configurações, use **Abrir como administrador** no rodapé e selecione o perfil novamente. A elevação não aplica a seleção.
+- **Criar backup** salva o estado atual. **Revisar e aplicar** e **Restaurar** exigem confirmação e um backup prévio verificado. O programa cancela a gravação se a configuração mudar durante a revisão. Reinicie manualmente e confira o estado das mitigações.
+- Os backups ficam em `%ProgramData%\MitigacoesEspeculativas\Backup`. A versão 3.6 preserva as cópias antigas. O editor lista pares de arquivos de memória e virtualização da versão 3.5.1 e confere os proprietários, permissões, tipos e valores antes de restaurar. Não importa arquivos de Registro arbitrários.
+- O script independente `WatchBits-CPU.ps1` continua no código-fonte para quem usa o console ou o módulo Microsoft SpeculationControl. O executável não inclui esse script. A consulta nativa do kernel permanece disponível sem o módulo.
 
 ## Windows Gamer
 
@@ -174,7 +174,7 @@ Os testes de gravação e restauração foram feitos com um Registro simulado. A
 
 ### Teste de virtualização
 
-**Gamer → Teste e restauração de VBS** abre um diálogo específico. **Verificar VBS** atualiza a leitura de virtualização e integridade da memória.
+**Proteções → VBS → Desativar VBS e HVCI** e **Gamer → Teste e restauração de VBS** abrem o mesmo diálogo do Windows PowerShell. **Verificar VBS** atualiza a leitura de virtualização e integridade da memória. Com a política `Restricted`, o teste por script pode ficar indisponível.
 
 1. Registre o estado das proteções e faça as capturas de referência com a mesma cena, resolução e limite de FPS.
 2. Use **Abrir como administrador** no WatchBits, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.
@@ -182,7 +182,7 @@ Os testes de gravação e restauração foram feitos com um Registro simulado. A
 4. Reinicie manualmente e confira os indicadores em **Gamer**. A presença de VBS depois do reinício significa que a solicitação local não bastou. O script respeita bloqueios e não força o resultado. O registro da preferência não garante que ela permaneça indefinidamente após políticas, atualizações ou alterações do sistema.
 5. Para voltar, abra **Gamer** como administrador, clique em **Restaurar configuração**, confirme e reinicie. A restauração recupera os dois valores, inclusive a ausência de uma preferência anterior. Ela continua disponível após o fechamento do programa. Durante o teste, evite editar essas preferências por outra ferramenta. Se o painel indicar conflitos ou políticas, a cópia é preservada.
 
-O botão isolado da aba **Proteções → VBS** altera apenas a preferência do VBS. O teste em **Gamer** inclui HVCI. A restauração de Gamer cobre apenas essas duas preferências. Para testar CFG separadamente, o painel abre as opções do Windows por aplicativo. Registre e restaure a opção anterior do jogo no próprio Windows. A política global de CFG e as mitigações de CPU são preservadas. Não existe uma seleção comprovadamente livre de regressão para todos os jogos Intel ou AMD.
+Quando há uma cópia salva, use **Restaurar VBS e HVCI** para retornar às duas preferências anteriores. O teste preserva a proteção da LSA, o Credential Guard, a política global de CFG e as mitigações de CPU. A proteção da LSA é independente do VBS e protege as credenciais de logon.
 
 ### Como medir
 
@@ -197,7 +197,7 @@ O FPS de cada arquivo é 1000 dividido pelo intervalo médio em milissegundos en
 Salve as leituras que pretende comparar. Anote o tipo de início anterior de cada serviço para poder restaurá-lo. Os relatórios são registros de consulta. O WatchBits não os importa como cópias de restauração.
 
 - Em **Proteções**, o botão do Defender abre a Segurança do Windows. O painel não instala o Defender Control. O botão do CFG abre a proteção contra exploits.
-- **VBS** permite solicitar ativação ou desativação local, ou voltar ao padrão. O único valor alterado é EnableVirtualizationBasedSecurity em HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard. A opção de padrão remove essa preferência. Reinicie manualmente e consulte **VBS** novamente. Integridade da memória, Credential Guard ou políticas podem manter o VBS em execução. O programa não desliga recursos dependentes, não altera o boot nem remove bloqueios de firmware.
+- Em **VBS**, a ativação e a opção de padrão afetam a preferência local de VBS. A desativação abre o teste reversível com HVCI. O programa respeita as políticas e os bloqueios detectados pelo Windows.
 - Em **Inicialização → Aplicativos**, as chaves Run do usuário e do computador, inclusive a área de 32 bits do computador, e as pastas Inicializar usam as preferências StartupApproved. O WatchBits reconhece os formatos binários usuais e preserva o comando e o atalho. O formato pode variar entre versões do Windows. Use **Apps de inicialização** para aplicativos empacotados e outras entradas geridas pelo Windows. As entradas RunOnce e de política são informativas.
 - **Serviços** mostra os modos de início e o estado atual. Para os serviços elegíveis, escolha Automático, Manual ou Desativado. Manual permite que um programa, dependência ou gatilho inicie o serviço. Desativado impede novas inicializações e pode afetar dependentes. Nenhuma opção encerra um serviço em execução. Serviços de sistema, com atraso ou identificados como sensíveis são encaminhados ao console do Windows.
 - **Tarefas** abre com os gatilhos de boot, logon e mudança de sessão. Use **Todas as tarefas** para consultar as demais. A alteração de uma tarefa elegível vale para todos os gatilhos dela. As tarefas do Windows, sem gatilhos iniciais ativos ou com ações especiais ficam para o Agendador. A permissão efetiva depende da tarefa.
@@ -207,9 +207,12 @@ A coluna **Ajuste** indica se a ação é direta, requer elevação ou abre a fe
 ## O que os resultados significam
 
 - **Microsoft Defender** consulta o serviço, o modo, o antivírus, a proteção em tempo real, o bloqueio de adulterações e as assinaturas. Os nomes da Central de Segurança indicam apenas o registro dos produtos. Confira o provedor ativo em Segurança do Windows → Proteção contra vírus e ameaças → Gerenciar provedores.
+- **Proteção da LSA** aparece como ativa quando o Windows registra o [evento Wininit 12, nível 4](https://learn.microsoft.com/pt-br/windows-server/security/credentials-protection-and-management/configuring-additional-lsa-protection) nesta inicialização. Sem confirmação no log do Sistema, o painel mostra **Não confirmado**.
 - **VBS** usa Win32_DeviceGuard. O valor 0 indica que o recurso está desativado. Com 1, o recurso está configurado e parado. Com 2, está em execução. A integridade da memória e o Credential Guard têm indicadores próprios.
 - **Mitigações de CPU** usa as classes 201 e 196 de NtQuerySystemInformation. A leitura inclui Spectre v2, Meltdown e SSBD. Para Intel, inclui BHB, MDS, MMIO, GDS e RFDS. Para AMD, inclui Retbleed, SRSO e divisão por zero. Os indicadores seguem a interpretação do SpeculationControl 1.0.19 nas verificações cobertas. O estado global do SSBD pode diferir do estado de cada processo. Uma proteção dispensada indica que o Windows ou o hardware não exige aquela mitigação. As leituras dependem da versão do Windows, do hardware e dos dados expostos pelo hipervisor. A lista não cobre todas as falhas de CPU nem verifica a versão do firmware.
-- **Control Flow Guard** mostra a política global de Get-ProcessMitigation -System. ON e OFF indicam políticas explícitas. NOTSET usa o padrão ativo para aplicativos compatíveis. O WatchBits não examina cada executável nem suas exceções.
+- **Control Flow Guard** usa `Get-ProcessMitigation -System` para a política global e `-FullPolicy` para as regras por aplicativo. `NOTSET` no sistema indica o padrão ativo para programas compatíveis. O painel lista as regras explícitas, com as que desativam o CFG primeiro. Nomes e caminhos identificam as regras cadastradas, mesmo com o aplicativo fechado. A lista não mede a execução de cada processo. Se a consulta falhar, o painel mostra **Consulta indisponível**. Confira os caminhos nos relatórios TXT e JSON antes de compartilhá-los.
+  - **Desativar CFG global** reduz a proteção dos aplicativos compatíveis do PC. **Ativar CFG global (padrão)** remove a desativação e restaura `NOTSET`, ativo por padrão. O botão requer administrador e confirmação. As regras por aplicativo são preservadas.
+  - O WatchBits confere o estado antes da alteração e relê o resultado. Se a leitura global falhar ou se o programa detectar uma política de gerenciamento da proteção contra exploits, fica disponível o atalho para a Segurança do Windows. Reabra os aplicativos afetados depois da mudança. Consulte [Set-ProcessMitigation](https://learn.microsoft.com/en-us/powershell/module/processmitigations/set-processmitigation?view=windowsserver2025-ps).
 
 ## Gerar arquivo pelo PowerShell
 

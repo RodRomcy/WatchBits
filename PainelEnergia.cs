@@ -68,7 +68,7 @@ namespace WatchBits
                 Visual.Recursos(janela);
                 janela.SourceInitialized+=delegate{Visual.Barra(janela);};
                 string titulo=L("Energia e CPU","Power & CPU");
-                janela.Title="WatchBits 3.4   ·   "+titulo;
+                janela.Title="WatchBits 3.6   ·   "+titulo;
                 Escrever("TitleText",titulo);
                 Escrever("Subtitle",Visual.T(pc.Processador));
                 Escrever("PlanLabel",L("Plano ativo","Active plan"));

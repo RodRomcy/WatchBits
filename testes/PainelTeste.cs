@@ -56,11 +56,17 @@ class PainelTeste
     {
         Visual.EN=false;
         Visual.Dark=false;
+        string destino=null;
+        int perguntasCfg=0;
         var p=new Painel(Exemplo,(titulo,texto)=>{
+            if(titulo=="Control Flow Guard" || titulo=="Administrator privileges"){
+                perguntasCfg++;
+                return false;
+            }
             Verificar(texto.Contains("Aplicativo de teste 0"),"Item da confirmação");
             propostas++;
             return aprovar;
-        });
+        },alvo=>destino=alvo);
         var raiz = p.Obter<Grid>("Raiz");
         raiz.Background = p.Tela.Background;
         var tabela=p.Obter<DataGrid>("Tabela");
@@ -103,8 +109,74 @@ class PainelTeste
         p.Obter<RadioButton>("VerProtecoes").IsChecked=true;
         Verificar(p.Obter<Border>("Inicio").Visibility==Visibility.Collapsed,"Navegação");
         int janelas=Application.Current.Windows.Count;
-        p.Exibir(new Resultado{Equipamento=new Equipamento(),Sistema="Windows",Processador="CPU",
-            Areas=new[]{new Area("Defender",""),new Area("VBS",""),new Area("CPU",""),new Area("CFG","")}});
+        var cfg=Protecoes.CfgRelatorio(@"{""Sistema"":""NOTSET"",""Completa"":true,""Aplicativos"":[{""Nome"":""D:\\Teste\\App.exe"",""Estado"":""OFF""}]}");
+        var cpu=Processador.Avaliar("GenuineIntel",new Nucleo{Basico=1});
+        var pcTeste=new Resultado{Equipamento=new Equipamento(),Sistema="Windows",Processador="Intel CPU",Fabricante="GenuineIntel",
+            Areas=new[]{new Area("Defender",""),new Area("VBS",""),cpu,cfg}};
+        p.Exibir(pcTeste);
+        p.Obter<RadioButton>("Tab2").IsChecked=true;
+        var comandos=p.Obter<WrapPanel>("Comandos");
+        var painelCpu=p.Obter<Grid>("PerfisCpu");
+        Verificar(painelCpu.Visibility==Visibility.Collapsed,"Editor fechado na leitura inicial");
+        ((Button)comandos.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var opcoes=p.Obter<StackPanel>("EscolhasCpu");
+        Verificar(painelCpu.Visibility==Visibility.Visible && p.Obter<Grid>("ListaProtecoes").Visibility==Visibility.Collapsed &&
+            p.Obter<TextBlock>("TituloCpu").Text=="CPU profiles" && opcoes.Children.Count>=8 &&
+            Application.Current.Windows.Count==janelas,"Perfis no próprio WatchBits");
+        Verificar(typeof(Painel).Assembly.GetManifestResourceInfo("WatchBits-CPU.ps1")==null,"CPU sem script embutido");
+        var padrao=(CheckBox)opcoes.Children[0];
+        var escolha=(CheckBox)opcoes.Children[1];
+        padrao.IsChecked=true;
+        padrao.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        escolha.IsChecked=true;
+        escolha.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(padrao.IsChecked==false && escolha.IsChecked==true,"Exclusividade do padrão");
+        Foto(raiz,pasta,"cpu-en",954,661);
+        idioma.IsChecked=false;tema.IsChecked=true;
+        p.MudarVisual(false);
+        Verificar(p.Obter<TextBlock>("TituloCpu").Text=="Perfis de CPU" && ((CheckBox)opcoes.Children[1]).IsChecked==true,
+            "Preservar seleção na troca de idioma e tema");
+        raiz.Background=p.Tela.Background;
+        Foto(raiz,pasta,"cpu-pt",1094,779);
+        p.Obter<Button>("VoltarCpu").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(painelCpu.Visibility==Visibility.Collapsed && p.Obter<Grid>("ListaProtecoes").Visibility==Visibility.Visible,
+            "Voltar para mitigações sem aplicar");
+        p.AbrirPagina("CpuProfiles");
+        Verificar(painelCpu.Visibility==Visibility.Visible && !p.Obter<Button>("AplicarCpu").IsEnabled,
+            "Reabrir por elevação sem executar nem selecionar perfil");
+        p.Obter<Button>("VoltarCpu").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        idioma.IsChecked=true;tema.IsChecked=false;
+        p.MudarVisual(false);
+        var update=p.Obter<Button>("AbrirWindowsUpdate");
+        update.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(destino=="ms-settings:windowsupdate" && update.ToolTip.ToString().Contains("Open Windows Update"),
+            "Clique na informação do Windows em inglês");
+        p.Obter<RadioButton>("Tab3").IsChecked=true;
+        var linhasCfg=p.Obter<StackPanel>("Linhas");
+        var regra=(Grid)((Border)linhasCfg.Children[0]).Child;
+        Verificar(p.Obter<TextBlock>("Estado").Text=="On by default" &&
+            ((TextBlock)regra.Children[0]).Text==@"D:\Teste\App.exe" && ((TextBlock)regra.Children[1]).Text=="App.exe" &&
+            ((TextBlock)regra.Children[2]).Text=="Off","CFG global e caminho da exceção na interface");
+        if(!AjusteCfg.Gerenciado()){
+            var desligar=(Button)comandos.Children[1];
+            Verificar(desligar.Content.ToString().Contains("Disable global CFG") && desligar.ToolTip.ToString().Contains("NOTSET"),
+                "Ação global independente da exceção do aplicativo");
+            desligar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Verificar(perguntasCfg==1 && pcTeste.Areas[3].CfgSistema=="NOTSET" && p.Tela.IsEnabled,"Cancelar o ajuste do CFG");
+            Foto(raiz,pasta,"cfg-en",954,661);
+            pcTeste.Areas[3]=Protecoes.Cfg("OFF");
+            idioma.IsChecked=false;
+            p.MudarVisual(false);
+            Verificar(((Button)comandos.Children[1]).Content.ToString().Contains("Ativar CFG global (padrão)"),
+                "Volta ao padrão pelo botão global em português");
+            Foto(raiz,pasta,"cfg-pt",954,661);
+        }
+        pcTeste.Areas[3]=Protecoes.Cfg(null);
+        p.Exibir(pcTeste);
+        Verificar(comandos.Children.Count==1,"Somente o atalho nativo sem leitura do CFG");
+        pcTeste.Areas[3]=cfg;
+        idioma.IsChecked=true;
+        p.MudarVisual(false);
         p.AbrirPagina("Tweaks");
         var corpo=p.Obter<ContentControl>("CorpoTweaks");
         var gamer=p.Obter<ContentControl>("CorpoGamer");
@@ -139,6 +211,10 @@ class PainelTeste
         p.MudarVisual(false);
         Verificar(p.Obter<TextBlock>("DetalhesDisco").Text.Contains("Sensores") &&
             ((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Tema e idioma na mesma aba");
+        destino=null;
+        update.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(destino=="ms-settings:windowsupdate" && update.ToolTip.ToString().Contains("Abrir Windows Update"),
+            "Clique na informação do Windows em português");
         Verificar(controle.FindName("Apps")==null,"Regras por aplicativo centralizadas em Energia e CPU");
         ((RadioButton)controle.FindName("Settings")).IsChecked=true;
         p.AbrirPagina("Gamer");

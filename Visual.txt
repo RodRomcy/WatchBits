@@ -1,4 +1,4 @@
-WatchBits 3.4  ·  Painel do Windows|WatchBits 3.4  ·  Windows dashboard
+WatchBits 3.6  ·  Painel do Windows|WatchBits 3.6  ·  Windows dashboard
 Alternar tema claro e escuro|Switch light and dark mode
 Tema escuro|Dark mode
 Salvar relatório|Save report
@@ -133,8 +133,8 @@ Gerenciador de Tarefas   ↗|Task Manager   ↗
 Lista atualizada em|List updated
 Última consulta em|Last checked
 Consulta indisponível.|Check unavailable.
-Gerenciar perfis de CPU   ↗|Manage CPU profiles   ↗
-Perfis, prévia, backups, restauração e verificação oficial|Profiles, preview, backups, restore and official verification
+Gerenciar perfis de CPU   →|Manage CPU profiles   →
+Perfis, prévia, backups e restauração|Profiles, preview, backups and restore
 Abrir Microsoft Defender   ↗|Open Microsoft Defender   ↗
 Proteção contra exploits   ↗|Exploit protection   ↗
 Isolamento do núcleo   ↗|Core isolation   ↗
@@ -304,3 +304,8 @@ XMP/EXPO não confirmado|XMP/EXPO unconfirmed
 Para confirmar o perfil XMP/EXPO, consulte a UEFI.|Check UEFI to confirm the XMP/EXPO profile.
 Dados incompletos dos módulos|Incomplete module data
 Plano de energia|Power plan
+Regras por aplicativo|Per-app rules
+CFG desativado por aplicativo|Apps with CFG disabled
+Proteção da LSA|Local Security Authority protection
+Desativar VBS e HVCI…|Disable VBS and HVCI…
+Restaurar VBS e HVCI…|Restore VBS and HVCI…

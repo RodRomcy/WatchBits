@@ -18,6 +18,7 @@ namespace WatchBits
             PlanoLido anterior;
             string notaRetorno;
             bool aplicando,manual;
+            int intervalosInvalidos;
             ComboBox perfis,instalados,bases;
 
             void ConfigurarEditor(Painel principal)
@@ -134,7 +135,8 @@ namespace WatchBits
                 Botao("RestorePlan").IsEnabled=completo && anterior!=null;
                 Botao("ReviewEdit").Content=L("Revisar","Review")+"  ("+edicao.Mudancas.Count+")   →";
                 string erro=edicao.Validar();
-                Botao("ReviewEdit").IsEnabled=editavel && edicao.Mudancas.Count>0 && erro=="";
+                if(intervalosInvalidos>0)erro=L("Confira o intervalo de desempenho em milissegundos.","Check the performance interval in milliseconds.");
+                Botao("ReviewEdit").IsEnabled=editavel && edicao.Mudancas.Count>0 && erro=="" && !Sessao.Rodando;
                 if(Aba("Profiles").IsChecked!=true)return;
                 info.Foreground=Tinta(erro==""?"#52657B":"#905300");
                 if(!completo)info.Text=L("Leitura incompleta. Atualize com F5 antes de editar.","Incomplete reading. Press F5 before editing.");
@@ -151,8 +153,50 @@ namespace WatchBits
                 }
             }
 
+            FrameworkElement Intervalo(ParametroEnergia k,bool dc,uint atual,string titulo)
+            {
+                var opcoes=edicao.Campos[k];
+                var faixa=opcoes.First()+"–"+opcoes.Last()+" ms";
+                var caixa=new StackPanel{Margin=new Thickness(0,0,10,0)};
+                var linha=new DockPanel();
+                var unidade=new TextBlock{Text="ms",VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,5,0),Foreground=Tinta("#52657B")};
+                DockPanel.SetDock(unidade,Dock.Right);
+                linha.Children.Add(unidade);
+                var entrada=new TextBox{Text=edicao.Valor(k,dc).ToString(),MinHeight=28,Padding=new Thickness(7,3,5,3),
+                    VerticalContentAlignment=VerticalAlignment.Center,Background=Tinta("#FFFFFF"),CaretBrush=Tinta("#162439"),
+                    ToolTip=faixa+"   ·   "+L("Atual","Current")+" "+k.Valor(atual)};
+                System.Windows.Automation.AutomationProperties.SetName(entrada,titulo+(dc?L(" bateria"," battery"):L(" tomada"," AC"))+" (ms)");
+                linha.Children.Add(entrada);
+                caixa.Children.Add(linha);
+                var aviso=new TextBlock{FontSize=11.5,Margin=new Thickness(1,2,0,0)};
+                caixa.Children.Add(aviso);
+                bool invalido=false;
+                Action pintar=delegate{
+                    bool mudou=edicao.Valor(k,dc)!=atual;
+                    entrada.BorderBrush=Tinta(invalido?"#B12532":"#CAD5E3");
+                    entrada.Foreground=Tinta(mudou?"#007F9E":"#243B58");
+                    aviso.Foreground=Tinta(invalido?"#B12532":"#007F9E");
+                    aviso.Text=invalido?faixa:L("Atual","Current")+"   "+k.Valor(atual);
+                    aviso.Visibility=invalido || mudou?Visibility.Visible:Visibility.Collapsed;
+                };
+                pintar();
+                entrada.TextChanged+=delegate{
+                    uint valor;
+                    bool ok=uint.TryParse(entrada.Text.Trim(),System.Globalization.NumberStyles.None,
+                        System.Globalization.CultureInfo.InvariantCulture,out valor) && Array.BinarySearch(opcoes,valor)>=0;
+                    bool novoInvalido=!ok;
+                    if(invalido!=novoInvalido)intervalosInvalidos+=novoInvalido?1:-1;
+                    invalido=novoInvalido;
+                    if(ok){edicao.Escolher(k,dc,valor);manual=true;}
+                    pintar();
+                    AtualizarBotoes();
+                };
+                return caixa;
+            }
+
             void Editor()
             {
+                intervalosInvalidos=0;
                 Cabecalho(L("Ajuste  ·  rascunho","Setting  ·  draft"),L("Tomada","Plugged in"),L("Bateria","Battery"));
                 foreach(var campo in dados.Chaves.Where(k=>edicao.Campos.ContainsKey(k))){
                     var grid=Colunas(campo.Titulo(dados.Classes,pc.Fabricante),"","",false,false);
@@ -164,6 +208,12 @@ namespace WatchBits
                         bool dc=col==2;
                         uint[] opcoes=edicao.Campos[k];
                         uint atual=dados.Ativo.Valor(k.Chave,dc).Value;
+                        if(k.Formato=="ms"){
+                            var intervalo=Intervalo(k,dc,atual,titulo.Text);
+                            Grid.SetColumn(intervalo,col);
+                            grid.Children.Add(intervalo);
+                            continue;
+                        }
                         string prefixo=L("Atual","Current")+"   "+k.Valor(atual);
                         var seletor=new ComboBox{ItemsSource=opcoes.Select(n=>k.Valor(n)).ToArray(),
                             SelectedIndex=Array.IndexOf(opcoes,edicao.Valor(k,dc)),MinHeight=28,MaxDropDownHeight=240,

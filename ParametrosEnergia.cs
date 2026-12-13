@@ -40,6 +40,8 @@ namespace WatchBits
             Definir("93b8b6dc-0698-4d1c-9ee4-0644e900c85d","SCHEDPOLICY",-1,"Agendamento de threads longas","Long thread scheduling","sched");
             Definir("bae08b81-2d5e-4688-ad6a-13243356654b","SHORTSCHEDPOLICY",-1,"Agendamento de threads curtas","Short thread scheduling","sched");
             Definir("5d76a2ca-e8c0-402f-a133-2158492d58ad","IDLEDISABLE",-1,"Estados ociosos da CPU","CPU idle states","idle");
+            Definir("4b92d758-5a24-4851-a470-815d78aee119","IDLEDEMOTE",-1,"Limiar para um estado ocioso mais leve","Processor idle demote threshold","pct");
+            Definir("7b224883-b3cc-4d79-819f-8374152cbe7c","IDLEPROMOTE",-1,"Limiar para um estado ocioso mais profundo","Processor idle promote threshold","pct");
             Definir("ee12f906-d277-404b-b6da-e5fa1a576df5","ASPM",-1,"Economia do PCIe · ASPM","PCIe link power saving · ASPM","aspm");
             Definir("48e6b7a6-50f5-4782-a5d4-53bb8f07e226","USBSELECTIVE",-1,"Suspensão seletiva USB","USB selective suspend","switch");
             Definir("6738e2c4-e8a5-4a42-b16a-e040e769756e","DISKIDLE",-1,"Desligar disco após","Turn off disk after","seconds");
@@ -57,6 +59,7 @@ namespace WatchBits
             Definir("06cadf0e-64ed-448a-8927-ce7bf90eb35e","PERFINCTHRESHOLD1",1,"Limiar de aumento da CPU","CPU increase threshold","pct");
             Definir("12a0ab44-fe28-4fa9-b3bd-4b64f44960a6","PERFDECTHRESHOLD",0,"Limiar de redução da CPU","CPU decrease threshold","pct");
             Definir("12a0ab44-fe28-4fa9-b3bd-4b64f44960a7","PERFDECTHRESHOLD1",1,"Limiar de redução da CPU","CPU decrease threshold","pct");
+            Definir("4d2b0152-7d5c-498b-88e2-34345392a2c5","PERFCHECK",-1,"Intervalo de verificação de desempenho da CPU","Processor performance time check interval","ms");
             Definir("984cf492-3bed-4488-a8f9-4286c97bf5aa","PERFINCTIME",0,"Intervalos para aumentar desempenho","Performance increase intervals","raw");
             Definir("984cf492-3bed-4488-a8f9-4286c97bf5ab","PERFINCTIME1",1,"Intervalos para aumentar desempenho","Performance increase intervals","raw");
             Definir("d8edeb9b-95cf-4f95-a73c-b061973693c8","PERFDECTIME",0,"Intervalos para reduzir desempenho","Performance decrease intervals","raw");
@@ -92,6 +95,7 @@ namespace WatchBits
             string opcoes=null;
             switch(formato){
                 case "pct":return v+"%";
+                case "ms":return v+" ms";
                 case "perf":opcoes="Ideal|Single|Rocket|IdealAggressive";break;
                 case "parking":opcoes=Visual.EN?"Ideal|One core|All cores|One eighth":"Ideal|Um núcleo|Todos os núcleos|Um oitavo";break;
                 case "seconds":return v==0?(Visual.EN?"Never":"Nunca"):(v%60==0?v/60+" min":v+" s");

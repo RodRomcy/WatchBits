@@ -76,8 +76,37 @@ internal sealed class TestesPlanos
         catch(InvalidOperationException){return true;}
         catch(IOException){return true;}
     }
+    static void TestarIntervalos(Action<bool,string> verificar)
+    {
+        var sim=new TestesPlanos();
+        sim.Campo("4d2b0152-7d5c-498b-88e2-34345392a2c5",15,30);
+        sim.Campo("4b92d758-5a24-4851-a470-815d78aee119",40,35);
+        sim.Campo("7b224883-b3cc-4d79-819f-8374152cbe7c",60,55);
+        var intervalo=sim.r.Chaves.Single(c=>c.Alias=="PERFCHECK");
+        var leve=sim.r.Chaves.Single(c=>c.Alias=="IDLEDEMOTE");
+        var profundo=sim.r.Chaves.Single(c=>c.Alias=="IDLEPROMOTE");
+        verificar(intervalo.Valor(15)=="15 ms" && leve.Valor(40)=="40%" && profundo.Valor(60)=="60%","Unidades dos ajustes de CPU");
+        foreach(var fabricante in new[]{"GenuineIntel","AuthenticAMD"}){
+            var edicao=new EdicaoPlano(sim.r,fabricante,"CPU",c=>c==intervalo?Enumerable.Range(1,5000).Select(x=>(uint)x).ToArray():Valores(c));
+            edicao.Escolher(intervalo,false,1);
+            edicao.Escolher(intervalo,true,5000);
+            edicao.Escolher(leve,false,0);
+            edicao.Escolher(profundo,true,100);
+            var plano=edicao.Proposta();
+            verificar(plano.Valor(intervalo.Chave,false)==1 && plano.Valor(intervalo.Chave,true)==5000 &&
+                plano.Valor(leve.Chave,false)==0 && plano.Valor(leve.Chave,true)==35 &&
+                plano.Valor(profundo.Chave,false)==60 && plano.Valor(profundo.Chave,true)==100 &&
+                sim.original.Valor(intervalo.Chave,false)==15,"Rascunho independente por alimentação em "+fabricante);
+            int erros=0;
+            foreach(uint fora in new uint[]{0,5001})
+                try{edicao.Escolher(intervalo,false,fora);}catch(ArgumentOutOfRangeException){erros++;}
+            try{edicao.Escolher(leve,true,101);}catch(ArgumentOutOfRangeException){erros++;}
+            verificar(erros==3 && edicao.Valor(intervalo,false)==1 && edicao.Valor(leve,true)==35,"Limites dos ajustes em "+fabricante);
+        }
+    }
     internal static void Rodar(Action<bool,string> verificar)
     {
+        TestarIntervalos(verificar);
         var t=new TestesPlanos();
         verificar(t.ed.Base==t.original && !t.ed.TemBalanced,"Sem Balanced usa o ativo");
         var basePc=new PlanoLido{Id=EdicaoPlano.Equilibrado,Nome="Plan équilibré",Completo=true};

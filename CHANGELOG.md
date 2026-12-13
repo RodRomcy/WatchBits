@@ -1,5 +1,45 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.6
+
+### English
+
+- CPU profiles open in the dashboard without a PowerShell script. The editor filters profiles for Intel and AMD, compares pending values against saved settings, displays kernel readings and exports TXT reports.
+- The editor verifies the backup before a change and recognizes complete backup pairs from 3.5.1. Confirm changes as administrator and restart manually.
+- VBS and Gamer now open the same reversible VBS and Memory integrity test. LSA protection has its own read-only status. This test still requires Windows PowerShell.
+
+### PT-BR
+
+- O editor de perfis de CPU abre no painel sem executar scripts. Filtra os perfis para Intel e AMD, compara a seleção com os valores salvos, exibe as leituras do kernel e exporta relatórios TXT.
+- O editor verifica o backup antes de gravar e reconhece os pares completos da 3.5.1. Confirme as alterações como administrador e reinicie manualmente.
+- VBS e Gamer abrem o mesmo teste reversível de VBS e Integridade da Memória. A proteção da LSA tem um indicador próprio, somente para consulta. O teste ainda exige o Windows PowerShell.
+
+## WatchBits 3.5.1
+
+### English
+
+- Added a read-only view for common CPU profile launch failures. Copy the Windows PowerShell diagnostics without account names or temporary paths. The editor still requires permission to run its script.
+- Added a global Control Flow Guard button with administrator confirmation and a fresh status check. Restoring the Windows default preserves per-app rules.
+
+### PT-BR
+
+- O painel mantém a consulta das mitigações quando o gerenciador de perfis não abre. Copie o diagnóstico do Windows PowerShell sem nomes de conta nem caminhos temporários. A edição ainda depende da permissão para executar o script.
+- O novo botão de Control Flow Guard global pede confirmação de administrador e confere o estado atualizado. A volta ao padrão do Windows preserva as regras por aplicativo.
+
+## WatchBits 3.5
+
+### English
+
+- Added **Processor performance time check interval** (ms), **Processor idle demote threshold** (%) and **Processor idle promote threshold** (%) to Power & CPU. View, compare and edit plugged-in and battery values separately.
+- Fixed missing per-app Control Flow Guard rules. The dashboard shows the global policy, flags exceptions and lists each executable with its configured path when available. TXT and JSON reports include the rules.
+- Click the Windows version in the header to open Windows Update.
+
+### PT-BR
+
+- **Energia e CPU** agora permite consultar, comparar e editar o intervalo de verificação de desempenho (ms) e os limiares para um estado ocioso mais leve ou mais profundo (%), com valores separados para tomada e bateria.
+- Corrigida a leitura de regras por aplicativo do Control Flow Guard. O painel mostra a política global, destaca as exceções e lista cada executável com o caminho cadastrado, quando disponível. Os relatórios TXT e JSON incluem as regras.
+- Clique na versão do Windows no cabeçalho para abrir o Windows Update.
+
 ## WatchBits 3.4
 
 ### English

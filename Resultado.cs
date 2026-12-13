@@ -11,6 +11,7 @@ namespace WatchBits
 
     public sealed class Medida
     {
+        internal bool Aplicativo;
         public string Item { get; set; }
         public string Valor { get; set; }
         public string Sinal { get; set; }
@@ -18,6 +19,8 @@ namespace WatchBits
 
     public sealed class Area
     {
+        internal int CfgDesativado;
+        internal string CfgSistema;
         public string Nome { get; set; }
         public string Estado { get; set; }
         public string Sinal { get; set; }
@@ -107,7 +110,7 @@ namespace WatchBits
                 sb.AppendLine().AppendLine(T(a.Nome).ToUpperInvariant() + "   |   " + T(a.Estado));
                 sb.AppendLine(new string('─', 58));
                 foreach (var linha in a.Medidas)
-                    sb.AppendLine(T(linha.Item).PadRight(38) + "  " + T(linha.Valor));
+                    sb.AppendLine((linha.Aplicativo?linha.Item:T(linha.Item)).PadRight(38) + "  " + T(linha.Valor));
                 sb.AppendLine().AppendLine(T(a.Nota));
                 sb.AppendLine(T("Fonte")+" • " + T(a.Fonte));
             }

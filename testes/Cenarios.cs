@@ -223,6 +223,7 @@ class Cenarios
         TestarSaude();
         TestarIntegracao();
         TestesPlanos.Rodar(Verificar);
+        PerfisCpuTeste.Rodar(Verificar);
         TestesWindows.Rodar(Verificar);
         var sem = new Dictionary<string,object>();
         Verificar(Protecoes.Defender(sem, "Nenhum listado").Sinal == "Incerto", "Propriedades ausentes no Defender");
@@ -245,8 +246,65 @@ class Cenarios
         v["VirtualizationBasedSecurityStatus"] = 2;
         vbs = Protecoes.Vbs(v);
         Verificar(vbs.Sinal == "Ativo" && Sinal(vbs,"HVCI") == "Ativo" && Sinal(vbs,"Credential") == "Rever", "Serviços VBS distintos");
+        var falhaCpu=FalhaScript.Identificar(@"C:\Users\Exemplo\Temp\Teste.ps1
+CategoryInfo : SecurityError
+FullyQualifiedErrorId : UnauthorizedAccess",1);
+        Verificar(falhaCpu!=null && falhaCpu.Codigo=="UnauthorizedAccess" && !falhaCpu.Motivo().Contains("Restricted"),
+            "Acesso negado por si só não identifica a política");
+        falhaCpu.LerPolitica("Effective=Restricted\r\nMachinePolicy=Undefined\r\nUserPolicy=Restricted\r\nLocalMachine=RemoteSigned\r\nLanguage=FullLanguage\r\n");
+        Verificar(falhaCpu.Origem=="UserPolicy" && falhaCpu.Motivo().Contains("Restricted"),"Política de scripts de usuário");
+        falhaCpu.LerPolitica("Effective=AllSigned\nMachinePolicy=AllSigned\nUserPolicy=Restricted\nProcess=Restricted\nLanguage=FullLanguage");
+        Verificar(falhaCpu.Origem=="MachinePolicy" && falhaCpu.Motivo().Contains("AllSigned"),"Política de scripts de máquina");
+        falhaCpu.LerPolitica("Effective=RemoteSigned\nMachinePolicy=Undefined\nUserPolicy=Undefined\nProcess=Undefined\nCurrentUser=Undefined\nLocalMachine=RemoteSigned");
+        Verificar(falhaCpu.Origem=="LocalMachine" && !falhaCpu.Motivo().Contains("Restricted"),"Não atribuir falha a RemoteSigned");
+        falhaCpu.LerPolitica("Effective=Restricted\nMachinePolicy=Undefined\nUserPolicy=Undefined\nProcess=Undefined\nCurrentUser=Undefined\nLocalMachine=Undefined");
+        Verificar(falhaCpu.Origem==null && falhaCpu.Motivo().Contains("Restricted"),"Política efetiva sem origem explícita");
+        falhaCpu.LerPolitica("Effective=AllSigned\nMachinePolicy=Restricted\nUserPolicy=AllSigned");
+        Verificar(falhaCpu.Origem==null,"Não inferir origem com dados inconsistentes");
+        falhaCpu.LerPolitica("Effective=Exemplo\nMachinePolicy=Exemplo\nUsername=Exemplo\nLanguage=ConstrainedLanguage");
+        Verificar(falhaCpu.Relatorio().Contains("Language=ConstrainedLanguage") && !falhaCpu.Relatorio().Contains("Exemplo") &&
+            !falhaCpu.Relatorio().Contains("Effective="),"Diagnóstico restrito a campos conhecidos, sem caminhos do cliente");
+        Verificar(FalhaScript.Identificar("PSSecurityException: UnauthorizedAccess",1).Codigo=="PSSecurityException" &&
+            FalhaScript.Identificar("XamlParseException",1)==null,"Separar erros do painel de uma recusa de script");
         Verificar(Protecoes.Cfg("notset\r\n").Sinal == "Ativo" && Protecoes.Cfg("Off").Sinal == "Inativo", "Política padrão e explícita");
         Verificar(Protecoes.Cfg(null).Sinal == "Incerto", "Erro de leitura do CFG");
+        Verificar(Protecoes.Cfg("desconhecido").CfgSistema==null && Protecoes.Cfg("off\r\n").CfgSistema=="OFF",
+            "Só oferecer o botão com política global reconhecida");
+        bool invalidoCfg=false;
+        try{new AjusteCfg("OUTRO");}catch(ArgumentException){invalidoCfg=true;}
+        Verificar(invalidoCfg,"Recusar estado de CFG desconhecido");
+        foreach(string antesCfg in new[]{"ON","OFF","NOTSET"}){
+            var ajusteCfg=new AjusteCfg(antesCfg);
+            string proximo=antesCfg=="OFF"?"NOTSET":"OFF";
+            string comandoCfg=ajusteCfg.Comando;
+            Verificar(ajusteCfg.Depois==proximo && comandoCfg.Contains("-ne '"+antesCfg+"'") &&
+                comandoCfg.Contains(antesCfg=="OFF"?"Set-ProcessMitigation -System -Remove -Disable CFG":
+                    "Set-ProcessMitigation -System -Disable CFG") && !comandoCfg.Contains("-Name") && !comandoCfg.Contains("-Reset"),
+                "Somente o CFG do sistema em "+antesCfg);
+            ajusteCfg.Verificar(proximo);
+            int bloqueios=0;
+            foreach(string valorCfg in new[]{"CHANGED",antesCfg,"",null}){
+                try{ajusteCfg.Verificar(valorCfg);}catch(InvalidOperationException){bloqueios++;}
+            }
+            Verificar(bloqueios==4,"CFG alterado externamente ou não confirmado em "+antesCfg);
+        }
+        var cfg=Protecoes.CfgRelatorio(@"{""Sistema"":""NOTSET"",""Completa"":true,""Aplicativos"":[
+            {""Nome"":""C:\\A\\teste.exe"",""Estado"":""ON""},{""Nome"":""D:\\Aplicações\\teste.exe"",""Estado"":""OFF""}]}");
+        var appsCfg=cfg.Medidas.Where(m=>m.Aplicativo).ToArray();
+        Verificar(cfg.Estado=="Ativo por padrão" && cfg.CfgDesativado==1 && appsCfg.Length==2,
+            "Exceções do CFG separadas da política do sistema");
+        Verificar(appsCfg[0].Item==@"D:\Aplicações\teste.exe" && appsCfg[0].Valor=="Desativado" &&
+            appsCfg[1].Item==@"C:\A\teste.exe" && appsCfg[1].Valor=="Ativo","CFG distingue caminhos e prioriza exceções");
+        var textoCfg=new Resultado{Areas=new[]{cfg},Equipamento=new Equipamento(),Processador="CPU"};
+        Verificar(textoCfg.Texto().Contains(appsCfg[0].Item) && textoCfg.Json().Contains(@"D:\\Aplicações\\teste.exe"),
+            "Relatórios do CFG preservam o caminho");
+        cfg=Protecoes.CfgRelatorio(@"{""Sistema"":""ON"",""Completa"":true,""Aplicativos"":[]}");
+        Verificar(cfg.Medidas.Last().Valor=="0" && cfg.Medidas.Last().Sinal=="Normal","CFG sem regras explícitas");
+        cfg=Protecoes.CfgRelatorio(@"{""Sistema"":""OFF"",""Completa"":false,""Aplicativos"":[]}");
+        Verificar(cfg.Sinal=="Inativo" && cfg.Medidas.Last().Sinal=="Incerto","Falha na consulta de aplicativos preserva CFG global");
+        cfg=Protecoes.CfgRelatorio(@"{""Sistema"":null,""Completa"":true,""Aplicativos"":[{""Nome"":""teste.exe"",""Estado"":""OFF""}]}");
+        Verificar(cfg.Sinal=="Incerto" && cfg.CfgDesativado==1 && cfg.Medidas.Last().Item=="teste.exe",
+            "Falha no CFG global preserva regras por nome de aplicativo");
 
         var antigo = Processador.Avaliar("GenuineIntel", new Nucleo {Basico=1});
         Verificar(antigo.Sinal == "Incerto" && Sinal(antigo,"Downfall") == "Incerto", "Retorno de apenas quatro bytes");

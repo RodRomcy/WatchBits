@@ -40,7 +40,7 @@ namespace WatchBits
                 pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 B("Licenses").Click+=delegate{
-                    var destino=new SaveFileDialog{FileName="WatchBits-3.4-Licenses.zip",Filter="ZIP|*.zip",
+                    var destino=new SaveFileDialog{FileName="WatchBits-3.6-Licenses.zip",Filter="ZIP|*.zip",
                         OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
                     if(destino.ShowDialog(Tela)!=true)return;
                     try{Ferramentas.Licencas(destino.FileName);}

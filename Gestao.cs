@@ -38,6 +38,8 @@ namespace WatchBits
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
             PrepararSessao();
+            ConfigurarPerfis();
+            Botao("AbrirWindowsUpdate").Click+=delegate{Abrir("ms-settings:windowsupdate");};
             Botao("AbrirEnergia").Click += delegate { AbrirEnergia(); };
             Botao("AbrirDisco").Click += delegate {
                 AbrirPagina("Sensors");
@@ -89,6 +91,7 @@ namespace WatchBits
         void MostrarPagina()
         {
             if(dados==null)return;
+            if(emPerfis && Visivel("VerProtecoes")==Visibility.Visible)MostrarPerfis();
             if(Visivel("Tweaks")==Visibility.Visible){
                 if(tweaks==null)tweaks=new JanelaTweaks(this);
                 if(abrirSensores){abrirSensores=false;tweaks.Disco();}
@@ -98,10 +101,10 @@ namespace WatchBits
         }
         bool Automatico { get {return troca.Rodando;} }
 
-        internal static async Task<string> AbrirScript(bool cpu,string capturas=null)
+        internal static async Task<string> AbrirScriptGamer(string capturas=null)
         {
             var exe=Assembly.GetExecutingAssembly();
-            string nome=cpu ? "WatchBits-CPU.ps1" : "Windows-Gamer.ps1";
+            const string nome="Windows-Gamer.ps1";
             // Um pendrive pode ser somente leitura ou ainda conter scripts de outra versão.
             string caminho=Path.Combine(Path.GetTempPath(),"WatchBits-"+Guid.NewGuid().ToString("N")+"-"+nome);
             byte[] codigo;
@@ -125,21 +128,19 @@ namespace WatchBits
                         throw new IOException(Visual.EN?"Could not verify the temporary copy of "+nome:"Não foi possível validar a cópia temporária de "+nome);
                     var inicio=new ProcessStartInfo {
                         FileName=Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"),
-                        Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\""+(cpu?" -Painel":""),
+                        Arguments="-NoLogo -NoProfile -NonInteractive -STA -File \""+caminho+"\"",
                         WorkingDirectory=Environment.SystemDirectory, UseShellExecute=false, CreateNoWindow=true,
                         RedirectStandardError=true
                     };
                     inicio.EnvironmentVariables["WATCHBITS_UI_LANG"]=Visual.EN?"en":"pt";
                     inicio.EnvironmentVariables["WATCHBITS_UI_THEME"]=Visual.Dark?"dark":"light";
-                    if(!cpu){
-                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ORIGEM"]="PainelIntegrado";
-                        inicio.EnvironmentVariables.Remove("WATCHBITS_CSV");
-                        if(capturas!=null){
-                            inicio.Arguments+=" -Modo Comparar";
-                            inicio.EnvironmentVariables["WATCHBITS_CSV"]=capturas;
-                            inicio.RedirectStandardOutput=true;
-                            inicio.StandardOutputEncoding=Encoding.UTF8;
-                        }
+                    inicio.EnvironmentVariables["WATCHBITS_GAMER_ORIGEM"]="PainelIntegrado";
+                    inicio.EnvironmentVariables.Remove("WATCHBITS_CSV");
+                    if(capturas!=null){
+                        inicio.Arguments+=" -Modo Comparar";
+                        inicio.EnvironmentVariables["WATCHBITS_CSV"]=capturas;
+                        inicio.RedirectStandardOutput=true;
+                        inicio.StandardOutputEncoding=Encoding.UTF8;
                     }
                     using(var processo=Process.Start(inicio))
                     {
@@ -147,8 +148,11 @@ namespace WatchBits
                         string erro=await processo.StandardError.ReadToEndAsync();
                         await Task.Run(()=>processo.WaitForExit());
                         if(processo.ExitCode!=0){
-                            if(erro.Contains("PSSecurityException") || erro.Contains("UnauthorizedAccess"))
-                                throw new IOException(Visual.EN?"Windows PowerShell blocked the script. Check permissions and the execution policy on this PC.":"O Windows PowerShell bloqueou o script. Confira as permissões e a política de execução deste PC.");
+                            var falha=FalhaScript.Identificar(erro,processo.ExitCode);
+                            if(falha!=null){
+                                await Task.Run(()=>falha.Consultar());
+                                throw new IOException(falha.Relatorio());
+                            }
                             throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro.Trim());
                         }
                         return (await saida).Trim();
@@ -175,6 +179,7 @@ namespace WatchBits
             Botao("Salvar").IsEnabled=Botao("Copiar").IsEnabled=livre && (EmInicio ? inventario!=null : dados!=null);
             Obter<ProgressBar>("Progresso").Visibility=livre ? Visibility.Collapsed : Visibility.Visible;
             Obter<WrapPanel>("Comandos").IsEnabled=livre;
+            Obter<Grid>("PerfisCpu").IsEnabled=livre;
             Obter<Border>("Inicio").IsEnabled=!mudando;
             Obter<RadioButton>("VerProtecoes").IsEnabled=Obter<RadioButton>("VerInicio").IsEnabled=!mudando;
             bool pronto=dados!=null && !mudando;
@@ -192,7 +197,8 @@ namespace WatchBits
             else await Atualizar();
         }
 
-        private void Abrir(string alvo)
+        private readonly Action<string> Abrir;
+        private void AbrirNoWindows(string alvo)
         {
             try { Process.Start(new ProcessStartInfo(alvo){UseShellExecute=true, WorkingDirectory=Environment.SystemDirectory}); }
             catch(Exception ex) { Avisar(ex); }
@@ -211,7 +217,7 @@ namespace WatchBits
                     if(Visivel("Tweaks")==Visibility.Visible)pagina=tweaks!=null && tweaks.EmSensores?"Sensors":"Tweaks";
                     else if(Visivel("Gamer")==Visibility.Visible)pagina="Gamer";
                     else if(EmInicio)pagina=Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps";
-                    else pagina="Tab"+atual;
+                    else pagina=emPerfis?"CpuProfiles":"Tab"+atual;
                 }
                 var p=Sistema.Elevar(pagina);
                 if(p!=null) { p.Dispose(); Tela.Close(); }
@@ -223,6 +229,7 @@ namespace WatchBits
         bool abrirSensores;
         internal void AbrirPagina(string id)
         {
+            if(id=="CpuProfiles"){Aba(2).IsChecked=true;PainelCpu(true);return;}
             if(id=="Sensors"){
                 abrirSensores=true;
                 if(Visivel("Tweaks")==Visibility.Visible)MostrarPagina();
@@ -257,33 +264,36 @@ namespace WatchBits
             Obter<WrapPanel>("Comandos").Children.Clear();
             if(indice==2)
             {
-                var perfis=Comando("Gerenciar perfis de CPU   ↗", async delegate {
-                    try {
-                        Tela.IsEnabled=false;
-                        await AbrirScript(true);
-                        if(Tela.IsVisible) await Atualizar();
-                    }
-                    catch(Exception ex){ Avisar(ex); }
-                    finally { Tela.IsEnabled=true; }
-                });
-                perfis.ToolTip=T("Perfis, prévia, backups, restauração e verificação oficial");
-                if(!Sistema.Admin) Comando("Abrir como administrador",Elevar);
+                Comando("Gerenciar perfis de CPU   →",()=>PainelCpu(true)).ToolTip=T("Perfis, prévia, backups e restauração");
             }
             if(indice==0) Comando("Abrir Microsoft Defender   ↗",()=>Abrir("windowsdefender://threat"));
-            if(indice==3) Comando("Proteção contra exploits   ↗",()=>Abrir("windowsdefender://exploitprotection"));
+            if(indice==3){
+                Comando("Proteção contra exploits   ↗",()=>Abrir("windowsdefender://exploitprotection"));
+                if(dados!=null)ComandoCfg(dados.Areas[3]);
+            }
             if(indice!=1) return;
             Comando("Isolamento do núcleo   ↗",()=>Abrir("windowsdefender://coreisolation"));
             if(dados==null) return;
             try
             {
                 int? antes=Sistema.LerVbs();
-                string bloqueio=Sistema.RestricaoVbs();
-                if(bloqueio!=null) { Texto("Nota").Text+=" "+T(bloqueio); return; }
-                if(antes!=1) Comando("Ativar VBS",()=>MudarVbs(antes,1));
-                if(antes!=0) Comando("Desativar VBS",()=>MudarVbs(antes,0));
-                if(antes!=null) Comando("Usar padrão",()=>MudarVbs(antes,null)).ToolTip=T("Remover a preferência local de VBS");
+                bool salvo=Sistema.TesteVbsSalvo();
                 var linha=new Medida{Item="Configuração local do VBS",Valor=Sistema.EstadoVbs(antes),Sinal="Normal"};
                 Obter<StackPanel>("Linhas").Children.Insert(0,Linha(linha));
+                string bloqueio=Sistema.RestricaoVbs();
+                if(bloqueio!=null) { Texto("Nota").Text+=" "+T(bloqueio); return; }
+                if(salvo || antes!=0 || dados.Areas[1].Sinal=="Ativo"){
+                    var conjunto=Comando(salvo?"Restaurar VBS e HVCI…":"Desativar VBS e HVCI…",delegate{
+                        if(!Sistema.Admin){Elevar("Tab1");return;}
+                        FerramentaGamer(null);
+                    });
+                    conjunto.IsEnabled=!tarefaGamer;
+                    conjunto.ToolTip=J("Teste reversível de VBS e Integridade da Memória. A proteção da LSA é independente e será preservada.",
+                        "Reversible VBS and Memory integrity test. LSA protection is independent and will be preserved.");
+                }
+                if(salvo || tarefaGamer)return;
+                if(antes!=1) Comando("Ativar VBS",()=>MudarVbs(antes,1));
+                if(antes!=null) Comando("Usar padrão",()=>MudarVbs(antes,null)).ToolTip=T("Remover a preferência local de VBS");
             }
             catch { Texto("Nota").Text+=T(" Configuração local indisponível."); }
         }
@@ -304,8 +314,7 @@ namespace WatchBits
                 if(Perguntar("Permissão de administrador","Abrir o WatchBits como administrador? Selecione a ação novamente na janela elevada.")) Elevar();
                 return;
             }
-            string msg=depois==0 ? "Desativar o VBS reduz o isolamento das proteções dependentes." :
-                depois==1 ? "Solicitar a ativação do VBS neste computador." : "Remover a preferência local e deixar a decisão para o Windows.";
+            string msg=depois==1 ? "Solicitar a ativação do VBS neste computador." : "Remover a preferência local e deixar a decisão para o Windows.";
             if(!Perguntar("Configuração do VBS",msg+"\n\n"+T(Sistema.EstadoVbs(antes))+"  →  "+T(Sistema.EstadoVbs(depois))+
                 "\n\nAplica-se após reiniciar. A integridade da memória, o Credential Guard e políticas do sistema podem manter o VBS ativo. Esses controles serão preservados.\n\nConfirmar a mudança local?")) return;
             try {

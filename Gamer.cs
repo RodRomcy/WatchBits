@@ -89,11 +89,12 @@ namespace WatchBits
         {
             if(tarefaGamer)return;
             tarefaGamer=true;
+            if(atual==1)Detalhar(1);
             mostrarResultado=csv!=null;
             if(csv!=null)comparacao=J("Analisando capturas…","Reading captures…");
             MostrarGamer();
             try {
-                string saida=await AbrirScript(false,csv);
+                string saida=await AbrirScriptGamer(csv);
                 if(csv!=null) {
                     var r=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(saida);
                     comparacao=string.Format("{0}   ·   {1} × 2    |    FPS   {2} → {3}  ({4}%)    |    P99   {5} → {6} ms  ({7}%)\n{8}",
@@ -106,6 +107,7 @@ namespace WatchBits
                 if(Tela.IsVisible)Avisar(ex);
             } finally {
                 tarefaGamer=false;
+                if(atual==1)Detalhar(1);
                 if(Tela.IsVisible && Visivel("Gamer")==Visibility.Visible)MostrarGamer();
                 mostrarResultado=false;
             }

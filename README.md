@@ -19,7 +19,15 @@ Switch between **Protection → Startup → Windows Tweaks → Gamer** in the sa
 
 When the signed-in administrator has a linked elevated token, WatchBits requests elevation at launch. Cancel to keep the current privileges or start with `WatchBits.exe --normal`. Standard accounts retain their own startup entries and preferences. Reports run without requesting elevation.
 
-**New in 3.4** · **Windows Tweaks → Sensors** reads live CPU and motherboard temperatures, fan speeds and session peaks from an optional [HWiNFO Portable](https://www.hwinfo.com/download/) instance. Enable **Shared Memory Support** in HWiNFO. The dashboard refreshes these readings every two seconds while visible.
+**New in 3.6** · **Protection → CPU mitigations → Manage CPU profiles** opens inside WatchBits. Preview compatible profiles, save a TXT report and manage local backups without PowerShell. Changes require administrator rights and confirmation.
+
+**VBS** and **Gamer** share a reversible test for VBS and Memory integrity (HVCI). The test still uses Windows PowerShell. LSA protection is shown separately and stays unchanged. The global CFG control preserves per-app rules.
+
+**New in 3.5** · Click the Windows version to open Windows Update. **Protection → Control Flow Guard** lists per-app rules separately from the system policy. Reports can include full executable paths.
+
+**Power & CPU → Profiles & tweaks** adds the processor performance time check interval (ms) and idle demote and promote thresholds (%). Plugged-in and battery values are independent.
+
+**Windows Tweaks → Sensors** reads live CPU and motherboard temperatures, fan speeds and session peaks from an optional [HWiNFO Portable](https://www.hwinfo.com/download/) instance. Enable **Shared Memory Support** in HWiNFO. The dashboard refreshes these readings every two seconds while visible.
 
 WatchBits reuses a running instance. To start it automatically, put a signed `HWiNFO64.exe` or `HWiNFO32.exe` (7.0 or later) beside `WatchBits.exe` in a trusted folder. The GUI requests minimized Sensors-only mode and disables update checks in the portable INI. Windows and vendor prompts may still appear. HWiNFO is distributed separately and uses its own driver. See the [license terms](https://www.hwinfo.com/licenses/) for commercial use.
 
@@ -33,7 +41,7 @@ One executable includes [LibreHardwareMonitorLib 0.9.6](https://github.com/Libre
 
 **Windows Tweaks** shows Windows Power Mode, Game Mode, GPU and CPU scheduling, capture preferences, Edge background activity and transparency. Apply or restore one setting at a time. Hardware diagnostics include negotiated PCIe links, evidence of a large GPU BAR, HAGS and X3D cache groups.
 
-[Download WatchBits 3.4 for Windows x64](WatchBits-3.4-Portable.zip) · [Field test](TESTE-3.4.md) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
+[Download WatchBits 3.6 for Windows x64](WatchBits-3.6-Portable.zip) · [Field test](TESTE-3.6.md) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
 
 Extract the ZIP and run `WatchBits.exe`. You can also copy just the executable to a USB drive. **Gamer** works offline and offers basic shortcuts if PowerShell scripts are blocked. **CTT WinUtil** asks for confirmation, opens Windows PowerShell as administrator, and checks the latest stable download against GitHub's SHA-256 before starting it.
 
@@ -63,7 +71,15 @@ Navegue por **Proteções → Inicialização → Windows Tweaks → Gamer** na 
 
 Se a conta administrativa atual permitir elevação, o WatchBits solicita autorização ao abrir. Cancele para manter as permissões atuais ou execute `WatchBits.exe --normal`. Contas padrão mantêm os próprios itens de inicialização e preferências. A geração de relatórios pela linha de comando dispensa a solicitação.
 
-**Novidades da 3.4** · **Windows Tweaks → Sensores** mostra temperaturas da CPU e da placa-mãe, rotações e máximas da sessão com o [HWiNFO Portable](https://www.hwinfo.com/download/) opcional. Habilite **Shared Memory Support** no HWiNFO. O painel atualiza essas leituras a cada dois segundos enquanto a aba está visível.
+**Novidades da 3.6** · **Proteções → Mitigações de CPU → Gerenciar perfis de CPU** abre dentro do WatchBits. Consulte perfis compatíveis, salve um relatório TXT e gerencie backups locais sem PowerShell. Alterações exigem administrador e confirmação.
+
+**VBS** e **Gamer** compartilham o teste reversível de VBS e Integridade da Memória (HVCI). O teste ainda usa o Windows PowerShell. O painel mostra a proteção da LSA separadamente e preserva essa configuração. O controle de CFG global mantém as regras por aplicativo.
+
+**Novidades da 3.5** · Clique na versão do Windows para abrir o Windows Update. **Proteções → Control Flow Guard** separa as regras por aplicativo da política do sistema. Os relatórios podem incluir o caminho completo dos executáveis.
+
+Em **Energia e CPU → Perfis e ajustes**, edite o intervalo de verificação de desempenho (ms) e os limiares de transição entre estados ociosos da CPU (%). Os valores de tomada e bateria são independentes.
+
+**Windows Tweaks → Sensores** mostra temperaturas da CPU e da placa-mãe, rotações e máximas da sessão com o [HWiNFO Portable](https://www.hwinfo.com/download/) opcional. Habilite **Shared Memory Support** no HWiNFO. O painel atualiza essas leituras a cada dois segundos enquanto a aba está visível.
 
 O WatchBits aproveita o HWiNFO em execução. Para iniciá-lo automaticamente, coloque o `HWiNFO64.exe` ou `HWiNFO32.exe` assinado (7.0 ou superior) ao lado do `WatchBits.exe` em uma pasta confiável. A interface solicita o modo de sensores minimizado e desativa a busca por atualizações no INI portátil. Avisos do Windows e do fabricante podem aparecer. O HWiNFO é distribuído separadamente e usa driver próprio. Consulte o [licenciamento para uso comercial](https://www.hwinfo.com/licenses/).
 
@@ -77,7 +93,7 @@ Um único EXE inclui o [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreH
 
 **Windows Tweaks** reúne o modo de energia do Windows, Modo de Jogo, agendamento da GPU e da CPU, capturas, Edge em segundo plano e transparência. Aplique ou restaure um ajuste por vez. Os diagnósticos incluem link PCIe negociado, indícios de BAR ampliado, HAGS e grupos de cache X3D.
 
-[Baixar WatchBits 3.4 para Windows x64](WatchBits-3.4-Portable.zip) · [Roteiro de teste](TESTE-3.4.md) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
+[Baixar WatchBits 3.6 para Windows x64](WatchBits-3.6-Portable.zip) · [Roteiro de teste](TESTE-3.6.md) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
 
 Extraia o ZIP e abra `WatchBits.exe`. Para levar em um pendrive, basta copiar o executável. **Gamer** funciona offline e oferece atalhos básicos se o PC bloquear scripts do PowerShell. **CTT WinUtil** pede confirmação, abre o Windows PowerShell como administrador e confere o SHA-256 da versão estável mais recente antes de executá-la.
 

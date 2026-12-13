@@ -35,7 +35,7 @@ namespace WatchBits
 
     internal static partial class Inventario
     {
-        [DllImport("kernel32.dll")]static extern ulong GetTickCount64();
+        [DllImport("kernel32.dll")]internal static extern ulong GetTickCount64();
         static bool? PedeReinicio(){
             var tipo=Type.GetTypeFromProgID("Microsoft.Update.SystemInfo");
             if(tipo==null)return null;
@@ -79,7 +79,8 @@ namespace WatchBits
             so.Text=T("Sistema")+(pc.ReinicioWindowsUpdate==true?(Visual.EN?"  ·  Restart pending":"  ·  Reinício pendente"):
                 pc.MinutosLigado.HasValue?"  ·  "+pc.Tempo():"");
             so.Foreground=Tinta(pc.ReinicioWindowsUpdate==true?"#905300":"#52657B");
-            so.ToolTip=Texto("Sistema").ToolTip=sistema+"\n"+pc.Tempo()+"\n"+pc.Reinicio();
+            Botao("AbrirWindowsUpdate").ToolTip=sistema+"\n"+pc.Tempo()+"\n"+pc.Reinicio()+"\n"+
+                (Visual.EN?"Open Windows Update  ↗":"Abrir Windows Update  ↗");
             var bios=DataUtil(pc.Bios.Split(new[]{"  ·  "},StringSplitOptions.None).Last(),DateTime.Today);
             var driver=pc.DriversVideo.Select(d=>DataUtil(d.Data,DateTime.Today)).Min();
             string nota=Visual.EN?"Age is a review prompt. Check the manufacturer's release list.":"A idade é um sinal para conferir a versão no fabricante.";

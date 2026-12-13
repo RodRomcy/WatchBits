@@ -10,7 +10,7 @@ namespace WatchBits
     {
         public const string FonteDefender = "MSFT_MpComputerStatus  ·  Central de Segurança do Windows";
         public const string FonteVbs = "Win32_DeviceGuard  ·  VirtualizationBasedSecurityStatus";
-        public const string FonteCfg = "Get-ProcessMitigation -System  ·  CFG.Enable";
+        public const string FonteCfg = "Get-ProcessMitigation -System / -FullPolicy  ·  CFG.Enable";
 
         static object Ler(Valores v, string chave)
         {
@@ -102,6 +102,43 @@ namespace WatchBits
             return a;
         }
 
+        internal static void AdicionarLsa(Area area,bool confirmada)
+        {
+            area.Medidas.Insert(Math.Min(2,area.Medidas.Count),new Medida{
+                Item="Proteção da LSA",Valor=confirmada?"Ativa":"Não confirmado",Sinal=(confirmada?Tom.Ativo:Tom.Incerto).ToString()});
+            area.Fonte+="  ·  Wininit 12 (LSA)";
+        }
+
+        sealed class RegraCfg
+        {
+            public string Nome {get;set;}
+            public string Estado {get;set;}
+        }
+        sealed class PoliticaCfg
+        {
+            public string Sistema {get;set;}
+            public RegraCfg[] Aplicativos {get;set;}
+            public bool Completa {get;set;}
+        }
+        internal static Area CfgRelatorio(string json)
+        {
+            var dados=new System.Web.Script.Serialization.JavaScriptSerializer().Deserialize<PoliticaCfg>(json);
+            var a=Cfg(dados.Sistema);
+            if(!dados.Completa || dados.Aplicativos==null){
+                a.Adicionar("Regras por aplicativo","Consulta indisponível",Tom.Incerto);
+                return a;
+            }
+            var regras=dados.Aplicativos.OrderBy(r=>r.Estado=="OFF"?0:1)
+                .ThenBy(r=>r.Nome,StringComparer.OrdinalIgnoreCase).ToArray();
+            a.CfgDesativado=regras.Count(r=>r.Estado=="OFF");
+            a.Adicionar("CFG desativado por aplicativo",a.CfgDesativado.ToString(),a.CfgDesativado>0?Tom.Rever:Tom.Normal);
+            foreach(var regra in regras){
+                bool ativo=regra.Estado=="ON";
+                a.Medidas.Add(new Medida{Item=regra.Nome,Valor=ativo?"Ativo":"Desativado",
+                    Sinal=(ativo?Tom.Ativo:Tom.Rever).ToString(),Aplicativo=true});
+            }
+            return a;
+        }
         public static Area Cfg(string valor)
         {
             var a = new Area("Control Flow Guard", FonteCfg);
@@ -114,10 +151,9 @@ namespace WatchBits
                 case "OFF": a.Resumo("Desativado", Tom.Inativo, nota); break;
                 default: a.Falha("Não foi possível confirmar a configuração global do CFG."); return a;
             }
+            a.CfgSistema=valor;
             a.Adicionar("Política do sistema", a.Estado, valor == "OFF" ? Tom.Inativo : Tom.Ativo);
             a.Adicionar("Valor informado pelo Windows", valor);
-            a.Adicionar("Escopo da consulta", "Sistema");
-            a.Adicionar("Exceções por aplicativo", "Não consultadas");
             return a;
         }
     }

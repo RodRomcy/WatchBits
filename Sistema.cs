@@ -69,6 +69,12 @@ namespace WatchBits
             return v == 1 ? "Ativar" : v == 0 ? "Desativar" : "Padrão do Windows";
         }
 
+        internal static bool TesteVbsSalvo()
+        {
+            using(var chave=Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Vigia\GamerV1"))
+                return chave!=null && chave.GetValue("EstadoOriginal")!=null;
+        }
+
         internal static string RestricaoVbs()
         {
             using(var regra = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Policies\Microsoft\Windows\DeviceGuard"))
@@ -84,6 +90,7 @@ namespace WatchBits
         internal static void AplicarVbs(int? antes, int? depois)
         {
             if(!Admin) throw new UnauthorizedAccessException();
+            if(depois==0 || TesteVbsSalvo())throw new InvalidOperationException(Visual.EN?"Use the VBS and HVCI test window.":"Use a janela de teste de VBS e HVCI.");
             string bloqueio = RestricaoVbs();
             if(bloqueio != null) throw new InvalidOperationException(bloqueio);
             if(antes != LerVbs() || (depois.HasValue && depois != 0 && depois != 1))

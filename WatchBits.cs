@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 using System.Threading.Tasks;
@@ -12,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.4.0.0")]
+[assembly: AssemblyVersion("3.6.0.0")]
 
 namespace WatchBits
 {
@@ -59,10 +60,11 @@ namespace WatchBits
             }
         }
 
-        internal Painel(Func<string,Arranque> ler = null, Func<string,string,bool> perguntar = null)
+        internal Painel(Func<string,Arranque> ler = null, Func<string,string,bool> perguntar = null, Action<string> abrir = null)
         {
             lerLista=ler ?? Arranque.Ler;
             confirmar=perguntar;
+            Abrir=abrir ?? AbrirNoWindows;
             using (var s = Assembly.GetExecutingAssembly().GetManifestResourceStream("Painel.xaml"))
                 Tela = (Window)XamlReader.Load(s);
             using (var icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("WatchBits.ico"))
@@ -113,9 +115,12 @@ namespace WatchBits
             for (int i = 0; i < 4; i++)
             {
                 var a = r == null ? null : r.Areas[i];
+                int excecoes=a!=null && a.Sinal=="Ativo"?a.CfgDesativado:0;
                 Aba(i).DataContext = new {
                     Nome = T(nomes[i]), Icone = Geometry.Parse(icones[i]),
-                    Estado = a == null ? (Visual.EN?"Checking…":"Consultando…") : T(a.Estado),
+                    Estado = a == null ? (Visual.EN?"Checking…":"Consultando…") : T(excecoes>0?"Ativo":a.Estado),
+                    Excecoes = excecoes==0?"":"  ·  "+excecoes+(Visual.EN?(excecoes==1?" exception":" exceptions"):(excecoes==1?" exceção":" exceções")),
+                    CorExcecoes = Cor("Rever"),
                     Cor = Cor(a == null ? "Incerto" : a.Sinal)
                 };
             }
@@ -144,7 +149,7 @@ namespace WatchBits
             Texto("Estado").Foreground = Cor(sinal);
             Obter<Border>("FundoEstado").Background = Cor(sinal, true);
             if (area != null)
-                foreach (var item in area.Medidas) linhas.Children.Add(Linha(item));
+                foreach (var item in area.Medidas.OrderByDescending(m=>m.Aplicativo)) linhas.Children.Add(Linha(item));
             Acoes(indice);
             Obter<ScrollViewer>("Rolagem").ScrollToTop();
         }
@@ -160,6 +165,20 @@ namespace WatchBits
                 Foreground = Cor(m.Sinal), TextAlignment = TextAlignment.Right,
                 FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(valor, 1);
+            if(m.Aplicativo){
+                rotulo.Text=m.Item.Substring(m.Item.LastIndexOf('\\')+1);
+                rotulo.FontWeight=FontWeights.SemiBold;
+                rotulo.ToolTip=m.Item;
+                if(rotulo.Text!=m.Item){
+                    grade.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+                    grade.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+                    var caminho=new TextBlock{Text=m.Item,TextWrapping=TextWrapping.Wrap,FontSize=12,
+                        Margin=new Thickness(0,3,0,0),Foreground=Tinta("#52657B")};
+                    Grid.SetRow(caminho,1);
+                    Grid.SetColumnSpan(caminho,2);
+                    grade.Children.Add(caminho);
+                }
+            }
             grade.Children.Add(rotulo);
             grade.Children.Add(valor);
             return new Border { Child = grade, Padding = new Thickness(0,10,0,10),

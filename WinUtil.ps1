@@ -1,4 +1,4 @@
-﻿# Windows PowerShell 5.1. Funções incorporadas ao executável e usadas também pelos cenários locais.
+# Windows PowerShell 5.1. Funções incorporadas ao executável e usadas também pelos cenários locais.
 function Get-WatchBitsAsset($Release) {
     if ($Release.draft -isnot [bool] -or $Release.draft -or
         $Release.prerelease -isnot [bool] -or $Release.prerelease -or
@@ -29,7 +29,7 @@ function Test-WatchBitsHash($Asset,[byte[]]$Bytes) {
 function Read-WatchBitsDownload([uri]$Uri,[int]$Limit,[switch]$Asset) {
     for ($i=0; $i -lt 4; $i++) {
         $request = [Net.HttpWebRequest]::Create($Uri)
-        $request.UserAgent = 'WatchBits-Windows/3.4'
+        $request.UserAgent = 'WatchBits-Windows/3.6'
         $request.Timeout = $request.ReadWriteTimeout = 15000
         $request.AllowAutoRedirect = $false
         $request.CachePolicy = [Net.Cache.RequestCachePolicy]::new([Net.Cache.RequestCacheLevel]::NoCacheNoStore)

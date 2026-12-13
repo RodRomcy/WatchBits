@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Eventing.Reader;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -64,22 +65,68 @@ namespace WatchBits
 
         static Area Vbs()
         {
-            return Protecoes.Vbs(Primeiro(@"Microsoft\Windows\DeviceGuard", "Win32_DeviceGuard",
-                "VirtualizationBasedSecurityStatus", "SecurityServicesRunning", "SecurityServicesConfigured"));
+            Area area;
+            try{
+                area=Protecoes.Vbs(Primeiro(@"Microsoft\Windows\DeviceGuard", "Win32_DeviceGuard",
+                    "VirtualizationBasedSecurityStatus", "SecurityServicesRunning", "SecurityServicesConfigured"));
+            }catch(Exception ex){area=Erro("Segurança baseada em virtualização",Protecoes.FonteVbs,ex);}
+            Protecoes.AdicionarLsa(area,LsaConfirmada());
+            return area;
         }
 
+        static bool LsaConfirmada()
+        {
+            try{
+                // Wininit 12, nível 4. Eventos de outras inicializações não atestam a proteção atual.
+                var sessao=DateTime.UtcNow.AddMilliseconds(-(double)Inventario.GetTickCount64());
+                var q=new EventLogQuery("System",PathType.LogName,
+                    "*[System[Provider[@Name='Microsoft-Windows-Wininit'] and EventID=12]]"){ReverseDirection=true};
+                using(var leitor=new EventLogReader(q))
+                using(var evento=leitor.ReadEvent(TimeSpan.FromSeconds(1))){
+                    if(evento==null || !evento.TimeCreated.HasValue || evento.TimeCreated.Value.ToUniversalTime()<sessao)return false;
+                    return evento.Properties.Count==1 && Convert.ToInt32(evento.Properties[0].Value)==4;
+                }
+            }catch(Exception){return false;}
+        }
+
+        // O Windows PowerShell usa o módulo distribuído com o sistema.
+        const string ModuloCfg=@"$ErrorActionPreference='Stop'
+Import-Module ([IO.Path]::Combine([Environment]::SystemDirectory,'WindowsPowerShell\v1.0\Modules\ProcessMitigations\ProcessMitigations.psd1'))
+[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false)
+";
         static Area Cfg()
         {
-            // Comando constante. O Windows PowerShell usa o módulo distribuído com o sistema.
-            const string comando = @"$ErrorActionPreference='Stop'
-Import-Module ([IO.Path]::Combine([Environment]::SystemDirectory,'WindowsPowerShell\v1.0\Modules\ProcessMitigations\ProcessMitigations.psd1'))
-[Console]::Write((Get-ProcessMitigation -System).CFG.Enable.ToString())";
+            const string comando = @"$politica=@{Sistema=$null;Aplicativos=@();Completa=$false}
+try { $politica.Sistema=(Get-ProcessMitigation -System).CFG.Enable.ToString() } catch {}
+try {
+    $politica.Aplicativos=@(foreach($app in (Get-ProcessMitigation -FullPolicy -ErrorAction Stop)){
+        $estado=$app.CFG.Enable.ToString()
+        if($estado -eq 'NOTSET'){continue}
+        if($estado -notin 'ON','OFF' -or [string]::IsNullOrWhiteSpace($app.ProcessName)){throw 'CFG'}
+        @{Nome=$app.ProcessName;Estado=$estado}
+    })
+    $politica.Completa=$true
+} catch {}
+[Console]::Write((ConvertTo-Json -InputObject $politica -Depth 4 -Compress))";
+            return Protecoes.CfgRelatorio(ExecutarCfg(comando));
+        }
+
+        internal static void AlterarCfg(AjusteCfg ajuste)
+        {
+            if(!Sistema.Admin)throw new UnauthorizedAccessException();
+            if(AjusteCfg.Gerenciado())throw new InvalidOperationException(AjusteCfg.Bloqueio);
+            ajuste.Verificar(ExecutarCfg(ajuste.Comando).Trim());
+        }
+
+        static string ExecutarCfg(string comando)
+        {
             var inicio = new ProcessStartInfo {
                 FileName = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
-                Arguments = "-NoLogo -NoProfile -NonInteractive -Command \"" + comando + "\"",
+                Arguments = "-NoLogo -NoProfile -NonInteractive -Command \"" + ModuloCfg + comando + "\"",
                 WorkingDirectory = Environment.SystemDirectory,
                 UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardOutput = true, RedirectStandardError = true
+                RedirectStandardOutput = true, RedirectStandardError = true,
+                StandardOutputEncoding = System.Text.Encoding.UTF8
             };
             using (var p = Process.Start(inicio))
             {
@@ -91,8 +138,9 @@ Import-Module ([IO.Path]::Combine([Environment]::SystemDirectory,'WindowsPowerSh
                     throw new TimeoutException();
                 }
                 if (p.ExitCode != 0 || !Task.WaitAll(new Task[] { saida, erro }, 1500))
-                    throw new InvalidOperationException("Falha do módulo ProcessMitigations.");
-                return Protecoes.Cfg(saida.Result);
+                    throw new InvalidOperationException(Visual.EN?"The ProcessMitigations module could not complete the operation.":
+                        "O módulo ProcessMitigations não concluiu a operação.");
+                return saida.Result;
             }
         }
 
