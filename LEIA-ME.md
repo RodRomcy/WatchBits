@@ -1,4 +1,4 @@
-# WatchBits 3.1
+# WatchBits 3.2
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -53,9 +53,12 @@ Clique em **Unidade do Windows** ou acesse **Windows Tweaks → Sensores**. O Wa
 
 - Em NVMe, o painel consulta o [registro de saúde](https://learn.microsoft.com/en-us/windows/win32/api/nvme/ns-nvme-nvme_health_info_log) pelo Windows. Quando o driver fornece os [contadores de confiabilidade](https://learn.microsoft.com/en-us/windows-hardware/drivers/storage/msft-storagereliabilitycounter), eles também podem oferecer temperatura, desgaste ou horas de uso. A disponibilidade varia por dispositivo e permissão.
 - Para SSDs com desgaste conhecido, a estimativa de vida restante corresponde a 100% menos o percentual consumido, com mínimo de zero. O desgaste real informado pode passar de 100%. O valor estima a resistência à gravação. Não indica dias de uso ou uma data de falha. Leituras desconhecidas ficam em branco ou indisponíveis. O WatchBits não calcula vida útil percentual para HDs mecânicos.
-- Para uma consulta complementar, escolha **Selecionar smartctl.exe…**. Use uma cópia confiável do [smartmontools](https://github.com/smartmontools/smartmontools/releases) com suporte a JSON. Confira o caminho e o modelo antes de confirmar. O executável externo recebe as mesmas permissões do WatchBits e consulta apenas `-j -a /dev/pdN`, com o número da unidade do Windows. A integração lê campos estruturados e ignora atributos brutos específicos do fabricante. O ZIP não inclui o smartmontools. Em RAID, discos virtuais e Storage Spaces, a consulta externa fica indisponível.
-- Em placas NVIDIA compatíveis, o WatchBits consulta a [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) instalada pelo driver. A ventoinha pode informar o alvo em RPM ou percentual. Um alvo de zero é diferente de uma leitura ausente. Para CPU, placa-mãe, GPU ou ventoinhas adicionais, abra um monitor compatível que publique os sensores em WMI, como o [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) ou o Open Hardware Monitor.
-- Use **F5** para atualizar os dados nativos e os sensores. Salve o relatório antes de atualizar se quiser conservar a leitura opcional do smartctl. O JSON inclui `Equipamento.Saude` e `Equipamento.Sensores`. O WatchBits não instala drivers nem controla a rotação das ventoinhas.
+- Para uma segunda leitura, clique em **Consultar smartctl**. O [smartctl 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5) integrado usa uma cópia temporária verificada por SHA-256. A consulta `-j -a /dev/pdN` usa o número da unidade do Windows. O WatchBits remove a cópia ao terminar. Políticas que impedem a execução em TEMP podem bloquear essa consulta. **Outro EXE…** permite escolher e confirmar uma cópia externa confiável de smartctl.exe com suporte a JSON. O processo herda os privilégios do WatchBits.
+- O painel lê os campos estruturados do smartctl, inclusive `endurance_used.current_percent` quando disponível para SSD. Atributos brutos de fabricantes ficam fora do cálculo. A consulta é bloqueada para RAID, discos virtuais, Storage Spaces e unidades sem mapeamento direto.
+- O [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) funciona dentro de uma segunda instância temporária do próprio WatchBits, sem janela. A biblioteca e as dependências são carregadas em memória. As leituras de CPU, placa-mãe e GPU dependem do modelo, das permissões e dos drivers. Alguns sensores da CPU e do controlador de ventoinhas da placa-mãe exigem o [PawnIO](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/blob/v0.9.6/LibreHardwareMonitorLib/PawnIo/PawnIo.cs) já presente. A indicação de detecção é informativa. A presença do driver não garante suporte.
+- As temperaturas ACPI são zonas definidas pelo firmware. O painel as exibe separadamente. Quando faltam informações, o WatchBits também pode consultar a [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) instalada pelo driver NVIDIA ou sensores publicados em WMI pelo LibreHardwareMonitor e pelo Open Hardware Monitor. Passe o mouse sobre um valor para conferir a fonte. A NVML pode informar um alvo em RPM ou percentual. Zero e leitura ausente são situações diferentes.
+- **F5** faz uma nova coleta local. Salve o relatório antes de atualizar para conservar a consulta do smartctl. O JSON inclui `Equipamento.Saude`, `Equipamento.Sensores`, `Equipamento.MonitorIntegrado` e `Equipamento.PawnIO`. O WatchBits não instala drivers, não controla ventoinhas e não exige internet para consultar os sensores.
+- O botão **Licenças…** salva um novo ZIP com avisos, licenças e fontes. Veja [Componentes de terceiros](TERCEIROS.md). O comando `WatchBits.exe --licencas avisos.zip` exporta o mesmo material sem solicitar elevação.
 
 ### Detalhes do equipamento
 
@@ -108,7 +111,7 @@ Os perfis são pontos de partida experimentais. Confira todas as diferenças na 
 4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
 5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
 
-Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.1.md).
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.2.md).
 
 ## Windows Tweaks
 
@@ -208,7 +211,14 @@ O código de saída 0 indica gravação concluída, inclusive quando há indicad
 
 ## Compilar e testar
 
-Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o compilador do .NET Framework instalado no Windows e produz WatchBits.exe na mesma pasta. Para reproduzir os testes de interpretação, execute no PowerShell dessa pasta o comando abaixo.
+Para usar o WatchBits em um cliente, leve apenas o EXE. Para compilar a partir do código-fonte, prepare os componentes no computador de desenvolvimento. O script baixa os arquivos oficiais, verifica os hashes e usa o 7-Zip para extrair o smartctl sem executar o instalador. Ajuste o caminho do 7-Zip se necessário.
+
+~~~powershell
+.\Componentes.ps1 -SeteZip "C:\Program Files\7-Zip\7z.exe"
+.\Compilar.cmd
+~~~
+
+O compilador do .NET Framework gera WatchBits.exe. As compilações seguintes usam os recursos em `bin\deps32`. Para reproduzir os testes de interpretação e de interface, execute na pasta do código-fonte os comandos abaixo.
 
 ~~~powershell
 .\Compilar.cmd testes

@@ -13,6 +13,8 @@ namespace WatchBits
     {
         public SaudeUnidade Saude {get;set;}
         public SensorPc[] Sensores {get;set;}
+        public bool MonitorIntegrado {get;set;}
+        public bool? PawnIO {get;set;}
         internal bool SmartDisponivel {get {return DiscoWindows.HasValue && DiscoWindows.Value<=255 && Saude.Direto;}}
     }
 
@@ -117,7 +119,7 @@ namespace WatchBits
             int? aviso=Numero(nvme,"critical_warning",255);
             int? temp=Numero(Grupo(doc,"temperature"),"current",149)??Numero(nvme,"temperature",149);
             int? horas=Numero(Grupo(doc,"power_on_time"),"hours",int.MaxValue);
-            int? uso=SSD?Numero(nvme,"percentage_used",255):null;
+            int? uso=SSD?(Numero(nvme,"percentage_used",255)??Numero(Grupo(doc,"endurance_used"),"current_percent",255)):null;
             if(aviso>0 || (codigo&8)!=0)ok=false;
             if(!ok.HasValue && !aviso.HasValue && !(temp>0) && horas==null && uso==null)
                 throw new IOException(L("Sem indicadores SMART reconhecidos.","No recognized SMART readings."));
@@ -130,6 +132,11 @@ namespace WatchBits
             resultado.DesgastePct=uso??DesgastePct;
             return resultado;
         }
+        internal static SaudeUnidade ConsultarIntegrado(Equipamento pc)
+        {
+            if(!pc.SmartDisponivel)throw new IOException(L("Unidade física não confirmada.","Physical drive not confirmed."));
+            return Ferramentas.ComSmart(caminho=>ConsultarSmart(pc,caminho));
+        }
         internal static SaudeUnidade ConsultarSmart(Equipamento pc,string caminho)
         {
             if(!pc.SmartDisponivel || !string.Equals(Path.GetFileName(caminho),"smartctl.exe",StringComparison.OrdinalIgnoreCase))
@@ -141,7 +148,7 @@ namespace WatchBits
                 var saida=p.StandardOutput.ReadToEndAsync();
                 var erro=p.StandardError.ReadToEndAsync();
                 if(!p.WaitForExit(15000)){
-                    try{p.Kill();}catch{}
+                    try{p.Kill();p.WaitForExit(1500);}catch{}
                     throw new TimeoutException(L("Tempo esgotado ao consultar SMART.","SMART query timed out."));
                 }
                 if(!System.Threading.Tasks.Task.WaitAll(new System.Threading.Tasks.Task[]{saida,erro},2000))

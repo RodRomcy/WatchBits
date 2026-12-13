@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 
 namespace WatchBits
 {
@@ -230,6 +230,11 @@ namespace WatchBits
         [STAThread]
         public static int Main(string[] args)
         {
+            if(args.Length==1 && args[0]==MonitorIntegrado.Comando)return MonitorIntegrado.Executar();
+            if(args.Length==2 && args[0]=="--licencas"){
+                try{Ferramentas.Licencas(args[1]);return 0;}
+                catch{return 1;}
+            }
             bool pagina=args.Length==2 && args[0]=="--pagina";
             bool normal=args.Length==1 && args[0]=="--normal";
             if (args.Length==0 && Sistema.PodeElevarNaConta())

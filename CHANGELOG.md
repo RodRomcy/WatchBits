@@ -1,5 +1,17 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.2
+
+### English
+
+- Embedded LibreHardwareMonitorLib 0.9.6 and smartctl 7.5 in the portable EXE. Sensor reads run in a time-limited process. The optional smartctl query verifies its temporary copy and removes it after use.
+- Added firmware thermal zones, sensor sources, PawnIO detection and support for the smartctl endurance field. The package installs no drivers. Third-party notices and source archives can be saved offline.
+
+### PT-BR
+
+- Integra o LibreHardwareMonitorLib 0.9.6 e o smartctl 7.5 ao EXE portátil. A coleta de sensores tem processo separado e limite de tempo. A consulta opcional com smartctl verifica a cópia temporária e a remove após o uso.
+- Mostra zonas térmicas do firmware, fontes e detecção de PawnIO. Lê o indicador de desgaste do smartctl. O pacote não instala drivers. Os avisos de terceiros e arquivos de fontes podem ser exportados sem internet.
+
 ## WatchBits 3.1
 
 ### English

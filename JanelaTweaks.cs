@@ -46,6 +46,13 @@ namespace WatchBits
                 pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 planos=Item<ComboBox>("AppPlan");
+                B("Licenses").Click+=delegate{
+                    var destino=new SaveFileDialog{FileName="WatchBits-3.2-Licenses.zip",Filter="ZIP|*.zip",
+                        OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
+                    if(destino.ShowDialog(Tela)!=true)return;
+                    try{Ferramentas.Licencas(destino.FileName);}
+                    catch(Exception ex){Avisar(ex.Message);}
+                };
                 B("Native").Click+=delegate{pai.Abrir("ms-settings:powersleep");};
                 B("SelectApp").Click+=delegate{Adicionar();};
                 B("StartStop").Click+=delegate{IniciarParar();};
@@ -91,6 +98,8 @@ namespace WatchBits
                 Aba("Settings").Content=L("Ajustes","Settings");
                 Aba("Sensors").Content=L("Sensores","Sensors");
                 bool sensores=EmSensores;
+                B("Licenses").Visibility=sensores?Visibility.Visible:Visibility.Collapsed;
+                B("Licenses").Content=L("Licenças…","Licenses…");
                 B("Native").Visibility=sensores || Aba("Devices").IsChecked==true?Visibility.Collapsed:Visibility.Visible;
                 Aba("Apps").Content=L("Planos por aplicativo","App power plans");
                 B("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
@@ -207,64 +216,109 @@ namespace WatchBits
 
             void MostrarSensores(Equipamento pc)
             {
-                Texto("Help",L("F5 atualiza os sensores disponíveis. A vida estimada indica a resistência de gravação restante e não prevê falhas.",
-                    "F5 refreshes available sensors. Estimated life indicates remaining write endurance and cannot predict failures."));
-                Texto("Hint",L("Consulta local   ·   O smartctl é opcional e só é executado após confirmação.",
-                    "Local readings   ·   smartctl is optional and runs only after confirmation."));
+                Texto("Help",L("F5 atualiza os sensores. A vida estimada indica a resistência de gravação restante. O smartctl faz uma leitura independente.",
+                    "F5 refreshes the sensors. Estimated life measures remaining write endurance. smartctl provides a second reading."));
+                string lhm=pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable");
+                string pawn=pc.PawnIO==true?L("detectado","detected"):pc.PawnIO==false?L("não detectado","not detected"):L("sem leitura","unknown");
+                Texto("Hint","LibreHardwareMonitor 0.9.6 "+lhm+"    ·    PawnIO "+pawn+"    ·    smartctl 7.5 "+L("sob demanda","on demand"));
+                Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Sensores.Length+L(" sensores"," sensors"));
+                Item<TextBlock>("Status").ToolTip=Item<TextBlock>("Hint").Text;
                 var s=pc.Saude;
                 Grupo(L("Unidade do Windows","Windows drive")+"    ·    "+pc.Modelo);
-                var g=Linha(1,1,0);
+                var g=Linha(1,1.35,0,0);
                 Em(g,0,Rotulo("Windows  ·  "+s.Estado(),true));
                 Em(g,1,Rotulo(s.Resumo(),true,s.Alerta?"#905300":"#007F9E"));
-                var smart=Acao(L("Selecionar smartctl.exe…","Choose smartctl.exe…"));
-                smart.IsEnabled=pc.SmartDisponivel;
-                smart.ToolTip=pc.SmartDisponivel?L("Opcional · smartmontools 7 ou mais recente","Optional · smartmontools 7 or newer"):
+                var smart=Acao(L("Consultar smartctl","Run smartctl"));
+                var outro=Acao(L("Outro EXE…","Other EXE…"));
+                smart.Foreground=Tinta("#1347AA");
+                smart.IsEnabled=outro.IsEnabled=pc.SmartDisponivel;
+                smart.ToolTip=pc.SmartDisponivel?L("Cópia integrada · somente leitura","Bundled copy · read only")+"   /dev/pd"+pc.DiscoWindows:
                     L("Unidade física não confirmada.","Physical drive not confirmed.");
-                smart.Click+=async delegate{await LerSmart(pc);};
-                Em(g,2,smart);
+                outro.ToolTip=L("Escolher uma cópia externa de smartctl.exe","Select an external copy of smartctl.exe");
+                smart.Click+=async delegate{await LerSmart(pc,false);};
+                outro.Click+=async delegate{await LerSmart(pc,true);};
+                Em(g,2,smart);Em(g,3,outro);
                 string ausente=L("Sem leitura","Unavailable");
                 var linha=Linha(1,1,1);
                 Em(linha,0,Rotulo(L("Desgaste   ·   ","Wear   ·   ")+(s.DesgastePct.HasValue?s.DesgastePct+"%":ausente)));
                 Em(linha,1,Rotulo(L("Uso   ·   ","Power-on time   ·   ")+(s.Horas.HasValue?s.Horas+" h":ausente)));
                 Em(linha,2,Rotulo((s.Fonte??"Windows")+(s.AvisoNvme.HasValue?"   ·   NVMe 0x"+s.AvisoNvme.Value.ToString("X2"):"")));
                 Grupo(L("Temperaturas e ventoinhas","Temperatures and fans"));
-                foreach(var gpu in pc.Sensores.Where(x=>x.Origem=="NVML").GroupBy(x=>x.Nome.Split(new[]{"  ·  Fan "},StringSplitOptions.None)[0])){
-                    var gpuLinha=Linha(1.25,1.4,1);
-                    string valor=string.Join("     ",gpu.Select(x=>x.Nome.Substring(gpu.Key.Length).Trim(' ','·')+"  "+x.Leitura()));
-                    Em(gpuLinha,0,Rotulo(gpu.Key,true));
-                    Em(gpuLinha,1,Rotulo(valor.Trim(),true,"#007F9E"));
-                    Em(gpuLinha,2,Rotulo(gpu.Any(x=>x.Unidade!="°C")?L("NVML  ·  Alvo das ventoinhas","NVML  ·  Fan targets"):"NVML"));
+                var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI").GroupBy(x=>new{
+                    Nome=x.Nome.Split(new[]{"  ·  "},StringSplitOptions.None)[0],x.Origem,x.Grupo});
+                foreach(var equipamento in equipamentos){
+                    var grade=Linha(1,2.5);
+                    var nome=Rotulo(equipamento.Key.Nome,true);
+                    nome.ToolTip=equipamento.Key.Origem;
+                    Em(grade,0,nome);
+                    var itens=new WrapPanel();
+                    foreach(var sensor in equipamento.OrderBy(x=>x.Unidade=="RPM").ThenBy(x=>x.Nome)){
+                        string rotulo=sensor.Nome.Substring(equipamento.Key.Nome.Length).Trim(' ','·');
+                        if(rotulo.StartsWith("GPU "))rotulo=rotulo.Substring(4);
+                        if(!Visual.EN && sensor.Grupo!=null && sensor.Grupo.StartsWith("Gpu")){
+                            if(rotulo=="Core")rotulo="Núcleo";
+                            if(rotulo=="Memory Junction")rotulo="Memória";
+                        }
+                        var valor=Rotulo(rotulo+" · "+sensor.Leitura(),true,"#007F9E");
+                        valor.Margin=new Thickness(0,2,17,2);
+                        valor.ToolTip=sensor.Origem=="NVML" && sensor.Unidade!="°C"?
+                            L("NVML · alvo solicitado pelo driver","NVML · driver target"):sensor.Origem;
+                        itens.Children.Add(valor);
+                    }
+                    Em(grade,1,itens);
                 }
-                foreach(var sensor in pc.Sensores.Where(x=>x.Origem!="NVML"))Dado(sensor.Nome,sensor.Leitura(),sensor.Origem);
-                if(!pc.Sensores.Any(x=>x.Origem!="NVML"))
-                    Dado(L("CPU e placa-mãe","CPU and motherboard"),ausente,
-                        L("Abra o LibreHardwareMonitor e use F5 para consultar os sensores publicados via WMI.",
-                          "Run LibreHardwareMonitor and press F5 to read its WMI sensors."));
+                bool cpu=pc.Sensores.Any(x=>x.Grupo=="Cpu" || (x.Grupo=="WMI" && x.Nome.IndexOf("cpu",StringComparison.OrdinalIgnoreCase)>=0));
+                bool placa=pc.Sensores.Any(x=>x.Grupo=="Motherboard" || (x.Grupo=="WMI" && x.Nome.IndexOf("lpc",StringComparison.OrdinalIgnoreCase)>=0));
+                if(!cpu || !placa){
+                    var faltam=Linha(1,2.5);
+                    Em(faltam,0,Rotulo(!cpu && !placa?L("CPU e placa-mãe","CPU and motherboard"):!cpu?"CPU":L("Placa-mãe","Motherboard"),true));
+                    Em(faltam,1,Rotulo(pc.PawnIO==false?
+                        L("Sem leitura. Estes sensores podem exigir o driver PawnIO. O WatchBits não instala drivers.",
+                          "No reading. These sensors may require the PawnIO driver. WatchBits installs no drivers."):
+                        L("Sem leitura compatível. Confira as permissões e o suporte da placa.",
+                          "No compatible reading. Check permissions and board support.")));
+                }
+                var zonas=pc.Sensores.Where(x=>x.Grupo=="ACPI").ToArray();
+                if(zonas.Length>0){
+                    var linhaAcpi=Linha(1,2.5);
+                    Em(linhaAcpi,0,Rotulo(L("Zonas do firmware","Firmware zones"),true));
+                    Em(linhaAcpi,1,Rotulo(string.Join("     ",zonas.Select(x=>x.Nome+"  "+x.Leitura()))+
+                        L("    ·    ACPI não identifica o componente.","    ·    ACPI does not identify the component.")));
+                }
             }
 
-            async Task LerSmart(Equipamento pc)
+            async Task LerSmart(Equipamento pc,bool externo)
             {
                 if(ocupado || pai.ocupado || pc!=Pc.Equipamento || !pc.SmartDisponivel)return;
-                var seletor=new OpenFileDialog{Filter="smartctl.exe|smartctl.exe",FileName="smartctl.exe",CheckFileExists=true,Multiselect=false};
-                string pasta=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"smartmontools","bin");
-                if(Directory.Exists(pasta))seletor.InitialDirectory=pasta;
-                if(seletor.ShowDialog(Tela)!=true)return;
-                string arquivo=seletor.FileName;
-                if(!Confirmar(L("Execute somente uma cópia confiável. O programa usará as permissões atuais do WatchBits.",
-                            "Run only a trusted copy. It will use WatchBits' current privileges.")+"\n\n"+arquivo+
-                            " -j -a /dev/pd"+pc.DiscoWindows+"\n"+pc.Modelo+"\n\n"+
-                            L("F5 volta à leitura nativa.","F5 returns to native readings."),"smartmontools"))return;
+                string arquivo=null;
+                if(externo){
+                    var seletor=new OpenFileDialog{Filter="smartctl.exe|smartctl.exe",FileName="smartctl.exe",CheckFileExists=true,Multiselect=false};
+                    string pasta=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"smartmontools","bin");
+                    if(Directory.Exists(pasta))seletor.InitialDirectory=pasta;
+                    if(seletor.ShowDialog(Tela)!=true)return;
+                    arquivo=seletor.FileName;
+                    if(!Confirmar(L("Execute somente uma cópia confiável. O programa usará as permissões atuais do WatchBits.",
+                                "Run only a trusted copy. It will use WatchBits' current privileges.")+"\n\n"+arquivo+
+                                " -j -a /dev/pd"+pc.DiscoWindows+"\n"+pc.Modelo+"\n\n"+
+                                L("F5 volta à leitura nativa.","F5 returns to native readings."),"smartmontools"))return;
+                }
+                Texto("Hint",L("Consultando o disco com smartctl…","Reading the drive with smartctl…"));
                 Disponivel(false);
                 pai.mudando=true;
                 pai.Habilitar();
                 try{
-                    var resultado=await Task.Run(()=>SaudeUnidade.ConsultarSmart(pc,arquivo));
+                    var resultado=await Task.Run(()=>externo?SaudeUnidade.ConsultarSmart(pc,arquivo):SaudeUnidade.ConsultarIntegrado(pc));
                     if(pc==Pc.Equipamento){
                         pc.Saude=resultado;
                         pai.DadosPc(Pc);
                         Mostrar();
+                        Texto("Hint",L("Consulta concluída. F5 retorna à leitura nativa.","Query complete. F5 returns to native readings.")+
+                            "    ·    "+resultado.Fonte+"    ·    "+DateTime.Now.ToString("HH:mm:ss"));
                     }
-                }catch(Exception ex){Avisar(ex.Message);}
+                }catch(Exception ex){
+                    Texto("Hint",L("A última leitura foi preservada.","Previous readings preserved."));
+                    Avisar(ex.Message);
+                }
                 finally{pai.mudando=false;Disponivel(true);}
             }
 

@@ -189,11 +189,14 @@ namespace WatchBits
             var gpu=Consultar(Graficos,new Equipamento());
             var tpm=Consultar(Tpm,"Sem dados");
             var boot=Consultar(Boot,"Sem dados");
+            var monitor=Consultar(MonitorIntegrado.Consultar,new LeituraMonitor());
             var sensores=Consultar(SensorPc.Ler,new SensorPc[0]);
             var disco=Consultar(Disco,new Equipamento());
-            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores).ConfigureAwait(false);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,monitor).ConfigureAwait(false);
             var e=disco.Result;
-            e.Sensores=sensores.Result;
+            e.Sensores=SensorPc.Mesclar(monitor.Result,sensores.Result);
+            e.MonitorIntegrado=monitor.Result.Ativo;
+            e.PawnIO=monitor.Result.PawnIO;
             e.CacheL3MiB=Hardware30.CachesL3();
             e.Memoria=ram.Result.Memoria;
             e.TipoRam=ram.Result.TipoRam;

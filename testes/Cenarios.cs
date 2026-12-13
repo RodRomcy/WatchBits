@@ -131,10 +131,39 @@ class Cenarios
         Verificar(r.Json().Contains("\"VidaEstimadaPct\":92") && r.Texto().Contains("950 RPM"),"Sensores nos dois relatórios");
     }
 
+    static void TestarIntegracao()
+    {
+        var sata=new SaudeUnidade{SSD=true}.Importar("{\"smartctl\":{\"exit_status\":0},\"endurance_used\":{\"current_percent\":17}}",0);
+        Verificar(sata.VidaEstimadaPct==83,"Indicador padronizado de SSD SATA no smartctl 7.5");
+        var nvme=new SaudeUnidade{SSD=true}.Importar("{\"smartctl\":{\"exit_status\":0},\"endurance_used\":{\"current_percent\":17},\"nvme_smart_health_information_log\":{\"percentage_used\":26}}",0);
+        Verificar(nvme.DesgastePct==26,"Prioridade do contador NVMe");
+        var monitor=new LeituraMonitor{Ativo=true};
+        var rpm=new SensorPc{Nome="GPU Teste  ·  GPU Fan 1",Grupo="GpuNvidia",Origem="LibreHardwareMonitor",Valor=0,Unidade="RPM"};
+        var alvo=new SensorPc{Nome="GPU 0  ·  GPU Teste  ·  Fan 1",Grupo="GpuNvidia",Origem="NVML",Valor=8,Unidade="%"};
+        var cpu=new SensorPc{Nome="CPU  ·  CPU Package",Grupo="Cpu",Origem="LibreHardwareMonitor",Valor=48,Unidade="°C"};
+        var zona=new SensorPc{Nome="TZ00",Grupo="ACPI",Origem="Windows",Valor=30,Unidade="°C"};
+        monitor.Itens.Add(rpm);
+        monitor.Itens.Add(cpu);
+        var fusao=SensorPc.Mesclar(monitor,new[]{alvo,zona});
+        Verificar(fusao.Length==3 && fusao.Contains(cpu) && fusao.Contains(rpm) && fusao.Contains(zona),"Preservar RPM zero, CPU e zona independente");
+        Verificar(SensorPc.Mesclar(new LeituraMonitor(),new[]{alvo}).Single()==alvo,"Usar NVML quando faltar leitura da biblioteca");
+        string extraido=null;
+        try{
+            Ferramentas.ComSmart<int>(caminho=>{
+                extraido=caminho;
+                Verificar(System.IO.File.Exists(caminho),"Executável integrado verificado e acessível");
+                throw new OperationCanceledException();
+            });
+        }catch(OperationCanceledException){}
+        Verificar(extraido!=null && !System.IO.File.Exists(extraido) && !System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(extraido)),"Limpeza do smartctl em caso de erro");
+        Verificar(Ferramentas.Binario("LibreHardwareMonitorLib.dll").Length>0,"Biblioteca incluída");
+    }
+
     public static void Main()
     {
         TestarRam();
         TestarSaude();
+        TestarIntegracao();
         TestesPlanos.Rodar(Verificar);
         TestesWindows.Rodar(Verificar);
         var sem = new Dictionary<string,object>();
