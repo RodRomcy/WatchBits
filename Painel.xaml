@@ -231,12 +231,6 @@
             </ControlTemplate>
            </ToggleButton.Template>
           </ToggleButton>
-          <Button x:Name="Salvar" Style="{StaticResource Action}" Margin="0,0,10,0" AutomationProperties.Name="{DynamicResource Frase3}">
-            <StackPanel Orientation="Horizontal">
-              <Path Data="M8,0 V11 M3,6 L8,11 L13,6 M1,11 V15 H15 V11" Stroke="{DynamicResource Cor344A68}" StrokeLineJoin="Round" StrokeThickness="1.55" VerticalAlignment="Center"/>
-              <TextBlock Margin="9,0,0,0" Text="{DynamicResource Frase3}"/>
-            </StackPanel>
-          </Button>
           <Button x:Name="Atualizar" Style="{StaticResource Action}" Background="{DynamicResource Cor007F9E}" Foreground="White"
                   BorderBrush="{DynamicResource Cor007F9E}" AutomationProperties.Name="{DynamicResource Frase4}" ToolTip="{DynamicResource Frase5}">
             <StackPanel Orientation="Horizontal">
@@ -256,7 +250,8 @@
           <TextBlock FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,11,1"><Run Text="Watch"/><Run Text="Bits" Foreground="{DynamicResource Cor00A6C9}"/></TextBlock>
           <RadioButton x:Name="VerProtecoes" Style="{StaticResource Menu}" Content="{DynamicResource Frase6}" GroupName="Pagina" IsChecked="True"/>
           <RadioButton x:Name="VerInicio" Style="{StaticResource Menu}" Content="{DynamicResource Frase7}" GroupName="Pagina"/>
-          <Button x:Name="Gamer" Style="{StaticResource Compacto}" Foreground="{DynamicResource Cor1347AA}" Margin="7,0,0,0" Content="Gamer   ↗" ToolTip="{DynamicResource Frase8}"/>
+          <RadioButton x:Name="Tweaks" Style="{StaticResource Menu}" Content="Windows Tweaks" GroupName="Pagina"/>
+          <RadioButton x:Name="Gamer" Style="{StaticResource Menu}" Content="Gamer" GroupName="Pagina"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -282,15 +277,32 @@
       <Button Grid.Column="4" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
       <Border Grid.Row="1" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
       <Grid Grid.Row="2" Grid.ColumnSpan="5">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="62*" MinWidth="603"/><ColumnDefinition Width="38*"/></Grid.ColumnDefinitions>
+       <Grid.ColumnDefinitions><ColumnDefinition Width="57*"/><ColumnDefinition Width="43*"/></Grid.ColumnDefinitions>
        <StackPanel x:Name="BlocoRam" Margin="0,0,10,0" Background="Transparent" ToolTipService.ShowDuration="30000">
        <TextBlock x:Name="TituloRam" Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
-       <StackPanel Grid.Column="1" x:Name="UnidadeBox">
-       <TextBlock Text="{DynamicResource Frase16}" Style="{StaticResource Legenda}"/>
+       <Button x:Name="AbrirDisco" Foreground="{DynamicResource Cor162439}" Grid.Column="1" HorizontalContentAlignment="Stretch" Background="Transparent" Cursor="Hand">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="CaixaDisco" CornerRadius="5" Margin="-6,-4" Padding="6,4" Background="{TemplateBinding Background}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CaixaDisco" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="CaixaDisco" Property="Background" Value="{DynamicResource CorEFF4FD}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+        <StackPanel x:Name="UnidadeBox">
+       <DockPanel>
+        <TextBlock x:Name="DetalhesDisco" DockPanel.Dock="Right" Foreground="{DynamicResource Cor007F9E}" FontSize="12" FontWeight="SemiBold"/>
+        <TextBlock Text="{DynamicResource Frase16}" Style="{StaticResource Legenda}"/>
+       </DockPanel>
        <TextBlock x:Name="Disco" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
-      </StackPanel>
+       <TextBlock x:Name="SaudeDisco" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold"/>
+        </StackPanel>
+       </Button>
       </Grid>
       <Border Grid.Row="3" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
       <StackPanel Grid.Row="4" Margin="0,0,10,0">
@@ -435,16 +447,18 @@
         </Border>
       </Grid>
     </Border>
+    <ContentControl x:Name="CorpoTweaks" Grid.Row="2" Visibility="Collapsed" Margin="23,0,23,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    <ContentControl x:Name="CorpoGamer" Grid.Row="2" Visibility="Collapsed" Margin="23,0,23,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
     <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CorDBE3EE}" Background="{DynamicResource CorFFFFFF}" Padding="23,10">
       <DockPanel>
         <Button x:Name="Copiar" DockPanel.Dock="Right" Style="{StaticResource Action}" Padding="11,6"
                 FontSize="13" Content="{DynamicResource Frase32}" AutomationProperties.Name="{DynamicResource Frase32}"/>
         <Button x:Name="WinUtil" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" ToolTip="{DynamicResource Frase232}" Foreground="{DynamicResource Cor1347AA}" Content="CTT WinUtil   ↗"/>
-        <Button x:Name="Tweaks" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" Foreground="{DynamicResource Cor1347AA}" Background="{DynamicResource CorEFF4FD}" Content="Windows Tweaks   ↗"/>
+        <Button x:Name="Salvar" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" Content="{DynamicResource Frase3}"/>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Path Data="M2,6 H14 V15 H2 Z M4,6 V4 A4,4 0 1 1 12,4 V6 M8,9 V12" Stroke="{DynamicResource Cor536980}" VerticalAlignment="Center" StrokeThickness="1.4" StrokeLineJoin="Round"/>
           <Button x:Name="Elevar" Content="{DynamicResource Frase33}" Style="{StaticResource Compacto}" Margin="8,0,0,0"/>
-          <TextBlock x:Name="Rodape" Foreground="{DynamicResource Cor52657B}" Margin="12,0,0,0" FontSize="12" Text="{DynamicResource Frase34}"/>
+          <TextBlock x:Name="Rodape" VerticalAlignment="Center" Foreground="{DynamicResource Cor52657B}" Margin="12,0,0,0" FontSize="12" Text="{DynamicResource Frase34}"/>
         </StackPanel>
       </DockPanel>
     </Border>

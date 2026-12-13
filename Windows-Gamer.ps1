@@ -221,7 +221,14 @@ function Compare-WatchBitsCapturas([string[]]$A,[string[]]$B) {
         Resultado=$nota
     }
 }
-if($Modo -eq 'Comparar') { Compare-WatchBitsCapturas $Antes $Depois; return }
+if($Modo -eq 'Comparar') {
+    if($env:WATCHBITS_GAMER_ORIGEM -eq 'PainelIntegrado' -and $env:WATCHBITS_CSV) {
+        [Console]::OutputEncoding=[Text.Encoding]::UTF8
+        $arquivos=ConvertFrom-Json -InputObject $env:WATCHBITS_CSV
+        Compare-WatchBitsCapturas $arquivos.Antes $arquivos.Depois | ConvertTo-Json -Compress
+    } else { Compare-WatchBitsCapturas $Antes $Depois }
+    return
+}
 if($Modo -eq 'Diagnostico') { Get-WatchBitsEstado; return }
 
 Add-Type -AssemblyName PresentationFramework
@@ -289,14 +296,14 @@ $vigiaMarkup=@'
    <DockPanel>
     <Button x:Name="Atualizar" DockPanel.Dock="Right" Content="Verificar VBS" VerticalAlignment="Center" Margin="0"/>
     <StackPanel>
-     <TextBlock Text="Windows Gamer" FontSize="23" FontWeight="SemiBold" LineHeight="32"/>
+     <TextBlock x:Name="TituloGamer" Text="Windows Gamer" FontSize="23" FontWeight="SemiBold" LineHeight="32"/>
      <TextBlock x:Name="Cpu" Foreground="#4F6380"/>
     </StackPanel>
    </DockPanel>
   </Border>
   <ScrollViewer VerticalScrollBarVisibility="Auto">
    <StackPanel Margin="22,15,22,6">
-    <Border Style="{StaticResource Cartao}">
+    <Border x:Name="Grupo0" Style="{StaticResource Cartao}">
      <StackPanel>
       <TextBlock Text="Preparar o jogo" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
       <TextBlock x:Name="Sessao" Margin="0,6,0,0" Foreground="#1356B1" FontWeight="SemiBold" Visibility="Collapsed"/>
@@ -322,7 +329,7 @@ $vigiaMarkup=@'
       </WrapPanel>
      </StackPanel>
     </Border>
-    <Border Style="{StaticResource Cartao}">
+    <Border x:Name="Grupo1" Style="{StaticResource Cartao}">
      <StackPanel>
       <TextBlock Text="Mitigações de CPU e Control Flow Guard" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
       <TextBlock x:Name="Fabricante" Margin="0,6,0,7" Foreground="#1356B1" FontWeight="SemiBold"/>
@@ -333,7 +340,7 @@ $vigiaMarkup=@'
       </WrapPanel>
      </StackPanel>
     </Border>
-    <Border Style="{StaticResource Cartao}">
+    <Border x:Name="Grupo2" Style="{StaticResource Cartao}">
      <StackPanel>
       <TextBlock Text="Comparar desempenho" FontSize="17" FontWeight="SemiBold" LineHeight="24"/>
       <TextBlock Text="Use a mesma cena e configuração gráfica. Selecione três CSVs do PresentMon por etapa, com pelo menos 30 segundos cada. FPS maior e P99 em milissegundos menor são melhores." Foreground="#435977" Margin="0,6,0,10"/>
@@ -392,6 +399,13 @@ foreach($nome in 'Cpu','Resumo','Recado','Fabricante','Testar','Voltar','Core','
     $uiWatchBits[$nome]=$janelaWatchBits.FindName($nome)
 }
 
+if($env:WATCHBITS_GAMER_ORIGEM -eq 'PainelIntegrado'){
+    foreach($id in 'Grupo0','Grupo1','Grupo2'){$janelaWatchBits.FindName($id).Visibility='Collapsed'}
+    $janelaWatchBits.FindName('TituloGamer').Text='VBS  ·  HVCI'
+    $janelaWatchBits.Title='WatchBits  ·  VBS  ·  HVCI'
+    $janelaWatchBits.MinHeight=340
+    $janelaWatchBits.Height=[Math]::Min(420,[Windows.SystemParameters]::WorkArea.Height-18)
+}
 function Show-WatchBitsMensagem([string]$Texto) {
     [void][Windows.MessageBox]::Show($janelaWatchBits,$Texto,'Windows Gamer','OK','Information')
 }

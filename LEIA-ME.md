@@ -1,20 +1,24 @@
-# WatchBits 3.0
+# WatchBits 3.1
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
 ## Como usar
 
-Abra o WatchBits.exe. A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
+Abra `WatchBits.exe`. A navegação no topo segue **Proteções → Inicialização → Windows Tweaks → Gamer**. As quatro páginas compartilham o cabeçalho e o rodapé. O seletor de idioma e de tema vale para as quatro. **Salvar relatório** fica no rodapé.
+
+Se a conta tiver um token administrativo vinculado, o WatchBits pede autorização ao Windows. Cancele o pedido para abrir com as permissões atuais. O comando `WatchBits.exe --normal` pula a solicitação e mantém os privilégios de quem o iniciou. Uma conta padrão abre com seu próprio perfil. Para usar outra conta, clique em **Abrir como administrador** e confira o usuário no botão do rodapé. Aplicativos de inicialização, preferências pessoais e backups locais dependem da conta. O modo `--relatorio` não pede elevação.
+
+A leitura começa automaticamente. O total de processos é atualizado a cada três segundos, excluindo o processo ocioso de ID zero. Clique no contador para abrir o Gerenciador de Tarefas. Use F5 ou **Verificar agora** para atualizar a aba. **Copiar relatório** e **Salvar relatório** registram as quatro proteções ou as linhas filtradas da lista de inicialização aberta. O contador do relatório corresponde à hora da coleta.
 
 Abrir o painel e atualizar os dados são operações de leitura. Para aplicar mudanças, revise e confirme a operação. **Abrir como administrador** reabre o painel e exige selecionar a ação novamente. Se usar outra conta para elevar, as entradas e os backups de energia serão os da conta elevada.
 
 ## Idioma e aparência
 
-Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\WatchBits\interface.ini` para a conta atual. As janelas Gamer e Perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
+Use **PT / EN** e o seletor de sol e lua no topo. A primeira abertura usa português e tema claro. A troca é imediata e salva as preferências em `%LOCALAPPDATA%\WatchBits\interface.ini` para a conta atual. Os diálogos auxiliares de VBS e de perfis de CPU usam as escolhas do painel ao abrir. Reabra uma janela auxiliar para receber uma mudança feita depois de sua abertura.
 
 O relatório TXT acompanha o idioma selecionado. O JSON mantém o esquema em português para compatibilidade e acrescenta o campo `Equipamento`. Nomes de dispositivos, identificadores dos perfis, algumas mensagens técnicas do script de CPU e textos do próprio Windows conservam o idioma original. O modo de console do script de CPU permanece em português.
 
-Para atender um cliente, extraia o ZIP e leve apenas `WatchBits.exe` se preferir. Os painéis Gamer e CPU usam os scripts incorporados ao executável. O WatchBits cria uma cópia temporária exclusiva, confere seu conteúdo e tenta removê-la ao fechar o painel. Pode rodar em um pendrive somente leitura e ignora scripts antigos na pasta do programa.
+Para atender um cliente, extraia o ZIP e leve apenas `WatchBits.exe` se preferir. A comparação de capturas, o diálogo de VBS e a ferramenta de CPU usam scripts incorporados ao executável. O WatchBits cria uma cópia temporária exclusiva, confere seu conteúdo e tenta removê-la ao fechar o painel. Pode rodar em um pendrive somente leitura e ignora scripts antigos na pasta do programa.
 
 ## Dados do computador
 
@@ -42,6 +46,16 @@ O TXT e o JSON incluem a origem da leitura. O JSON preserva os campos anteriores
 - **Unidade do Windows** usa a partição do sistema operacional para localizar o disco correto. Exibe a mídia, o barramento, a capacidade do disco e o espaço livre no volume do Windows. Passe o mouse sobre o campo para ver o modelo. Controladores RAID, máquinas virtuais e alguns drivers podem limitar as informações.
 - **Secure Boot** lê o estado da inicialização segura informado pelo Windows.
 - **TPM** exibe a versão e o estado quando disponíveis. “Disponível” indica que o Windows reconheceu o TPM. “Não detectado” pode indicar ausência ou desativação no firmware. “Sem dados” indica que o WatchBits não conseguiu obter uma resposta conclusiva. Uma consulta com privilégios de administrador pode trazer mais detalhes.
+
+### Saúde do disco e sensores
+
+Clique em **Unidade do Windows** ou acesse **Windows Tweaks → Sensores**. O WatchBits consulta a unidade onde o Windows está instalado, mesmo quando seu número físico é diferente de zero. O estado do Windows vem de um disco físico identificado. “Saudável” nessa linha é a avaliação do Windows. “SMART OK” indica uma leitura SMART válida sem alerta crítico. Nenhum dos dois garante que a unidade continuará funcionando.
+
+- Em NVMe, o painel consulta o [registro de saúde](https://learn.microsoft.com/en-us/windows/win32/api/nvme/ns-nvme-nvme_health_info_log) pelo Windows. Quando o driver fornece os [contadores de confiabilidade](https://learn.microsoft.com/en-us/windows-hardware/drivers/storage/msft-storagereliabilitycounter), eles também podem oferecer temperatura, desgaste ou horas de uso. A disponibilidade varia por dispositivo e permissão.
+- Para SSDs com desgaste conhecido, a estimativa de vida restante corresponde a 100% menos o percentual consumido, com mínimo de zero. O desgaste real informado pode passar de 100%. O valor estima a resistência à gravação. Não indica dias de uso ou uma data de falha. Leituras desconhecidas ficam em branco ou indisponíveis. O WatchBits não calcula vida útil percentual para HDs mecânicos.
+- Para uma consulta complementar, escolha **Selecionar smartctl.exe…**. Use uma cópia confiável do [smartmontools](https://github.com/smartmontools/smartmontools/releases) com suporte a JSON. Confira o caminho e o modelo antes de confirmar. O executável externo recebe as mesmas permissões do WatchBits e consulta apenas `-j -a /dev/pdN`, com o número da unidade do Windows. A integração lê campos estruturados e ignora atributos brutos específicos do fabricante. O ZIP não inclui o smartmontools. Em RAID, discos virtuais e Storage Spaces, a consulta externa fica indisponível.
+- Em placas NVIDIA compatíveis, o WatchBits consulta a [NVML](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceQueries.html) instalada pelo driver. A ventoinha pode informar o alvo em RPM ou percentual. Um alvo de zero é diferente de uma leitura ausente. Para CPU, placa-mãe, GPU ou ventoinhas adicionais, abra um monitor compatível que publique os sensores em WMI, como o [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) ou o Open Hardware Monitor.
+- Use **F5** para atualizar os dados nativos e os sensores. Salve o relatório antes de atualizar se quiser conservar a leitura opcional do smartctl. O JSON inclui `Equipamento.Saude` e `Equipamento.Sensores`. O WatchBits não instala drivers nem controla a rotação das ventoinhas.
 
 ### Detalhes do equipamento
 
@@ -94,11 +108,11 @@ Os perfis são pontos de partida experimentais. Confira todas as diferenças na 
 4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
 5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
 
-Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.0.md).
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.1.md).
 
 ## Windows Tweaks
 
-Use **Windows Tweaks** no rodapé. A lista mostra a preferência lida, o original, a sugestão quando houver e o momento de atualização. Passe o mouse pelo nome para ver a finalidade. Selecione um valor e confirme **Aplicar**. **Restaurar** recupera o estado anterior à primeira alteração feita pelo WatchBits nessa conta, inclusive a ausência de valor explícito.
+Use **Windows Tweaks** no topo, entre **Inicialização** e **Gamer**. A lista mostra a preferência lida, o original, a sugestão quando houver e o momento de atualização. Passe o mouse pelo nome para ver a finalidade. Selecione um valor e confirme **Aplicar**. **Restaurar** recupera o estado anterior à primeira alteração feita pelo WatchBits nessa conta, inclusive a ausência de valor explícito.
 
 - **Windows Power Mode** usa a preferência do Windows na tomada ou bateria quando a API estiver disponível. A linha superior mostra o modo efetivo. Ele pode diferir da preferência por causa do plano, das políticas ou de outras condições do sistema. Em sistemas sem a API, consulte **Energia do Windows ↗**. O modo é independente do editor de planos.
 - **Jogos e processamento** inclui Modo de Jogo, HAGS, prioridade de programas ou serviços, Game DVR e gravação em segundo plano. Para o HAGS, confira o suporte e o estado efetivo por GPU depois de reiniciar. Os ajustes globais exigem elevação. Políticas de captura detectadas são respeitadas.
@@ -110,7 +124,7 @@ Os originais ficam em `%LOCALAPPDATA%\WatchBits\Tweaks` da conta que aplicou cad
 
 Crie os planos desejados em **Energia e CPU**. Em **Windows Tweaks → Planos por aplicativo**, escolha um plano instalado, adicione o executável e confira a lista antes de iniciar a sessão. Dois programas com o mesmo nome em pastas distintas podem ter regras diferentes. O WatchBits não abre os executáveis. As regras ficam apenas na memória e não instalam serviços.
 
-Mantenha a janela aberta ou minimizada. Na tomada, duas observações consecutivas do aplicativo em primeiro plano acionam a regra. Ao mudar para um programa sem regra, usar bateria ou encerrar a sessão normalmente, o WatchBits procura restaurar o plano inicial. Se outro programa mudar o plano, o WatchBits para de atuar. Encerramento forçado ou perda de energia pode impedir o retorno. Nesse caso, confira o plano inicial salvo na pasta de backups e selecione-o em **Planos → Ativar**.
+Mantenha o WatchBits aberto ou minimizado. A sessão continua ao mudar de página. Pare em **Planos por aplicativo** antes de editar planos. Na tomada, duas observações consecutivas do aplicativo em primeiro plano acionam a regra. Ao mudar para um programa sem regra, usar bateria ou encerrar a sessão normalmente, o WatchBits procura restaurar o plano inicial. Se outro programa mudar o plano, o WatchBits para de atuar. Encerramento forçado ou perda de energia pode impedir o retorno. Nesse caso, confira o plano inicial salvo na pasta de backups e selecione-o em **Planos → Ativar**.
 
 ### Hardware
 
@@ -138,15 +152,13 @@ Os testes de gravação e restauração foram feitos com um Registro simulado. A
 
 ## Windows Gamer
 
-**Preparar o jogo** mostra o plano de energia e os modos de tela consultados ao abrir a janela. Use **Telas** para conferir a frequência no monitor do jogo. Em **Gráficos**, confira a GPU preferida do executável e, se o jogo for compatível, as [otimizações para jogos em janela](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Em **Capturas**, revise a gravação de replays em segundo plano. **Energia** abre os planos disponíveis. Os atalhos abrem as telas do Windows para você escolher os ajustes.
+**Preparar o jogo** mostra o plano de energia e os modos de tela da última coleta. Use **Telas** para conferir a frequência no monitor do jogo. Em **Gráficos**, confira a GPU preferida do executável e, se o jogo for compatível, as [otimizações para jogos em janela](https://support.microsoft.com/en-us/windows/hardware/display-graphics/optimizations-for-windowed-games-in-windows-11). Em **Capturas**, revise a gravação de replays em segundo plano. **Energia** abre os planos disponíveis. Os atalhos abrem as telas do Windows para você escolher os ajustes.
 
-**Revisar mitigações de CPU** fecha a janela Gamer e leva à aba de CPU do WatchBits. A revisão não aplica um perfil. O resumo das mitigações e do CFG usa a última leitura disponível no painel. Para atualizá-lo, use F5 antes de abrir Gamer. As telas e o plano de energia são consultados ao abrir. **Verificar VBS** atualiza a leitura de virtualização e da integridade da memória.
-
-A integração com o painel, incluindo o resumo e o retorno à aba de CPU, depende de abrir Gamer pelo WatchBits. O script independente mantém o diagnóstico e o comparador de capturas.
+**Revisar CPU** leva à página de proteções sem aplicar mudanças. Use F5 para renovar os dados. **Comparar antes e depois** mostra os resultados na página Gamer. Os atalhos e indicadores do Gamer continuam acessíveis se a política de execução impedir o uso do PowerShell. O comparador de capturas e o diálogo de VBS usam o Windows PowerShell. O script independente `Windows-Gamer.ps1` continua no código-fonte.
 
 ### Teste de virtualização
 
-Abra **Gamer** no topo do WatchBits. Se o Windows PowerShell não conseguir iniciar o script, o modo básico mantém o acesso aos atalhos do Windows e aos indicadores disponíveis. Expanda a mensagem no rodapé para ver a causa. O comparador e as ações de teste e restauração exigem o painel completo. O script independente `Windows-Gamer.ps1` está no código-fonte.
+**Gamer → Teste e restauração de VBS** abre um diálogo específico. **Verificar VBS** atualiza a leitura de virtualização e integridade da memória.
 
 1. Registre o estado das proteções e faça as capturas de referência com a mesma cena, resolução e limite de FPS.
 2. Use **Abrir como administrador** no WatchBits, depois **Gamer**. O botão de teste só fica disponível com VBS em execução e sem bloqueios detectados.

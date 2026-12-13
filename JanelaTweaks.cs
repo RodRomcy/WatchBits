@@ -6,8 +6,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
-using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using Microsoft.Win32;
@@ -16,22 +14,13 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        bool abrirTweaks;
-        void WindowsTweaks()
-        {
-            if(dados==null)return;
-            try{
-                var painel=new JanelaTweaks(this);
-                painel.Tela.ShowDialog();
-                if(painel.Elevar)Elevar("Tweaks");
-                else Exibir(dados);
-            }catch(Exception ex){Avisar(ex);}
-        }
+        JanelaTweaks tweaks;
 
         sealed class JanelaTweaks
         {
-            internal readonly Window Tela;
-            internal bool Elevar;
+            readonly FrameworkElement raiz;
+            Window Tela { get{return pai.Tela;} }
+            internal bool Automatico {get{return troca.Rodando;}}
             readonly Painel pai;
             readonly StackPanel corpo;
             readonly ComboBox planos;
@@ -41,7 +30,7 @@ namespace WatchBits
             bool ocupado;
             Resultado Pc {get{return pai.dados;}}
             static string L(string pt,string en){return LeituraEnergia.L(pt,en);}
-            TCampo Item<TCampo>(string id) where TCampo:FrameworkElement{return (TCampo)Tela.FindName(id);}
+            TCampo Item<TCampo>(string id) where TCampo:FrameworkElement{return (TCampo)raiz.FindName(id);}
             Button B(string id){return Item<Button>(id);}
             RadioButton Aba(string id){return Item<RadioButton>(id);}
             void Texto(string id,string texto){Item<TextBlock>(id).Text=texto;}
@@ -53,68 +42,38 @@ namespace WatchBits
             internal JanelaTweaks(Painel principal)
             {
                 pai=principal;
-                using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("WindowsTweaks.xaml"))Tela=(Window)XamlReader.Load(s);
-                Tela.Owner=pai.Tela;
-                Tela.Icon=pai.Tela.Icon;
-                var area=SystemParameters.WorkArea;
-                Tela.MinWidth=Math.Min(Tela.MinWidth,Math.Max(1,area.Width-24));
-                Tela.MinHeight=Math.Min(Tela.MinHeight,Math.Max(1,area.Height-24));
-                Tela.Width=Math.Max(Tela.MinWidth,Math.Min(Tela.Width,area.Width-24));
-                Tela.Height=Math.Max(Tela.MinHeight,Math.Min(Tela.Height,area.Height-24));
-                foreach(object chave in new object[]{"Compacto","Menu",typeof(ComboBox),typeof(ComboBoxItem),typeof(ScrollBar)})
-                    Tela.Resources[chave]=pai.Tela.FindResource(chave);
-                Visual.Recursos(Tela);
-                Tela.SourceInitialized+=delegate{Visual.Barra(Tela);};
+                using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("WindowsTweaks.xaml"))raiz=(FrameworkElement)XamlReader.Load(s);
+                pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 planos=Item<ComboBox>("AppPlan");
-                B("Refresh").Content=L("Atualizar   F5","Refresh   F5");
-                B("Refresh").Click+=async delegate{await Atualizar();};
-                B("Native").Content=L("Energia do Windows   ↗","Windows power   ↗");
                 B("Native").Click+=delegate{pai.Abrir("ms-settings:powersleep");};
-                B("Done").Content=L("Fechar","Close");
-                B("Done").Click+=delegate{Tela.Close();};
-                B("Admin").Content=L("Abrir como administrador","Run as administrator");
-                if(Sistema.Admin)B("Admin").Visibility=Visibility.Collapsed;
-                B("Admin").Click+=delegate{Elevar=true;Tela.Close();};
-                Aba("Settings").Content=L("Ajustes","Settings");
-                Aba("Apps").Content=L("Planos por aplicativo","App power plans");
-                B("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
                 B("SelectApp").Click+=delegate{Adicionar();};
                 B("StartStop").Click+=delegate{IniciarParar();};
-                foreach(string id in new[]{"Settings","Apps","Devices"})Aba(id).Checked+=delegate{Mostrar();};
-                Tela.PreviewKeyDown+=async (s,e)=>{if(e.Key==Key.F5){e.Handled=true;await Atualizar();}};
-                Tela.KeyDown+=delegate(object s,KeyEventArgs e){if(e.Key==Key.Escape && !e.Handled)Tela.Close();};
+                foreach(string id in new[]{"Settings","Apps","Sensors","Devices"})Aba(id).Checked+=delegate{Mostrar();};
                 timer.Tick+=delegate{Observar();};
                 Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){
                     if(ocupado){e.Cancel=true;return;}
                     if(troca.Rodando)Parar();
                 };
                 Tela.Closed+=delegate{timer.Stop();};
-                Mostrar();
-                Tela.Loaded+=async delegate{await Atualizar();};
             }
 
+            internal bool EmSensores { get{return Aba("Sensors").IsChecked==true;} }
+            internal void Disco()
+            {
+                Aba("Sensors").IsChecked=true;
+                Item<ScrollViewer>("View").ScrollToTop();
+            }
             void Disponivel(bool livre)
             {
                 ocupado=!livre;
-                B("Admin").IsEnabled=livre && !troca.Rodando;
-                B("Refresh").IsEnabled=livre && !troca.Rodando;
                 B("Native").IsEnabled=livre && !troca.Rodando;
-                B("Done").IsEnabled=livre;
                 Item<Grid>("AppBar").IsEnabled=livre;
                 corpo.IsEnabled=livre;
+                pai.Habilitar();
+                pai.Rodape();
             }
-            async Task Atualizar()
-            {
-                if(ocupado || troca.Rodando)return;
-                Disponivel(false);
-                Texto("Hint",L("Atualizando o diagnóstico…","Refreshing diagnostics…"));
-                try{
-                    pai.dados=await Consulta.Ler();
-                    Mostrar();
-                }catch(Exception ex){Avisar(ex.Message);}
-                finally{Disponivel(true);}
-            }
+
             void Estado()
             {
                 var r=Pc.EnergiaCpu;
@@ -124,17 +83,24 @@ namespace WatchBits
                 Texto("Status",status);
                 Item<TextBlock>("Status").ToolTip=status;
             }
-            void Mostrar()
+            internal void Mostrar()
             {
                 corpo.Children.Clear();
                 Item<ScrollViewer>("View").ScrollToTop();
-                Texto("Computer",Pc.Processador+"   ·   "+Pc.Sistema);
+                B("Native").Content=L("Energia do Windows   ↗","Windows power   ↗");
+                Aba("Settings").Content=L("Ajustes","Settings");
+                Aba("Sensors").Content=L("Sensores","Sensors");
+                bool sensores=EmSensores;
+                B("Native").Visibility=sensores || Aba("Devices").IsChecked==true?Visibility.Collapsed:Visibility.Visible;
+                Aba("Apps").Content=L("Planos por aplicativo","App power plans");
+                B("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
                 Estado();
                 bool apps=Aba("Apps").IsChecked==true;
                 Item<Grid>("AppBar").Visibility=apps?Visibility.Visible:Visibility.Collapsed;
                 Texto("Hint",L("Backup por conta neste PC   ·   Restaure cada ajuste na mesma conta.",
                                "Local account backup   ·   Restore each setting from the same account."));
-                if(apps)Aplicativos();
+                if(sensores)MostrarSensores(Pc.Equipamento);
+                else if(apps)Aplicativos();
                 else if(Aba("Devices").IsChecked==true)Hardware();
                 else Ajustes();
             }
@@ -233,10 +199,73 @@ namespace WatchBits
                 string erro=null;
                 try{a.Aplicar(valor,restaurar);}
                 catch(Exception ex){erro=ex.Message;}
-                await Atualizar();
+                await pai.Atualizar();
                 view.ScrollToVerticalOffset(pos);
                 if(erro!=null)Avisar(erro);
                 else Texto("Hint",a.Nome+"   ·   "+L("Valor conferido","Verified")+"   ·   "+a.Reinicio);
+            }
+
+            void MostrarSensores(Equipamento pc)
+            {
+                Texto("Help",L("F5 atualiza os sensores disponíveis. A vida estimada indica a resistência de gravação restante e não prevê falhas.",
+                    "F5 refreshes available sensors. Estimated life indicates remaining write endurance and cannot predict failures."));
+                Texto("Hint",L("Consulta local   ·   O smartctl é opcional e só é executado após confirmação.",
+                    "Local readings   ·   smartctl is optional and runs only after confirmation."));
+                var s=pc.Saude;
+                Grupo(L("Unidade do Windows","Windows drive")+"    ·    "+pc.Modelo);
+                var g=Linha(1,1,0);
+                Em(g,0,Rotulo("Windows  ·  "+s.Estado(),true));
+                Em(g,1,Rotulo(s.Resumo(),true,s.Alerta?"#905300":"#007F9E"));
+                var smart=Acao(L("Selecionar smartctl.exe…","Choose smartctl.exe…"));
+                smart.IsEnabled=pc.SmartDisponivel;
+                smart.ToolTip=pc.SmartDisponivel?L("Opcional · smartmontools 7 ou mais recente","Optional · smartmontools 7 or newer"):
+                    L("Unidade física não confirmada.","Physical drive not confirmed.");
+                smart.Click+=async delegate{await LerSmart(pc);};
+                Em(g,2,smart);
+                string ausente=L("Sem leitura","Unavailable");
+                var linha=Linha(1,1,1);
+                Em(linha,0,Rotulo(L("Desgaste   ·   ","Wear   ·   ")+(s.DesgastePct.HasValue?s.DesgastePct+"%":ausente)));
+                Em(linha,1,Rotulo(L("Uso   ·   ","Power-on time   ·   ")+(s.Horas.HasValue?s.Horas+" h":ausente)));
+                Em(linha,2,Rotulo((s.Fonte??"Windows")+(s.AvisoNvme.HasValue?"   ·   NVMe 0x"+s.AvisoNvme.Value.ToString("X2"):"")));
+                Grupo(L("Temperaturas e ventoinhas","Temperatures and fans"));
+                foreach(var gpu in pc.Sensores.Where(x=>x.Origem=="NVML").GroupBy(x=>x.Nome.Split(new[]{"  ·  Fan "},StringSplitOptions.None)[0])){
+                    var gpuLinha=Linha(1.25,1.4,1);
+                    string valor=string.Join("     ",gpu.Select(x=>x.Nome.Substring(gpu.Key.Length).Trim(' ','·')+"  "+x.Leitura()));
+                    Em(gpuLinha,0,Rotulo(gpu.Key,true));
+                    Em(gpuLinha,1,Rotulo(valor.Trim(),true,"#007F9E"));
+                    Em(gpuLinha,2,Rotulo(gpu.Any(x=>x.Unidade!="°C")?L("NVML  ·  Alvo das ventoinhas","NVML  ·  Fan targets"):"NVML"));
+                }
+                foreach(var sensor in pc.Sensores.Where(x=>x.Origem!="NVML"))Dado(sensor.Nome,sensor.Leitura(),sensor.Origem);
+                if(!pc.Sensores.Any(x=>x.Origem!="NVML"))
+                    Dado(L("CPU e placa-mãe","CPU and motherboard"),ausente,
+                        L("Abra o LibreHardwareMonitor e use F5 para consultar os sensores publicados via WMI.",
+                          "Run LibreHardwareMonitor and press F5 to read its WMI sensors."));
+            }
+
+            async Task LerSmart(Equipamento pc)
+            {
+                if(ocupado || pai.ocupado || pc!=Pc.Equipamento || !pc.SmartDisponivel)return;
+                var seletor=new OpenFileDialog{Filter="smartctl.exe|smartctl.exe",FileName="smartctl.exe",CheckFileExists=true,Multiselect=false};
+                string pasta=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"smartmontools","bin");
+                if(Directory.Exists(pasta))seletor.InitialDirectory=pasta;
+                if(seletor.ShowDialog(Tela)!=true)return;
+                string arquivo=seletor.FileName;
+                if(!Confirmar(L("Execute somente uma cópia confiável. O programa usará as permissões atuais do WatchBits.",
+                            "Run only a trusted copy. It will use WatchBits' current privileges.")+"\n\n"+arquivo+
+                            " -j -a /dev/pd"+pc.DiscoWindows+"\n"+pc.Modelo+"\n\n"+
+                            L("F5 volta à leitura nativa.","F5 returns to native readings."),"smartmontools"))return;
+                Disponivel(false);
+                pai.mudando=true;
+                pai.Habilitar();
+                try{
+                    var resultado=await Task.Run(()=>SaudeUnidade.ConsultarSmart(pc,arquivo));
+                    if(pc==Pc.Equipamento){
+                        pc.Saude=resultado;
+                        pai.DadosPc(Pc);
+                        Mostrar();
+                    }
+                }catch(Exception ex){Avisar(ex.Message);}
+                finally{pai.mudando=false;Disponivel(true);}
             }
 
             void Hardware()
@@ -272,7 +301,7 @@ namespace WatchBits
                 Texto("Help",L("Escolha um plano instalado e associe um .exe. Na tomada, o programa em primeiro plano determina o plano. Ao sair dele ou usar bateria, o plano inicial volta.",
                     "Choose an installed plan and add an .exe. On AC the foreground app selects the plan. Leaving it or running on battery restores the starting plan."));
                 destinos.Clear();
-                if(Pc.EnergiaCpu!=null)destinos.AddRange(Pc.EnergiaCpu.Planos.Where(p=>p.Completo && p.Id!=Pc.EnergiaCpu.Ativo.Id));
+                if(Pc.EnergiaCpu!=null && Pc.EnergiaCpu.Ativo!=null)destinos.AddRange(Pc.EnergiaCpu.Planos.Where(p=>p.Completo && p.Id!=Pc.EnergiaCpu.Ativo.Id));
                 planos.ItemsSource=destinos.Select(p=>NomePlano(p.Nome)+" · "+p.Id.ToString().Substring(0,8)).ToArray();
                 planos.SelectedIndex=destinos.Count==0?-1:0;
                 planos.IsEnabled=B("SelectApp").IsEnabled=!troca.Rodando && destinos.Count>0;
@@ -324,7 +353,10 @@ namespace WatchBits
             {
                 try{
                     bool ac=System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Online;
-                    if(troca.Observar(TrocaApps.PrimeiroPlano(),ac))Estado();
+                    if(troca.Observar(TrocaApps.PrimeiroPlano(),ac)){
+                        Estado();
+                        pai.Texto("Plano").Text=NomePlano(troca.Atual.Nome);
+                    }
                 }catch(Exception ex){Parar();Avisar(ex.Message);}
             }
             void Parar()
@@ -342,7 +374,8 @@ namespace WatchBits
                 }catch{Texto("Hint",L("Atualize os dados com F5.","Refresh with F5."));}
                 Aba("Settings").IsEnabled=true;
                 Disponivel(true);
-                Mostrar();
+                pai.Exibir(Pc);
+                pai.Rodape();
             }
         }
     }

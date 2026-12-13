@@ -151,6 +151,8 @@ namespace WatchBits
         void Rotulos()
         {
             if(Sistema.Admin)Botao("Elevar").Content=T("Administrador");
+            Botao("Elevar").ToolTip=(Visual.EN?"Current account · ":"Conta atual · ")+Environment.UserDomainName+"\\"+Environment.UserName;
+            Botao("Elevar").SetValue(ToolTipService.ShowOnDisabledProperty,true);
             Botao("Salvar").ToolTip=Botao("Copiar").ToolTip=T("Na inicialização, o relatório inclui as linhas filtradas da lista atual.");
             Tabela.Columns[0].Header=T("Nome");
             Tabela.Columns[3].Header=T("Ajuste");
@@ -185,7 +187,10 @@ namespace WatchBits
             Texto("Plano").ToolTip=h.Plano;
             Texto("Gpu").Text=string.Join("\n",h.Placas.Select(T));
             Texto("Disco").Text=T(h.Unidade)+(h.Livre==""?"":"  ·  "+T(h.Livre));
-            Obter<StackPanel>("UnidadeBox").ToolTip=string.IsNullOrEmpty(h.Modelo)?null:h.Modelo;
+            Texto("DetalhesDisco").Text=Visual.EN?"Sensors   ›":"Sensores   ›";
+            Texto("SaudeDisco").Text=h.Saude.Resumo();
+            Texto("SaudeDisco").Foreground=Cor(h.Saude.Alerta?"Rever":h.Saude.SmartOk==true || h.Saude.EstadoWindows==0?"Ativo":"Incerto");
+            Botao("AbrirDisco").ToolTip=h.Modelo+"\n"+(Visual.EN?"Drive health, temperatures and fans":"Saúde do disco, temperaturas e ventoinhas");
             Texto("Tpm").Text=T(h.Tpm);
             Texto("Tpm").ToolTip=h.Tpm=="Não detectado" ? (Visual.EN?"Windows did not detect a TPM. It may be absent or disabled in firmware.":"O Windows não detectou um TPM. Ele pode estar ausente ou desativado no firmware.") : null;
             Texto("Boot").Text=T(h.SecureBoot);

@@ -21,6 +21,8 @@ namespace WatchBits
         public string Livre {get;set;}
         public Equipamento()
         {
+            Saude=new SaudeUnidade();
+            Sensores=new SensorPc[0];
             Memoria=SecureBoot=Tpm=Unidade="Sem dados";
             Placas=new[]{"Sem dados"};
             Modelo=Livre=TipoRam=MarcaPlaca="";
@@ -118,6 +120,7 @@ namespace WatchBits
         static Equipamento Disco()
         {
             var e=new Equipamento();
+            bool nvme=false;
             string raiz=Path.GetPathRoot(Environment.SystemDirectory);
             var volume=new DriveInfo(raiz);
             string unidade=raiz.Substring(0,2);
@@ -135,12 +138,20 @@ namespace WatchBits
                 if(uint.TryParse(disco["Number"],out indice))e.DiscoWindows=indice;
                 string midia="";
                 if(!new[]{"8","14","15","16"}.Contains(disco["BusType"]))try{
-                    var candidatos=Ler(Storage,"MSFT_PhysicalDisk","DeviceId,MediaType,UniqueId,FriendlyName,Size");
+                    var candidatos=Ler(Storage,"MSFT_PhysicalDisk","DeviceId,MediaType,UniqueId,FriendlyName,Size,HealthStatus");
                     var real=candidatos.SingleOrDefault(d=>disco["UniqueId"]!="" && d["UniqueId"]==disco["UniqueId"]);
                     if(real==null)real=candidatos.SingleOrDefault(d=>d["FriendlyName"]==disco["FriendlyName"]
                         && d["DeviceId"]==disco["Number"] && d["Size"]==disco["Size"]);
-                    if(real!=null)midia=real["MediaType"];
+                    if(real!=null){
+                        midia=real["MediaType"];
+                        e.Saude.IdFisico=real["DeviceId"];
+                        int estado;
+                        if(int.TryParse(real["HealthStatus"],out estado))e.Saude.EstadoWindows=estado;
+                    }
                 }catch(Exception){}
+                e.Saude.Direto=new[]{"3","7","10","11","17"}.Contains(disco["BusType"]);
+                nvme=disco["BusType"]=="17";
+                e.Saude.SSD=midia=="4" || (nvme && midia!="3");
                 string tipo=Tipo(disco["BusType"],midia);
                 double bytes;
                 string capacidade=double.TryParse(disco["Size"],out bytes) && bytes>0 ?
@@ -148,6 +159,10 @@ namespace WatchBits
                 e.Unidade=unidade+"   "+(tipo.Length>0?tipo:"Sem dados")+(capacidade!=""?"  ·  "+capacidade:"");
             }
             catch(Exception){}
+            try{
+                if(e.DiscoWindows.HasValue && nvme && Energia.SaudeNvme(e.DiscoWindows.Value,e.Saude))return e;
+                e.Saude.Contadores();
+            }catch(Exception){}
             return e;
         }
 
@@ -174,9 +189,11 @@ namespace WatchBits
             var gpu=Consultar(Graficos,new Equipamento());
             var tpm=Consultar(Tpm,"Sem dados");
             var boot=Consultar(Boot,"Sem dados");
+            var sensores=Consultar(SensorPc.Ler,new SensorPc[0]);
             var disco=Consultar(Disco,new Equipamento());
-            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao).ConfigureAwait(false);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores).ConfigureAwait(false);
             var e=disco.Result;
+            e.Sensores=sensores.Result;
             e.CacheL3MiB=Hardware30.CachesL3();
             e.Memoria=ram.Result.Memoria;
             e.TipoRam=ram.Result.TipoRam;

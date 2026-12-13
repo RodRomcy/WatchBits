@@ -102,7 +102,32 @@ class PainelTeste
         Verificar(p.Obter<ComboBox>("Filtro").SelectedIndex==2 && tabela.Items.Count==12,"Filtro preservado em inglês");
         p.Obter<RadioButton>("VerProtecoes").IsChecked=true;
         Verificar(p.Obter<Border>("Inicio").Visibility==Visibility.Collapsed,"Navegação");
-        Console.WriteLine("Interface, filtros, cancelamento e alternância simulada verificados.");
+        int janelas=Application.Current.Windows.Count;
+        p.Exibir(new Resultado{Equipamento=new Equipamento(),Sistema="Windows",Processador="CPU",
+            Areas=new[]{new Area("Defender",""),new Area("VBS",""),new Area("CPU",""),new Area("CFG","")}});
+        p.AbrirPagina("Tweaks");
+        var corpo=p.Obter<ContentControl>("CorpoTweaks");
+        var gamer=p.Obter<ContentControl>("CorpoGamer");
+        var controle=corpo.Content as FrameworkElement;
+        Verificar(controle!=null && corpo.Visibility==Visibility.Visible && p.Obter<Grid>("Protecao").Visibility==Visibility.Collapsed,
+            "Tweaks dentro do painel");
+        p.AbrirPagina("Gamer");
+        Verificar(corpo.Visibility==Visibility.Collapsed && gamer.Visibility==Visibility.Visible && gamer.Content is ScrollViewer,
+            "Gamer dentro do painel");
+        p.Obter<Button>("AbrirDisco").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(corpo.Visibility==Visibility.Visible && ((RadioButton)controle.FindName("Sensors")).IsChecked==true &&
+            gamer.Visibility==Visibility.Collapsed,"Atalho para sensores");
+        idioma.IsChecked=false;
+        tema.IsChecked=true;
+        p.MudarVisual(false);
+        Verificar(p.Obter<TextBlock>("DetalhesDisco").Text.Contains("Sensores") &&
+            ((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Tema e idioma na mesma aba");
+        ((RadioButton)controle.FindName("Apps")).IsChecked=true;
+        p.AbrirPagina("Gamer");
+        p.AbrirPagina("Tweaks");
+        Verificar(corpo.Content==controle && ((RadioButton)controle.FindName("Apps")).IsChecked==true,"Manter subaba de regras");
+        Verificar(Application.Current.Windows.Count==janelas,"Sem novas janelas na navegação");
+        Console.WriteLine("Interface, quatro páginas, sensores, idioma, filtros e alternância simulada verificados.");
     }
 
     [STAThread]

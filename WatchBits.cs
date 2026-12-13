@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.1.0.0")]
 
 namespace WatchBits
 {
@@ -89,7 +89,7 @@ namespace WatchBits
             Tela.PreviewKeyDown += async (s, e) => {
                 if (e.Key == Key.F5 && !ocupado && !mudando) { e.Handled = true; await Recarregar(); }
             };
-            Tela.Loaded += async delegate { await Atualizar();if(abrirTweaks){abrirTweaks=false;WindowsTweaks();} };
+            Tela.Loaded += async delegate { await Atualizar(); };
             Exibir(null);
             Aba(0).IsChecked = true;
         }
@@ -106,8 +106,7 @@ namespace WatchBits
         internal void Exibir(Resultado r)
         {
             dados = r;
-            Botao("AbrirEnergia").IsEnabled=r!=null;
-            Botao("Tweaks").IsEnabled=r!=null;
+            Habilitar();
             for (int i = 0; i < 4; i++)
             {
                 var a = r == null ? null : r.Areas[i];
@@ -120,10 +119,11 @@ namespace WatchBits
             if (r != null)
             {
                 DadosPc(r);
+                MostrarPagina();
                 Texto("Sistema").Text = r.Sistema;
                 Texto("Sistema").ToolTip = r.Sistema;
                 Texto("Cpu").Text = T(r.Processador);
-                Texto("Rodape").Text = T("Última consulta em ") + r.Instante;
+                Rodape();
             }
             Detalhar(atual);
         }
@@ -168,10 +168,11 @@ namespace WatchBits
         {
             if (ocupado) return;
             ocupado = true;
-            Obter<ProgressBar>("Progresso").Visibility = Visibility.Visible;
+            Habilitar();
             Botao("Atualizar").IsEnabled = Botao("Salvar").IsEnabled = Botao("Copiar").IsEnabled = false;
             Texto("Rodape").Text = T("Consulta em andamento…");
-            try { Exibir(await Consulta.Ler()); }
+            bool sucesso=false;
+            try { Exibir(await Consulta.Ler()); sucesso=true; }
             catch (Exception ex)
             {
                 Texto("Rodape").Text = T("Falha ao atualizar os resultados.");
@@ -181,6 +182,7 @@ namespace WatchBits
             {
                 ocupado = false;
                 Habilitar();
+                if(sucesso)Rodape();
             }
         }
 
@@ -229,7 +231,17 @@ namespace WatchBits
         public static int Main(string[] args)
         {
             bool pagina=args.Length==2 && args[0]=="--pagina";
-            if (args.Length != 0 && !pagina)
+            bool normal=args.Length==1 && args[0]=="--normal";
+            if (args.Length==0 && Sistema.PodeElevarNaConta())
+            {
+                try {
+                    using(var iniciado=Sistema.Elevar("Tab0"))
+                        if(iniciado!=null)return 0;
+                }
+                catch(System.ComponentModel.Win32Exception) { /* Cancelamento ou bloqueio pelo Windows. */ }
+                catch(UnauthorizedAccessException) {}
+            }
+            if (args.Length != 0 && !pagina && !normal)
             {
                 if (args.Length != 2 || args[0] != "--relatorio") return 2;
                 try

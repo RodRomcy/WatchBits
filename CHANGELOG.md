@@ -1,5 +1,19 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.1
+
+### English
+
+- Moved Windows Tweaks and Gamer into the main navigation. Save report is now in the footer. The Gamer summary and shortcuts work without starting PowerShell.
+- Added a launch-time elevation request for administrators with a linked token. Standard accounts retain their profile. Use `--normal` to skip the request.
+- Added a Windows drive shortcut to Sensors, native NVMe and Windows health information, estimated SSD endurance, optional smartctl JSON, and temperature and fan readings from NVML and available WMI monitors. TXT and JSON include the readings.
+
+### PT-BR
+
+- Windows Tweaks e Gamer agora abrem na área principal. Salvar relatório passou para o rodapé. O resumo e os atalhos do Gamer funcionam sem iniciar o PowerShell.
+- Contas administrativas com token vinculado recebem o pedido de elevação ao abrir. Contas padrão preservam o próprio perfil. Use `--normal` para pular o pedido.
+- O bloco da unidade do Windows abre Sensores. Inclui dados nativos de saúde do Windows e de NVMe, vida estimada do SSD, integração opcional com smartctl e leituras de temperatura e ventoinhas via NVML e monitores WMI. As leituras aparecem no TXT e no JSON.
+
 ## WatchBits 3.0
 
 ### English

@@ -94,9 +94,47 @@ class Cenarios
         Visual.EN=false;
     }
 
+    static void TestarSaude()
+    {
+        var s=new SaudeUnidade{SSD=true};
+        Verificar(!s.VidaEstimadaPct.HasValue && !s.SmartOk.HasValue && !s.Resumo().Contains("100%"),"Disco sem telemetria");
+        var buf=new byte[560];
+        Buffer.BlockCopy(new[]{48,48,3,2,2,0,40,512},0,buf,0,32);
+        Verificar(!s.LerNvme(buf,buf.Length),"Página NVMe vazia");
+        buf[49]=66; buf[50]=1; buf[53]=3; buf[176]=123;
+        Verificar(!s.LerNvme(buf,559),"Resposta incompleta");
+        buf[24]=0;
+        Verificar(!s.LerNvme(buf,560),"Deslocamento inválido");
+        buf[24]=40;
+        Verificar(s.LerNvme(buf,560) && s.SmartOk==true && s.TemperaturaC==49 && s.VidaEstimadaPct==97 && s.Horas==123,"Unidades e posição dos dados no NVMe");
+        buf[48]=4;buf[53]=118;
+        Verificar(s.LerNvme(buf,560) && s.Alerta && s.SmartOk==false && s.VidaEstimadaPct==0 && s.DesgastePct==118,"Desgaste além do limite e alerta");
+        const string ok="{\"smartctl\":{\"exit_status\":0},\"smart_status\":{\"passed\":true},\"temperature\":{\"current\":37},\"power_on_time\":{\"hours\":269},\"nvme_smart_health_information_log\":{\"percentage_used\":8}}";
+        var importado=new SaudeUnidade{SSD=true}.Importar(ok,0);
+        Verificar(importado.SmartOk==true && importado.VidaEstimadaPct==92 && importado.TemperaturaC==37 && importado.Horas==269,"JSON smartctl");
+        var hd=new SaudeUnidade().Importar(ok,0);
+        Verificar(!hd.VidaEstimadaPct.HasValue,"Não atribuir vida de SSD a um HDD");
+        var erro=new SaudeUnidade().Importar("{\"smartctl\":{\"exit_status\":8},\"smart_status\":{\"passed\":false}}",8);
+        Verificar(erro.SmartOk==false && erro.Alerta,"Falha SMART relatada com código não zero");
+        bool recusado=false;
+        try{hd.Importar(ok,2);}catch(System.IO.IOException){recusado=true;}
+        Verificar(recusado,"Erro de abertura não significa SMART válido");
+        var pc=new Equipamento{DiscoWindows=0};
+        Verificar(!pc.SmartDisponivel,"Sem acesso direto em volume composto");
+        pc.Saude=importado;pc.Saude.Direto=true;
+        Verificar(pc.SmartDisponivel,"Disco físico zero válido");
+        pc.DiscoWindows=256;
+        Verificar(!pc.SmartDisponivel,"Fora da faixa pdN");
+        Verificar(SensorPc.Valido(0,true) && !SensorPc.Valido(-1,true) && !SensorPc.Valido(double.NaN,false),"Fan parado e leituras inválidas");
+        pc.Sensores=new[]{new SensorPc{Nome="Fan 1",Unidade="RPM",Origem="Teste",Valor=950}};
+        var r=new Resultado{Equipamento=pc,Areas=new Area[0]};
+        Verificar(r.Json().Contains("\"VidaEstimadaPct\":92") && r.Texto().Contains("950 RPM"),"Sensores nos dois relatórios");
+    }
+
     public static void Main()
     {
         TestarRam();
+        TestarSaude();
         TestesPlanos.Rodar(Verificar);
         TestesWindows.Rodar(Verificar);
         var sem = new Dictionary<string,object>();

@@ -29,7 +29,7 @@ function Test-WatchBitsHash($Asset,[byte[]]$Bytes) {
 function Read-WatchBitsDownload([uri]$Uri,[int]$Limit,[switch]$Asset) {
     for ($i=0; $i -lt 4; $i++) {
         $request = [Net.HttpWebRequest]::Create($Uri)
-        $request.UserAgent = 'WatchBits-Windows/3.0'
+        $request.UserAgent = 'WatchBits-Windows/3.1'
         $request.Timeout = $request.ReadWriteTimeout = 15000
         $request.AllowAutoRedirect = $false
         $request.CachePolicy = [Net.Cache.RequestCachePolicy]::new([Net.Cache.RequestCacheLevel]::NoCacheNoStore)

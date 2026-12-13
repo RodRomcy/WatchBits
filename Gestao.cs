@@ -38,47 +38,23 @@ namespace WatchBits
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
             Botao("AbrirEnergia").Click += delegate { AbrirEnergia(); };
-            Botao("Tweaks").Click += delegate { WindowsTweaks(); };
-            Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
-            Botao("Gamer").Click += async delegate {
-                var botao=Botao("Gamer");
-                botao.IsEnabled=false;
-                botao.Content=Visual.EN?"Opening…":"Abrindo…";
-                try {
-                    // Atualize telas e energia sem esperar por uma nova varredura completa do PC.
-                    var sessao=await Inventario.SessaoGamer();
-                    if(!Tela.IsVisible)return;
-                    var leituraGamer=new Resultado { Areas=dados==null?null:dados.Areas, Equipamento=sessao };
-                    botao.Content="Gamer   ↗";
-                    bool irCpu;
-                    try { irCpu=await AbrirScript(false,leituraGamer); }
-                    catch(Exception ex) {
-                        if(!Tela.IsVisible)return;
-                        irCpu=MostrarGamerBasico(leituraGamer,ex.Message);
-                    }
-                    if(Tela.IsVisible){
-                        if(irCpu){
-                            Obter<RadioButton>("VerProtecoes").IsChecked=true;
-                            Aba(2).IsChecked=true;
-                            Tela.Activate();
-                        }
-                        if(!ocupado && !mudando && !carregando)await Atualizar();
-                    }
-                }
-                catch(Exception ex) { if(Tela.IsVisible)Avisar(ex); }
-                finally { botao.Content="Gamer   ↗"; botao.IsEnabled=true; }
+            Botao("AbrirDisco").Click += delegate {
+                AbrirPagina("Sensors");
             };
+            Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
             Botao("Contador").Click += delegate { Abrir(Path.Combine(Environment.SystemDirectory,"Taskmgr.exe")); };
             relogio.Interval=TimeSpan.FromSeconds(3);
             relogio.Tick += delegate { Contar(); };
             Tela.Loaded += delegate { Contar(); relogio.Start(); };
             Tela.Closed += delegate { relogio.Stop(); };
-            foreach(string pagina in new[]{"VerInicio","VerProtecoes"})
+            foreach(string pagina in new[]{"VerInicio","VerProtecoes","Tweaks","Gamer"})
                 Obter<RadioButton>(pagina).Checked+=async delegate {
-                    Obter<Grid>("Protecao").Visibility=EmInicio?Visibility.Collapsed:Visibility.Visible;
-                    Obter<Border>("Inicio").Visibility=EmInicio?Visibility.Visible:Visibility.Collapsed;
+                    Obter<Grid>("Protecao").Visibility=Visivel("VerProtecoes");
+                    Obter<Border>("Inicio").Visibility=Visivel("VerInicio");
+                    Obter<ContentControl>("CorpoTweaks").Visibility=Visivel("Tweaks");
+                    Obter<ContentControl>("CorpoGamer").Visibility=Visivel("Gamer");
                     if(EmInicio) await CarregarLista(false);
-                    else { geracao++; carregando=false; Habilitar(); Rodape(); }
+                    else { geracao++; carregando=false; MostrarPagina(); Habilitar(); Rodape(); }
                 };
             foreach(string origem in new[]{"Apps","Serv","Agend"})
                 Obter<RadioButton>(origem).Checked+=async delegate { if(EmInicio) await CarregarLista(true); };
@@ -105,58 +81,23 @@ namespace WatchBits
             Botao("Contador").Content=n.HasValue ? n+(Visual.EN?" processes   ↗":" processos   ↗") : T("Gerenciador de Tarefas   ↗");
         }
 
-        static string ResumoCpuGamer(Resultado leitura)
+        Visibility Visivel(string id)
         {
-            if(leitura==null || leitura.Areas==null || leitura.Areas.Length<4)return "";
-            return T(leitura.Areas[2].Nome)+"  ·  "+T(leitura.Areas[2].Estado)+"      /      CFG  ·  "+T(leitura.Areas[3].Estado);
+            return Obter<RadioButton>(id).IsChecked==true?Visibility.Visible:Visibility.Collapsed;
         }
-
-        // Atalhos nativos continuam disponíveis quando o PC não permite iniciar scripts.
-        bool MostrarGamerBasico(Resultado leitura,string motivo)
+        void MostrarPagina()
         {
-            var area=SystemParameters.WorkArea;
-            var conteudo=new StackPanel { Margin=new Thickness(22) };
-            var janela=new Window {
-                Owner=Tela, Icon=Tela.Icon, Title="WatchBits  ·  Windows Gamer",
-                FontFamily=Tela.FontFamily, FontSize=14, Foreground=Tela.Foreground, Background=Tela.Background,
-                Width=Math.Min(660,area.Width), MaxHeight=area.Height, SizeToContent=SizeToContent.Height,
-                WindowStartupLocation=WindowStartupLocation.CenterOwner,
-                Content=new ScrollViewer { Content=conteudo, VerticalScrollBarVisibility=ScrollBarVisibility.Auto }
-            };
-            Visual.Recursos(janela);
-            conteudo.Children.Add(new TextBlock { Text="Windows Gamer", FontSize=23, FontWeight=FontWeights.SemiBold });
-            var info=new TextBlock { TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,16) };
-            info.Text=Visual.EN?"Basic mode. You can still check status and open Windows settings.":"Modo básico. Você ainda pode consultar o estado e abrir as configurações do Windows.";
-            conteudo.Children.Add(info);
-            var h=leitura==null?null:leitura.Equipamento;
-            if(h!=null){
-                conteudo.Children.Add(new TextBlock { Text=NomePlano(h.Plano)+"   "+string.Join("  /  ",h.Telas), TextWrapping=TextWrapping.Wrap });
+            if(dados==null)return;
+            if(Visivel("Tweaks")==Visibility.Visible){
+                if(tweaks==null)tweaks=new JanelaTweaks(this);
+                if(abrirSensores){abrirSensores=false;tweaks.Disco();}
+                tweaks.Mostrar();
             }
-            if(leitura!=null && leitura.Areas!=null && leitura.Areas.Length>=4)
-                conteudo.Children.Add(new TextBlock { Text="VBS  ·  "+T(leitura.Areas[1].Estado)+"      /      "+ResumoCpuGamer(leitura), TextWrapping=TextWrapping.Wrap });
-            var atalhos=new WrapPanel { Margin=new Thickness(0,16,0,8) };
-            conteudo.Children.Add(atalhos);
-            Action<string,string,Action> adicionar=(pt,en,acao)=>{
-                var botao=new Button { Content=Visual.EN?en:pt, Style=(Style)Tela.FindResource("Compacto"), Margin=new Thickness(0,0,8,8) };
-                botao.Click+=delegate{acao();};
-                atalhos.Children.Add(botao);
-            };
-            adicionar("Modo de Jogo","Game Mode",()=>Abrir("ms-settings:gaming-gamemode"));
-            adicionar("Gráficos","Graphics",()=>Abrir("ms-settings:display-advancedgraphics"));
-            adicionar("Telas","Displays",()=>Abrir("ms-settings:display-advanced"));
-            adicionar("Capturas","Captures",()=>Abrir("ms-settings:gaming-gamedvr"));
-            adicionar("Energia","Power",()=>Abrir(Path.Combine(Environment.SystemDirectory,"powercfg.cpl")));
-            adicionar("Isolamento do núcleo","Core isolation",()=>Abrir("windowsdefender://coreisolation"));
-            adicionar("CFG por aplicativo","Per-app CFG",()=>Abrir("windowsdefender://exploitprotection"));
-            adicionar("Revisar mitigações de CPU →","Review CPU mitigations →",()=>janela.DialogResult=true);
-            conteudo.Children.Add(new Expander {
-                Header=Visual.EN?"Why is the full panel unavailable?":"Por que o painel completo não abriu?",
-                Content=new TextBlock { Text=motivo, TextWrapping=TextWrapping.Wrap, Margin=new Thickness(0,8,0,0) }
-            });
-            return janela.ShowDialog()==true;
+            if(Visivel("Gamer")==Visibility.Visible)MostrarGamer();
         }
+        bool Automatico { get {return tweaks!=null && tweaks.Automatico;} }
 
-        internal static async Task<bool> AbrirScript(bool cpu,Resultado leitura=null)
+        internal static async Task<string> AbrirScript(bool cpu,string capturas=null)
         {
             var exe=Assembly.GetExecutingAssembly();
             string nome=cpu ? "WatchBits-CPU.ps1" : "Windows-Gamer.ps1";
@@ -190,23 +131,26 @@ namespace WatchBits
                     inicio.EnvironmentVariables["WATCHBITS_UI_LANG"]=Visual.EN?"en":"pt";
                     inicio.EnvironmentVariables["WATCHBITS_UI_THEME"]=Visual.Dark?"dark":"light";
                     if(!cpu){
-                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ORIGEM"]="WatchBits";
-                        inicio.EnvironmentVariables["WATCHBITS_GAMER_CPU"]=ResumoCpuGamer(leitura);
-                        var h=leitura==null?null:leitura.Equipamento;
-                        inicio.EnvironmentVariables["WATCHBITS_GAMER_TELAS"]=h==null?"":string.Join("     /     ",h.Telas);
-                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ENERGIA"]=h==null?"":NomePlano(h.Plano);
+                        inicio.EnvironmentVariables["WATCHBITS_GAMER_ORIGEM"]="PainelIntegrado";
+                        inicio.EnvironmentVariables.Remove("WATCHBITS_CSV");
+                        if(capturas!=null){
+                            inicio.Arguments+=" -Modo Comparar";
+                            inicio.EnvironmentVariables["WATCHBITS_CSV"]=capturas;
+                            inicio.RedirectStandardOutput=true;
+                            inicio.StandardOutputEncoding=Encoding.UTF8;
+                        }
                     }
                     using(var processo=Process.Start(inicio))
                     {
+                        var saida=inicio.RedirectStandardOutput?processo.StandardOutput.ReadToEndAsync():Task.FromResult("");
                         string erro=await processo.StandardError.ReadToEndAsync();
                         await Task.Run(()=>processo.WaitForExit());
-                        if(!cpu && processo.ExitCode==24)return true;
                         if(processo.ExitCode!=0){
                             if(erro.Contains("PSSecurityException") || erro.Contains("UnauthorizedAccess"))
                                 throw new IOException(Visual.EN?"Windows PowerShell blocked the script. Check permissions and the execution policy on this PC.":"O Windows PowerShell bloqueou o script. Confira as permissões e a política de execução deste PC.");
                             throw new IOException((Visual.EN?"Windows PowerShell could not open the panel.\n":"O Windows PowerShell não conseguiu abrir o painel.\n")+erro.Trim());
                         }
-                        return false;
+                        return (await saida).Trim();
                     }
                 }
             }
@@ -218,6 +162,7 @@ namespace WatchBits
         private void Rodape()
         {
             Texto("Rodape").Text=carregando || ocupado ? T("Consultando o Windows…") :
+                Automatico ? (Visual.EN?"App power plans active":"Planos por aplicativo ativos") :
                 EmInicio ? T("Lista atualizada em ")+instanteLista :
                 dados!=null ? T("Última consulta em ")+dados.Instante : T("Consulta indisponível.");
         }
@@ -231,7 +176,12 @@ namespace WatchBits
             Obter<WrapPanel>("Comandos").IsEnabled=livre;
             Obter<Border>("Inicio").IsEnabled=!mudando;
             Obter<RadioButton>("VerProtecoes").IsEnabled=Obter<RadioButton>("VerInicio").IsEnabled=!mudando;
-            Botao("Elevar").IsEnabled=!Sistema.Admin && !mudando;
+            bool pronto=dados!=null && !mudando;
+            Obter<RadioButton>("Gamer").IsEnabled=Obter<RadioButton>("Tweaks").IsEnabled=pronto;
+            Botao("AbrirDisco").IsEnabled=pronto;
+            Botao("AbrirEnergia").IsEnabled=pronto && livre && !Automatico;
+            Obter<ContentControl>("CorpoTweaks").IsEnabled=Obter<ContentControl>("CorpoGamer").IsEnabled=livre;
+            Botao("Elevar").IsEnabled=!Sistema.Admin && !mudando && !Automatico;
         }
 
         private async Task Recarregar()
@@ -250,20 +200,35 @@ namespace WatchBits
         private void Elevar(){Elevar(null);}
         private void Elevar(string destino)
         {
-            if(Sistema.Admin) return;
+            if(Sistema.Admin || Automatico || mudando) return;
             try {
-                string pagina=destino??(EmInicio ? (Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps") : "Tab"+atual);
-                var p=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,"--pagina "+pagina)
-                    { UseShellExecute=true, Verb="runas", WorkingDirectory=Environment.SystemDirectory });
+                if(!Sistema.PodeElevarNaConta() && !Perguntar(Visual.EN?"Administrator account":"Conta de administrador",
+                    Visual.EN?"Using different credentials will show that account's startup apps and preferences. Continue?":
+                    "Usar outra conta mostrará os aplicativos de inicialização e as preferências dela. Continuar?"))return;
+                string pagina=destino;
+                if(pagina==null){
+                    if(Visivel("Tweaks")==Visibility.Visible)pagina=tweaks!=null && tweaks.EmSensores?"Sensors":"Tweaks";
+                    else if(Visivel("Gamer")==Visibility.Visible)pagina="Gamer";
+                    else if(EmInicio)pagina=Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps";
+                    else pagina="Tab"+atual;
+                }
+                var p=Sistema.Elevar(pagina);
                 if(p!=null) { p.Dispose(); Tela.Close(); }
             }
             catch(Win32Exception ex) { if(ex.NativeErrorCode!=1223) Avisar(ex); }
             catch(Exception ex) { Avisar(ex); }
         }
 
+        bool abrirSensores;
         internal void AbrirPagina(string id)
         {
-            if(id=="Tweaks"){if(dados!=null)WindowsTweaks();else abrirTweaks=true;return;}
+            if(id=="Sensors"){
+                abrirSensores=true;
+                if(Visivel("Tweaks")==Visibility.Visible)MostrarPagina();
+                else Obter<RadioButton>("Tweaks").IsChecked=true;
+                return;
+            }
+            if(id=="Tweaks" || id=="Gamer"){Obter<RadioButton>(id).IsChecked=true;return;}
             if(id=="Serv" || id=="Agend" || id=="Apps")
             {
                 Obter<RadioButton>(id).IsChecked=true;
