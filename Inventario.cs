@@ -21,6 +21,7 @@ namespace WatchBits
         public string Livre {get;set;}
         public Equipamento()
         {
+            Discos=new DiscoPc[0];
             Saude=new SaudeUnidade();
             Sensores=new SensorPc[0];
             Memoria=SecureBoot=Tpm=Unidade="Sem dados";
@@ -117,59 +118,10 @@ namespace WatchBits
             return (formato+" "+conexao).Trim();
         }
 
-        static Equipamento Disco()
-        {
-            var e=new Equipamento();
-            bool nvme=false;
-            string raiz=Path.GetPathRoot(Environment.SystemDirectory);
-            var volume=new DriveInfo(raiz);
-            string unidade=raiz.Substring(0,2);
-            e.Unidade=unidade+"  ·  Sem dados";
-            e.Livre=(volume.AvailableFreeSpace/1073741824.0).ToString("0")+" GB livres";
-            try
-            {
-                var particao=Ler(Storage,"MSFT_Partition","DriveLetter,DiskNumber")
-                    .SingleOrDefault(p=>p["DriveLetter"].Equals(raiz.Substring(0,1),StringComparison.OrdinalIgnoreCase));
-                if(particao==null) return e;
-                var disco=Ler(Storage,"MSFT_Disk","Number,BusType,FriendlyName,Size,UniqueId").SingleOrDefault(d=>d["Number"]==particao["DiskNumber"]);
-                if(disco==null) return e;
-                e.Modelo=disco["FriendlyName"];
-                uint indice;
-                if(uint.TryParse(disco["Number"],out indice))e.DiscoWindows=indice;
-                string midia="";
-                if(!new[]{"8","14","15","16"}.Contains(disco["BusType"]))try{
-                    var candidatos=Ler(Storage,"MSFT_PhysicalDisk","DeviceId,MediaType,UniqueId,FriendlyName,Size,HealthStatus");
-                    var real=candidatos.SingleOrDefault(d=>disco["UniqueId"]!="" && d["UniqueId"]==disco["UniqueId"]);
-                    if(real==null)real=candidatos.SingleOrDefault(d=>d["FriendlyName"]==disco["FriendlyName"]
-                        && d["DeviceId"]==disco["Number"] && d["Size"]==disco["Size"]);
-                    if(real!=null){
-                        midia=real["MediaType"];
-                        e.Saude.IdFisico=real["DeviceId"];
-                        int estado;
-                        if(int.TryParse(real["HealthStatus"],out estado))e.Saude.EstadoWindows=estado;
-                    }
-                }catch(Exception){}
-                e.Saude.Direto=new[]{"3","7","10","11","17"}.Contains(disco["BusType"]);
-                nvme=disco["BusType"]=="17";
-                e.Saude.SSD=midia=="4" || (nvme && midia!="3");
-                string tipo=Tipo(disco["BusType"],midia);
-                double bytes;
-                string capacidade=double.TryParse(disco["Size"],out bytes) && bytes>0 ?
-                    (bytes>=1e12 ? (bytes/1e12).ToString("0.##")+" TB" : (bytes/1e9).ToString("0")+" GB"):"";
-                e.Unidade=unidade+"   "+(tipo.Length>0?tipo:"Sem dados")+(capacidade!=""?"  ·  "+capacidade:"");
-            }
-            catch(Exception){}
-            try{
-                if(e.DiscoWindows.HasValue && nvme && Energia.SaudeNvme(e.DiscoWindows.Value,e.Saude))return e;
-                e.Saude.Contadores();
-            }catch(Exception){}
-            return e;
-        }
-
-        static async Task<T> Consultar<T>(Func<T> ler,T padrao)
+        static async Task<T> Consultar<T>(Func<T> ler,T padrao,int prazo=8500)
         {
             var tarefa=Task.Run(()=>{try{return ler();}catch(Exception){return padrao;}});
-            return await Task.WhenAny(tarefa,Task.Delay(8500)).ConfigureAwait(false)==tarefa ? tarefa.Result : padrao;
+            return await Task.WhenAny(tarefa,Task.Delay(prazo)).ConfigureAwait(false)==tarefa ? tarefa.Result : padrao;
         }
 
         internal static async Task<Equipamento> SessaoGamer()
@@ -191,12 +143,17 @@ namespace WatchBits
             var boot=Consultar(Boot,"Sem dados");
             var monitor=Consultar(MonitorIntegrado.Consultar,new LeituraMonitor());
             var sensores=Consultar(SensorPc.Ler,new SensorPc[0]);
-            var disco=Consultar(Disco,new Equipamento());
-            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,monitor).ConfigureAwait(false);
+            var disco=DiscosLocais();
+            var reinicio=Consultar<bool?>(PedeReinicio,null,2500);
+            var pawn=Consultar(EstadoDriver,"Unknown",2500);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,monitor,reinicio,pawn).ConfigureAwait(false);
             var e=disco.Result;
             e.Sensores=SensorPc.Mesclar(monitor.Result,sensores.Result);
             e.MonitorIntegrado=monitor.Result.Ativo;
             e.PawnIO=monitor.Result.PawnIO;
+            e.EstadoPawnIO=pawn.Result;
+            e.MinutosLigado=(long)(GetTickCount64()/60000);
+            e.ReinicioWindowsUpdate=reinicio.Result;
             e.CacheL3MiB=Hardware30.CachesL3();
             e.Memoria=ram.Result.Memoria;
             e.TipoRam=ram.Result.TipoRam;

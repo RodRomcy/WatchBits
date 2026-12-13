@@ -19,12 +19,12 @@ exit /b 1
 :compilar
 set "watchBitsTarget=/target:winexe /out:WatchBits.exe /win32icon:WatchBits.ico"
 if /i "%~1"=="portatil" (
-    if not exist "bin\3.2" mkdir "bin\3.2"
-    set "watchBitsTarget=/target:winexe /out:bin\3.2\WatchBits.exe /win32icon:WatchBits.ico"
+    if not exist "bin\3.3" mkdir "bin\3.3"
+    set "watchBitsTarget=/target:winexe /out:bin\3.3\WatchBits.exe /win32icon:WatchBits.ico"
 )
 if /i "%~1"=="testes" set "watchBitsTarget=/target:exe /main:Cenarios /out:testes\Cenarios.exe"
-set "watchBitsFiles=Nucleo.cs Consulta.cs Processador.cs Protecoes.cs Resultado.cs WatchBits.cs Visual.cs Video.cs DriverVideo.cs Inventario.cs Canais.cs Detalhes.cs Energia.cs DiagnosticoEnergia.cs ParametrosEnergia.cs PerfisEnergia.cs PainelEnergia.cs WinUtil.cs Sistema.cs Arranque.cs Tarefas.cs Servicos.cs Gestao.cs"
-set "watchBitsFiles=%watchBitsFiles% OperacaoPlano.cs EditorEnergia.cs Hardware30.cs AjustesWindows.cs TrocaApps.cs JanelaTweaks.cs Gamer.cs Sensores.cs Saude.cs MonitorIntegrado.cs Ferramentas.cs"
+set "watchBitsFiles=Nucleo.cs Consulta.cs Processador.cs Protecoes.cs Resultado.cs WatchBits.cs Visual.cs Video.cs DriverVideo.cs Inventario.cs Discos.cs VisaoGeral.cs Canais.cs Detalhes.cs Energia.cs DiagnosticoEnergia.cs ParametrosEnergia.cs PerfisEnergia.cs PainelEnergia.cs WinUtil.cs Sistema.cs Arranque.cs Tarefas.cs Servicos.cs Gestao.cs"
+set "watchBitsFiles=%watchBitsFiles% OperacaoPlano.cs EditorEnergia.cs Hardware30.cs AjustesWindows.cs TrocaApps.cs EnergiaApps.cs JanelaTweaks.cs Gamer.cs Sensores.cs Saude.cs MonitorIntegrado.cs Ferramentas.cs"
 if /i "%~1"=="testes" set "watchBitsFiles=%watchBitsFiles% testes\Cenarios.cs testes\Planos.cs testes\Windows30.cs"
 if /i "%~1"=="interface" set "watchBitsTarget=/target:exe /main:PainelTeste /out:testes\PainelTeste.exe"
 if /i "%~1"=="interface" set "watchBitsFiles=%watchBitsFiles% testes\PainelTeste.cs"

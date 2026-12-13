@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.2.0.0")]
+[assembly: AssemblyVersion("3.3.0.0")]
 
 namespace WatchBits
 {
@@ -121,7 +121,6 @@ namespace WatchBits
                 DadosPc(r);
                 MostrarPagina();
                 Texto("Sistema").Text = r.Sistema;
-                Texto("Sistema").ToolTip = r.Sistema;
                 Texto("Cpu").Text = T(r.Processador);
                 Rodape();
             }

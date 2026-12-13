@@ -1,5 +1,21 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.3
+
+### English
+
+- Moved foreground app rules to **Power & CPU → By app**. The session continues when the editor closes. Windows Power Mode stays in Windows Tweaks.
+- Added uptime, Windows Update restart requests, BIOS and graphics driver dates, low space warnings and health alerts to the fixed overview.
+- Added two lines per disk on hover, disk details in Sensors and reports, and a shared on-demand smartctl reading for secondary SATA drives. Partial readings carry a warning.
+- Show the existing PawnIO driver state when available. The portable executable installs no drivers.
+
+### PT-BR
+
+- Reúne as regras por aplicativo em **Energia e CPU → Por aplicativo**. A sessão continua ao fechar o editor. O modo de energia do Windows permanece em Windows Tweaks.
+- Acrescenta ao resumo fixo o tempo ligado, pedidos de reinício do Windows Update, datas da BIOS e do driver de vídeo, alertas de pouco espaço e avisos de saúde.
+- Mostra duas linhas por disco ao passar o mouse, inclui os discos em Sensores e nos relatórios e compartilha a leitura sob demanda do smartctl para SATA secundário. Sinaliza leituras parciais.
+- Informa o estado do PawnIO existente quando disponível. O executável portátil não instala drivers.
+
 ## WatchBits 3.2
 
 ### English

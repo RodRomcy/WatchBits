@@ -75,6 +75,7 @@ namespace WatchBits
             sb.AppendLine("WatchBits    /    "+T("Proteções do Windows").ToUpperInvariant());
             sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
             var h=Equipamento??new Equipamento();
+            if(h.MinutosLigado.HasValue)sb.AppendLine(h.Tempo()+"    "+h.Reinicio());
             if(h.CacheL3MiB!=null)sb.AppendLine(Hardware30.Topologia(Processador,h.CacheL3MiB));
             sb.AppendLine(T("Placa-mãe e BIOS")+"    "+h.MarcaPlaca+"  "+T(h.PlacaMae)+"  ·  "+T(h.Bios));
             sb.AppendLine(T("Memória RAM")+"    "+h.ResumoRam());
@@ -89,6 +90,11 @@ namespace WatchBits
             sb.AppendLine("    "+h.Saude.Resumo()+"    "+h.Saude.Fonte);
             if(h.Saude.Horas!=null)sb.AppendLine("    "+(Visual.EN?"Power-on hours":"Horas de uso")+"    "+h.Saude.Horas);
             if(h.Saude.DesgastePct!=null)sb.AppendLine("    "+(Visual.EN?"Wear":"Desgaste")+"    "+h.Saude.DesgastePct+"%");
+            foreach(var disco in h.Discos){
+                sb.AppendLine("    "+disco.Linha1());
+                sb.AppendLine("    "+disco.Linha2());
+            }
+            sb.AppendLine("PawnIO    "+h.Pawn());
             foreach(var sensor in h.Sensores)sb.AppendLine("    "+sensor.Nome+"    "+sensor.Leitura()+"    "+sensor.Origem);
             sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));
             sb.AppendLine(T("Processos na consulta")+"    " + (Processos.HasValue ? Processos.ToString() : T("Sem dados")));

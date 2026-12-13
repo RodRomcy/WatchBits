@@ -37,6 +37,7 @@ namespace WatchBits
             Botao("Elevar").IsEnabled=!Sistema.Admin;
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
+            PrepararSessao();
             Botao("AbrirEnergia").Click += delegate { AbrirEnergia(); };
             Botao("AbrirDisco").Click += delegate {
                 AbrirPagina("Sensors");
@@ -95,7 +96,7 @@ namespace WatchBits
             }
             if(Visivel("Gamer")==Visibility.Visible)MostrarGamer();
         }
-        bool Automatico { get {return tweaks!=null && tweaks.Automatico;} }
+        bool Automatico { get {return troca.Rodando;} }
 
         internal static async Task<string> AbrirScript(bool cpu,string capturas=null)
         {
@@ -179,7 +180,7 @@ namespace WatchBits
             bool pronto=dados!=null && !mudando;
             Obter<RadioButton>("Gamer").IsEnabled=Obter<RadioButton>("Tweaks").IsEnabled=pronto;
             Botao("AbrirDisco").IsEnabled=pronto;
-            Botao("AbrirEnergia").IsEnabled=pronto && livre && !Automatico;
+            Botao("AbrirEnergia").IsEnabled=pronto && livre;
             Obter<ContentControl>("CorpoTweaks").IsEnabled=Obter<ContentControl>("CorpoGamer").IsEnabled=livre;
             Botao("Elevar").IsEnabled=!Sistema.Admin && !mudando && !Automatico;
         }

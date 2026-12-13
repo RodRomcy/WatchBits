@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
-using System.Windows.Threading;
 using Microsoft.Win32;
 
 namespace WatchBits
@@ -20,13 +19,8 @@ namespace WatchBits
         {
             readonly FrameworkElement raiz;
             Window Tela { get{return pai.Tela;} }
-            internal bool Automatico {get{return troca.Rodando;}}
             readonly Painel pai;
             readonly StackPanel corpo;
-            readonly ComboBox planos;
-            readonly TrocaApps troca=new TrocaApps();
-            readonly DispatcherTimer timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
-            readonly List<PlanoLido> destinos=new List<PlanoLido>();
             bool ocupado;
             Resultado Pc {get{return pai.dados;}}
             static string L(string pt,string en){return LeituraEnergia.L(pt,en);}
@@ -45,24 +39,16 @@ namespace WatchBits
                 using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("WindowsTweaks.xaml"))raiz=(FrameworkElement)XamlReader.Load(s);
                 pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
                 corpo=Item<StackPanel>("Body");
-                planos=Item<ComboBox>("AppPlan");
                 B("Licenses").Click+=delegate{
-                    var destino=new SaveFileDialog{FileName="WatchBits-3.2-Licenses.zip",Filter="ZIP|*.zip",
+                    var destino=new SaveFileDialog{FileName="WatchBits-3.3-Licenses.zip",Filter="ZIP|*.zip",
                         OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
                     if(destino.ShowDialog(Tela)!=true)return;
                     try{Ferramentas.Licencas(destino.FileName);}
                     catch(Exception ex){Avisar(ex.Message);}
                 };
                 B("Native").Click+=delegate{pai.Abrir("ms-settings:powersleep");};
-                B("SelectApp").Click+=delegate{Adicionar();};
-                B("StartStop").Click+=delegate{IniciarParar();};
-                foreach(string id in new[]{"Settings","Apps","Sensors","Devices"})Aba(id).Checked+=delegate{Mostrar();};
-                timer.Tick+=delegate{Observar();};
-                Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){
-                    if(ocupado){e.Cancel=true;return;}
-                    if(troca.Rodando)Parar();
-                };
-                Tela.Closed+=delegate{timer.Stop();};
+                foreach(string id in new[]{"Settings","Sensors","Devices"})Aba(id).Checked+=delegate{Mostrar();};
+                Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(ocupado)e.Cancel=true;};
             }
 
             internal bool EmSensores { get{return Aba("Sensors").IsChecked==true;} }
@@ -74,8 +60,7 @@ namespace WatchBits
             void Disponivel(bool livre)
             {
                 ocupado=!livre;
-                B("Native").IsEnabled=livre && !troca.Rodando;
-                Item<Grid>("AppBar").IsEnabled=livre;
+                B("Native").IsEnabled=livre && !pai.Automatico;
                 corpo.IsEnabled=livre;
                 pai.Habilitar();
                 pai.Rodape();
@@ -84,8 +69,8 @@ namespace WatchBits
             void Estado()
             {
                 var r=Pc.EnergiaCpu;
-                string nome=troca.Rodando?troca.Atual.Nome:Pc.Equipamento.Plano;
-                string status=troca.Rodando?L("Automático   ·   ","Automatic   ·   ")+NomePlano(nome):
+                string nome=pai.Automatico?pai.troca.Atual.Nome:Pc.Equipamento.Plano;
+                string status=pai.Automatico?L("Automático   ·   ","Automatic   ·   ")+NomePlano(nome):
                     NomePlano(nome)+"   ·   "+L("Efetivo · ","Effective · ")+(r==null?"—":r.Modo());
                 Texto("Status",status);
                 Item<TextBlock>("Status").ToolTip=status;
@@ -101,15 +86,11 @@ namespace WatchBits
                 B("Licenses").Visibility=sensores?Visibility.Visible:Visibility.Collapsed;
                 B("Licenses").Content=L("Licenças…","Licenses…");
                 B("Native").Visibility=sensores || Aba("Devices").IsChecked==true?Visibility.Collapsed:Visibility.Visible;
-                Aba("Apps").Content=L("Planos por aplicativo","App power plans");
-                B("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
+                B("Native").IsEnabled=!pai.Automatico;
                 Estado();
-                bool apps=Aba("Apps").IsChecked==true;
-                Item<Grid>("AppBar").Visibility=apps?Visibility.Visible:Visibility.Collapsed;
                 Texto("Hint",L("Backup por conta neste PC   ·   Restaure cada ajuste na mesma conta.",
                                "Local account backup   ·   Restore each setting from the same account."));
                 if(sensores)MostrarSensores(Pc.Equipamento);
-                else if(apps)Aplicativos();
                 else if(Aba("Devices").IsChecked==true)Hardware();
                 else Ajustes();
             }
@@ -152,6 +133,8 @@ namespace WatchBits
                                "Each change needs confirmation. Current shows the saved preference. Windows may apply a different effective mode."));
                 var lista=AjusteWindows.Lista(Pc.Equipamento);
                 foreach(var a in lista){
+                    if(pai.Automatico && (a.Id=="PowerAC" || a.Id=="PowerDC"))
+                        a.Restricao=L("Pare a sessão em Energia e CPU","Stop the session in Power & CPU");
                     if(a.Id=="PowerAC")Grupo("Windows Power Mode");
                     if(a.Id=="GameMode")Grupo(L("Jogos e processamento","Gaming and processing"));
                     if(a.Id=="Edge")Grupo(L("Aplicativos e aparência","Apps and appearance"));
@@ -197,7 +180,7 @@ namespace WatchBits
 
             async Task Mudar(AjusteWindows a,string valor,bool restaurar)
             {
-                if(ocupado || troca.Rodando)return;
+                if(ocupado || (pai.Automatico && (a.Id=="PowerAC" || a.Id=="PowerDC")))return;
                 var texto=a.Nome+"    "+a.Texto(a.Atual)+"   →   "+a.Texto(valor)+"\n\n"+a.Nota+"\n"+a.Reinicio+"\n"+
                     (a.Maquina?L("Afeta todos os usuários deste computador.","Affects all users of this PC."):
                        L("Aplica-se à conta atual.","Applies to this account."));
@@ -214,12 +197,17 @@ namespace WatchBits
                 else Texto("Hint",a.Nome+"   ·   "+L("Valor conferido","Verified")+"   ·   "+a.Reinicio);
             }
 
+            readonly Dictionary<DiscoPc,ContentControl> secundarios=new Dictionary<DiscoPc,ContentControl>();
+            internal void AtualizarDiscos()
+            {
+                foreach(var par in secundarios)par.Value.Content=DetalheDisco(par.Key);
+            }
             void MostrarSensores(Equipamento pc)
             {
                 Texto("Help",L("F5 atualiza os sensores. A vida estimada indica a resistência de gravação restante. O smartctl faz uma leitura independente.",
                     "F5 refreshes the sensors. Estimated life measures remaining write endurance. smartctl provides a second reading."));
                 string lhm=pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable");
-                string pawn=pc.PawnIO==true?L("detectado","detected"):pc.PawnIO==false?L("não detectado","not detected"):L("sem leitura","unknown");
+                string pawn=pc.Pawn();
                 Texto("Hint","LibreHardwareMonitor 0.9.6 "+lhm+"    ·    PawnIO "+pawn+"    ·    smartctl 7.5 "+L("sob demanda","on demand"));
                 Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Sensores.Length+L(" sensores"," sensors"));
                 Item<TextBlock>("Status").ToolTip=Item<TextBlock>("Hint").Text;
@@ -227,7 +215,7 @@ namespace WatchBits
                 Grupo(L("Unidade do Windows","Windows drive")+"    ·    "+pc.Modelo);
                 var g=Linha(1,1.35,0,0);
                 Em(g,0,Rotulo("Windows  ·  "+s.Estado(),true));
-                Em(g,1,Rotulo(s.Resumo(),true,s.Alerta?"#905300":"#007F9E"));
+                Em(g,1,Rotulo(s.Resumo(),true,s.Alerta || s.LeituraParcial?"#905300":"#007F9E"));
                 var smart=Acao(L("Consultar smartctl","Run smartctl"));
                 var outro=Acao(L("Outro EXE…","Other EXE…"));
                 smart.Foreground=Tinta("#1347AA");
@@ -243,6 +231,15 @@ namespace WatchBits
                 Em(linha,0,Rotulo(L("Desgaste   ·   ","Wear   ·   ")+(s.DesgastePct.HasValue?s.DesgastePct+"%":ausente)));
                 Em(linha,1,Rotulo(L("Uso   ·   ","Power-on time   ·   ")+(s.Horas.HasValue?s.Horas+" h":ausente)));
                 Em(linha,2,Rotulo((s.Fonte??"Windows")+(s.AvisoNvme.HasValue?"   ·   NVMe 0x"+s.AvisoNvme.Value.ToString("X2"):"")));
+                secundarios.Clear();
+                foreach(var disco in pc.Discos.Where(x=>!x.Windows)){
+                    var secundario=Linha(1,1.4);
+                    Em(secundario,0,Rotulo(disco.Linha1(),true));
+                    var detalhe=new ContentControl{Content=DetalheDisco(disco),HorizontalContentAlignment=HorizontalAlignment.Stretch};
+                    secundarios.Add(disco,detalhe);
+                    Em(secundario,1,detalhe);
+                }
+                pai.ComplementarSata(pc);
                 Grupo(L("Temperaturas e ventoinhas","Temperatures and fans"));
                 var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI").GroupBy(x=>new{
                     Nome=x.Nome.Split(new[]{"  ·  "},StringSplitOptions.None)[0],x.Origem,x.Grupo});
@@ -272,7 +269,7 @@ namespace WatchBits
                 if(!cpu || !placa){
                     var faltam=Linha(1,2.5);
                     Em(faltam,0,Rotulo(!cpu && !placa?L("CPU e placa-mãe","CPU and motherboard"):!cpu?"CPU":L("Placa-mãe","Motherboard"),true));
-                    Em(faltam,1,Rotulo(pc.PawnIO==false?
+                    Em(faltam,1,Rotulo(pc.PawnIO==false && pc.EstadoPawnIO=="Absent"?
                         L("Sem leitura. Estes sensores podem exigir o driver PawnIO. O WatchBits não instala drivers.",
                           "No reading. These sensors may require the PawnIO driver. WatchBits installs no drivers."):
                         L("Sem leitura compatível. Confira as permissões e o suporte da placa.",
@@ -307,9 +304,9 @@ namespace WatchBits
                 pai.mudando=true;
                 pai.Habilitar();
                 try{
-                    var resultado=await Task.Run(()=>externo?SaudeUnidade.ConsultarSmart(pc,arquivo):SaudeUnidade.ConsultarIntegrado(pc));
+                    var resultado=await SaudeUnidade.LerSmartAsync(()=>externo?SaudeUnidade.ConsultarSmart(pc,arquivo):SaudeUnidade.ConsultarIntegrado(pc));
                     if(pc==Pc.Equipamento){
-                        pc.Saude=resultado;
+                        pc.AtualizarSaude(resultado);
                         pai.DadosPc(Pc);
                         Mostrar();
                         Texto("Hint",L("Consulta concluída. F5 retorna à leitura nativa.","Query complete. F5 returns to native readings.")+
@@ -349,87 +346,6 @@ namespace WatchBits
                 }
                 Texto("Hint",L("F5 atualiza os dados. A presença da tabela HPET não comprova uso pelo Windows.",
                     "F5 refreshes data. Presence of the HPET table does not establish Windows use."));
-            }
-            void Aplicativos()
-            {
-                Texto("Help",L("Escolha um plano instalado e associe um .exe. Na tomada, o programa em primeiro plano determina o plano. Ao sair dele ou usar bateria, o plano inicial volta.",
-                    "Choose an installed plan and add an .exe. On AC the foreground app selects the plan. Leaving it or running on battery restores the starting plan."));
-                destinos.Clear();
-                if(Pc.EnergiaCpu!=null && Pc.EnergiaCpu.Ativo!=null)destinos.AddRange(Pc.EnergiaCpu.Planos.Where(p=>p.Completo && p.Id!=Pc.EnergiaCpu.Ativo.Id));
-                planos.ItemsSource=destinos.Select(p=>NomePlano(p.Nome)+" · "+p.Id.ToString().Substring(0,8)).ToArray();
-                planos.SelectedIndex=destinos.Count==0?-1:0;
-                planos.IsEnabled=B("SelectApp").IsEnabled=!troca.Rodando && destinos.Count>0;
-                B("StartStop").Content=troca.Rodando?L("Parar e voltar","Stop and restore"):L("Iniciar sessão","Start session");
-                B("StartStop").IsEnabled=troca.Rodando || (troca.Regras.Count>0 && Pc.EnergiaCpu!=null && Pc.EnergiaCpu.Ativo!=null && Pc.EnergiaCpu.Ativo.Completo);
-                Grupo(L("Regras desta sessão","Session rules")+"   ·   "+troca.Regras.Count);
-                if(troca.Regras.Count==0){
-                    corpo.Children.Add(Rotulo(destinos.Count==0?L("Crie ou ative outro plano em Energia e CPU para começar.","Create or activate another plan under Power & CPU to begin."):
-                        L("Você pode associar o executável de um jogo ao plano Gaming criado em Energia e CPU.","For example, link a game's executable to a Gaming plan created under Power & CPU.")));
-                }
-                foreach(var par in troca.Regras.ToArray()){
-                    string caminho=par.Key;
-                    var g=Linha(1.3,1,0);
-                    var app=Rotulo(Path.GetFileName(caminho),true);
-                    app.ToolTip=caminho;
-                    Em(g,0,app);
-                    Em(g,1,Rotulo(NomePlano(par.Value.Nome)+" · "+par.Value.Id.ToString().Substring(0,8)));
-                    var remover=Acao(L("Remover","Remove"));
-                    remover.IsEnabled=!troca.Rodando;
-                    remover.Click+=delegate{troca.Regras.Remove(caminho);Mostrar();};
-                    Em(g,2,remover);
-                }
-                Texto("Hint",troca.Rodando?L("Sessão ativa. Pode minimizar esta janela. Fechá-la encerra a sessão.","Session active. Minimize this window to continue. Closing it stops the session."):
-                    L("Sem instalação. As regras duram até fechar esta janela. Nenhum aplicativo é iniciado.",
-                      "No installation. Rules last until you close this window. No app is launched."));
-            }
-            void Adicionar()
-            {
-                if(planos.SelectedIndex<0 || troca.Rodando)return;
-                var escolha=new OpenFileDialog{Filter=L("Aplicativo","Application")+" (*.exe)|*.exe",CheckFileExists=true,Multiselect=false};
-                if(escolha.ShowDialog(Tela)!=true || !string.Equals(Path.GetExtension(escolha.FileName),".exe",StringComparison.OrdinalIgnoreCase))return;
-                troca.Regras[escolha.FileName]=destinos[planos.SelectedIndex];
-                Mostrar();
-            }
-            void IniciarParar()
-            {
-                if(troca.Rodando){Parar();return;}
-                if(!Confirmar(L("Ativar as regras listadas enquanto esta janela estiver aberta? O plano de retorno será ",
-                    "Use the listed rules while this window is open? The return plan will be ")+NomePlano(Pc.Equipamento.Plano)+".",
-                    L("Troca automática","Automatic switching")))return;
-                try{
-                    troca.Iniciar(Pc.EnergiaCpu.Ativo);
-                    Disponivel(true);
-                    Aba("Settings").IsEnabled=false;
-                    timer.Start();Mostrar();
-                }catch(Exception ex){Avisar(ex.Message);}
-            }
-            void Observar()
-            {
-                try{
-                    bool ac=System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus==System.Windows.Forms.PowerLineStatus.Online;
-                    if(troca.Observar(TrocaApps.PrimeiroPlano(),ac)){
-                        Estado();
-                        pai.Texto("Plano").Text=NomePlano(troca.Atual.Nome);
-                    }
-                }catch(Exception ex){Parar();Avisar(ex.Message);}
-            }
-            void Parar()
-            {
-                timer.Stop();
-                try{troca.Parar();}
-                catch(Exception ex){Avisar(ex.Message+"\n"+L("Confira o plano de retorno · ","Check return plan · ")+troca.Inicial.Nome);}
-                try{
-                    var atual=Energia.PlanoAtivo();
-                    var p=Pc.EnergiaCpu.Planos.FirstOrDefault(x=>x.Id==atual);
-                    if(p==null || Pc.EnergiaCpu.Ativo.Id!=atual){
-                        Pc.EnergiaCpu=Energia.LerAsync(Task.FromResult(Pc.Equipamento)).GetAwaiter().GetResult();
-                        Pc.Equipamento.Plano=Pc.EnergiaCpu.Ativo==null?"Sem dados":Pc.EnergiaCpu.Ativo.Nome;
-                    }
-                }catch{Texto("Hint",L("Atualize os dados com F5.","Refresh with F5."));}
-                Aba("Settings").IsEnabled=true;
-                Disponivel(true);
-                pai.Exibir(Pc);
-                pai.Rodape();
             }
         }
     }

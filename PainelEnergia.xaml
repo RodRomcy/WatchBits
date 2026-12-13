@@ -68,6 +68,7 @@
       <RadioButton x:Name="Compare" Style="{DynamicResource Menu}"/>
       <RadioButton x:Name="Plans" Style="{DynamicResource Menu}"/>
       <RadioButton x:Name="Profiles" Style="{DynamicResource Menu}"/>
+      <RadioButton x:Name="AppRules" Style="{DynamicResource Menu}"/>
     </WrapPanel>
     <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="14,12,14,8">
       <DockPanel>
@@ -91,6 +92,14 @@
           <Button x:Name="ActivatePlan" Grid.Column="1" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
           <Button x:Name="RestorePlan" Grid.Column="2" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
           <Button x:Name="Backups" Grid.Column="3" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+        </Grid>
+        <Grid x:Name="AppBar" DockPanel.Dock="Top" Margin="0,4,12,14" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <ComboBox x:Name="AppPlan" MinHeight="32"/>
+          <Button x:Name="SelectApp" Grid.Column="1" Style="{DynamicResource Compacto}" Margin="8,0,0,0"/>
+          <Button x:Name="StartStop" Grid.Column="2" Style="{DynamicResource Compacto}" Margin="8,0,0,0" Foreground="{DynamicResource CorF4F6FA}" Background="{DynamicResource Cor007F9E}"/>
         </Grid>
         <Grid x:Name="Choose" DockPanel.Dock="Top" Margin="0,0,0,10" Visibility="Collapsed">
           <Grid.ColumnDefinitions>

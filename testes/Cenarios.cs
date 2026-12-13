@@ -159,8 +159,65 @@ class Cenarios
         Verificar(Ferramentas.Binario("LibreHardwareMonitorLib.dll").Length>0,"Biblioteca incluída");
     }
 
+    static void TestarVisaoGeral()
+    {
+        const long gib=1073741824L;
+        var v=new VolumePc{Capacidade=50*gib,Livre=9*gib};
+        Verificar(!v.PoucoEspaco && v.PercentualLivre==18,"Volume secundário acima de 10%");
+        v.Windows=true;
+        Verificar(v.PoucoEspaco,"Unidade do Windows abaixo de 10 GiB");
+        v.Capacidade=100*gib;v.Livre=10*gib;
+        Verificar(!v.PoucoEspaco,"Limites de espaço inclusivos");
+        v.Windows=false;v.Livre--;
+        Verificar(v.PoucoEspaco,"Comparação de espaço sem arredondamento");
+        v.Livre=null;
+        Verificar(v.PercentualLivre==null && !v.PoucoEspaco,"Leitura ausente não é disco cheio");
+        v.Livre=101*gib;
+        Verificar(v.PercentualLivre==null && !v.PoucoEspaco,"Capacidade inconsistente");
+
+        var discos=new List<Dictionary<string,string>>{
+            new Dictionary<string,string>{{"Number","0"},{"Size","2000"},{"FriendlyName","S"},{"UniqueId","A"},{"BusType","11"},{"IsOffline","False"},{"HealthStatus","0"}},
+            new Dictionary<string,string>{{"Number","1"},{"Size","1000"},{"FriendlyName","N"},{"UniqueId","B"},{"BusType","17"},{"IsOffline","False"},{"HealthStatus","0"}}
+        };
+        var partes=new List<Dictionary<string,string>>{
+            new Dictionary<string,string>{{"DiskNumber","0"},{"DriveLetter","E"}},
+            new Dictionary<string,string>{{"DiskNumber","0"},{"DriveLetter","F"}},
+            new Dictionary<string,string>{{"DiskNumber","1"},{"DriveLetter","C"}},
+            new Dictionary<string,string>{{"DiskNumber","1"},{"DriveLetter",""}}
+        };
+        var fisicos=new List<Dictionary<string,string>>{
+            new Dictionary<string,string>{{"DeviceId","0"},{"Size","2000"},{"FriendlyName","S"},{"UniqueId","A"},{"MediaType","4"},{"HealthStatus","0"}}
+        };
+        var volumes=new List<Dictionary<string,string>>{
+            new Dictionary<string,string>{{"DriveLetter","F"},{"Size","1000"},{"SizeRemaining","50"},{"HealthStatus","0"}}
+        };
+        var lista=Inventario.Associar("C:",discos,partes,fisicos,volumes);
+        Verificar(lista.Length==2 && lista[0].Numero==1 && lista[0].Windows,"Windows primeiro, mesmo no disco 1");
+        Verificar(lista[1].Volumes.Length==2 && lista[1].Alerta && lista[1].Complementar,"Duas letras no SSD SATA");
+        Verificar(new Equipamento{Discos=lista}.AlertaDiscos().EndsWith("F:"),"Alerta identifica a letra correta");
+        lista[1].Consultado=true;
+        Verificar(!lista[1].Complementar,"Uma consulta por coleta");
+        fisicos[0]["UniqueId"]="Z";
+        partes.Add(new Dictionary<string,string>{{"DiskNumber","1"},{"DriveLetter","F"}});
+        lista=Inventario.Associar("C:",discos,partes,fisicos,volumes);
+        Verificar(!lista[1].Complementar && lista[1].Saude.IdFisico==null,"Recusar unidade física divergente");
+        Verificar(!lista.Any(d=>d.Alerta || d.Volumes.Any(x=>x.Letra=="F:")),"Volume de mapeamento ambíguo");
+        discos[0]["IsOffline"]="True";
+        lista=Inventario.Associar("C:",discos,partes,fisicos,volumes);
+        Verificar(lista[1].Offline && !lista[1].Complementar && !lista[1].Alerta,"Disco offline");
+
+        var parcial=new SaudeUnidade{SSD=true}.Importar("{\"smartctl\":{\"exit_status\":4},\"smart_status\":{\"passed\":true},\"endurance_used\":{\"current_percent\":3}}",4);
+        Verificar(parcial.LeituraParcial && !parcial.Alerta && parcial.VidaEstimadaPct==97 && !parcial.Resumo().Contains("SMART OK"),"Leitura parcial com desgaste");
+        var falha=parcial.Importar("{\"smartctl\":{\"exit_status\":12},\"smart_status\":{\"passed\":true}}",12);
+        Verificar(falha.LeituraParcial && falha.Alerta && falha.SmartOk==false,"Alerta SMART prevalece sobre leitura parcial");
+        var hoje=new DateTime(2026,12,13);
+        Verificar(Painel.DataUtil("2026-12-14",hoje)==null && Painel.DataUtil("?",hoje)==null,"Data inválida ou futura");
+        Verificar(!Painel.RevisarData(null,12,hoje) && Painel.RevisarData(Painel.DataUtil("2025-12-13",hoje),12,hoje),"Idade do driver de vídeo");
+        Verificar(!Painel.RevisarData(hoje.AddMonths(-24).AddDays(1),24,hoje) && Painel.RevisarData(hoje.AddMonths(-24),24,hoje),"Idade da BIOS");
+    }
     public static void Main()
     {
+        TestarVisaoGeral();
         TestarRam();
         TestarSaude();
         TestarIntegracao();

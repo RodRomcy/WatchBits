@@ -20,9 +20,13 @@ namespace WatchBits
             if(dados==null)return;
             try{
                 var painel=new PainelEnergia(this);
+                editorAberto=painel;
                 painel.janela.ShowDialog();
                 DadosPc(dados);
+                IndicarPlano();
+                MostrarPagina();
             }catch(Exception erro){Avisar(erro);}
+            finally{editorAberto=null;}
         }
 
         sealed partial class PainelEnergia
@@ -38,6 +42,7 @@ namespace WatchBits
             readonly List<PlanoLido> opcoes=new List<PlanoLido>();
             LeituraEnergia dados;
             bool montando,ocupado;
+            string rodapeDados;
 
             static string L(string pt,string en){return LeituraEnergia.L(pt,en);}
             TItem Item<TItem>(string nome) where TItem:FrameworkElement {return (TItem)janela.FindName(nome);}
@@ -47,6 +52,7 @@ namespace WatchBits
 
             internal PainelEnergia(Painel painel)
             {
+                dono=painel;
                 pc=painel.dados;
                 using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("PainelEnergia.xaml"))
                     janela=(Window)XamlReader.Load(s);
@@ -62,7 +68,7 @@ namespace WatchBits
                 Visual.Recursos(janela);
                 janela.SourceInitialized+=delegate{Visual.Barra(janela);};
                 string titulo=L("Energia e CPU","Power & CPU");
-                janela.Title="WatchBits 3.2   ·   "+titulo;
+                janela.Title="WatchBits 3.3   ·   "+titulo;
                 Escrever("TitleText",titulo);
                 Escrever("Subtitle",Visual.T(pc.Processador));
                 Escrever("PlanLabel",L("Plano ativo","Active plan"));
@@ -88,7 +94,8 @@ namespace WatchBits
                 mudancas.Content=L("Só diferenças","Differences only");
                 linhas=Item<StackPanel>("Rows");
                 info=Item<TextBlock>("Info");
-                foreach(var nome in new[]{"Main","Compare","Plans","SystemTab","Profiles"})Aba(nome).Checked+=delegate{Mostrar();};
+                PrepararApps();
+                foreach(var nome in new[]{"Main","Compare","Plans","SystemTab","Profiles","AppRules"})Aba(nome).Checked+=delegate{Mostrar();};
                 mudancas.Click+=delegate{Mostrar();};
                 outros.SelectionChanged+=delegate{Mostrar();};
                 fonte.SelectionChanged+=delegate{Mostrar();};
@@ -98,6 +105,7 @@ namespace WatchBits
                     catch{MostrarCpu(new ClasseCpu[0]);}
                 };
                 janela.Loaded+=async delegate{
+                    if(Sessao.Rodando && pc.EnergiaCpu!=null)Preencher(pc.EnergiaCpu);
                     pulso.Start();
                     await Atualizar();
                 };
@@ -135,6 +143,7 @@ namespace WatchBits
                 var ativo=r.Ativo;
                 Escrever("Plan",ativo==null?L("Sem dados","Unavailable"):Nome(ativo));
                 Item<TextBlock>("Plan").ToolTip=ativo==null?null:ativo.Nome+"\n"+ativo.Id;
+                IndicarPlanoAtual();
                 Escrever("Mode",r.Modo());
                 Escrever("Source",r.Fonte());
                 MostrarCpu(r.Classes);
@@ -147,9 +156,10 @@ namespace WatchBits
                 outros.SelectedIndex=opcoes.Count==0?-1:Math.Max(0,i);
                 if(fonte.SelectedIndex<0)fonte.SelectedIndex=r.Alimentacao=="Offline"?1:0;
                 Aba("Plans").Content=L("Planos","Plans")+"  ("+r.Planos.Length+")";
-                Escrever("Footer",(r.Parcial?L("Leitura parcial. ","Partial data. "):"")+
+                rodapeDados=(r.Parcial?L("Leitura parcial. ","Partial data. "):"")+
                     L("Consulta às ","Snapshot at ")+DateTimeOffset.Parse(r.Instante).ToString("HH:mm:ss")+
-                    L("   ·   F5 atualiza os dados. Volte ao plano anterior em Planos.","   ·   F5 refreshes data. Restore the previous plan under Plans."));
+                    L("   ·   F5 atualiza os dados. Volte ao plano anterior em Planos.","   ·   F5 refreshes data. Restore the previous plan under Plans.");
+                Escrever("Footer",rodapeDados);
                 PrepararEditor();
                 montando=false;
                 Mostrar();
@@ -195,7 +205,11 @@ namespace WatchBits
                 bool editar=Aba("Profiles").IsChecked==true;
                 Item<Grid>("EditBar").Visibility=editar && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
                 Item<Grid>("PlanBar").Visibility=Aba("Plans").IsChecked==true && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
-                if(Aba("SystemTab").IsChecked==true){
+                bool apps=Aba("AppRules").IsChecked==true;
+                Item<Grid>("AppBar").Visibility=apps?Visibility.Visible:Visibility.Collapsed;
+                Escrever("Footer",Sessao.Rodando?L("Troca automática ativa. Para editar, pare a sessão em Por aplicativo.","App switching is active. Stop the session under By app to edit."):rodapeDados);
+                if(apps)RegrasApps();
+                else if(Aba("SystemTab").IsChecked==true){
                     info.Text=L("Os valores do registro são preferências ou políticas. A tabela HPET não confirma uso. O BCD mostra a configuração de inicialização.",
                                 "Registry values are preferences or policies. The HPET table does not confirm use. BCD shows boot configuration.");
                     Cabecalho(L("Ajuste","Setting"),L("Estado registrado","Recorded state"),L("Fonte","Source"));

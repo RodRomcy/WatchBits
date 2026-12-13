@@ -6,6 +6,8 @@ using System.Text;
 using System.Management;
 using System.Collections.Generic;
 using System.Web.Script.Serialization;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace WatchBits
 {
@@ -22,6 +24,8 @@ namespace WatchBits
     {
         public int? EstadoWindows {get;set;}
         public bool? SmartOk {get;set;}
+        public int? CodigoSmartctl {get;set;}
+        public bool LeituraParcial {get{return (CodigoSmartctl.GetValueOrDefault()&4)!=0;}}
         public int? AvisoNvme {get;set;}
         public int? DesgastePct {get;set;}
         public int? VidaEstimadaPct {get{return DesgastePct.HasValue?(int?)Math.Max(0,100-DesgastePct.Value):null;}}
@@ -45,8 +49,9 @@ namespace WatchBits
             var lista=new List<string>();
             if(SmartOk==false || AvisoNvme>0)lista.Add(L("Alerta SMART","SMART warning"));
             else if(EstadoWindows==1 || EstadoWindows==2)lista.Add(Estado());
-            else if(SmartOk==true)lista.Add("SMART OK");
+            else if(SmartOk==true)lista.Add(LeituraParcial?"SMART":"SMART OK");
             else lista.Add("Windows · "+Estado());
+            if(LeituraParcial)lista.Add(L("Leitura parcial","Partial reading"));
             if(TemperaturaC!=null)lista.Add(TemperaturaC+" °C");
             if(VidaEstimadaPct!=null)lista.Add(L("Vida est. ","Est. life ")+VidaEstimadaPct+"%");
             return string.Join("   ·   ",lista);
@@ -120,10 +125,11 @@ namespace WatchBits
             int? temp=Numero(Grupo(doc,"temperature"),"current",149)??Numero(nvme,"temperature",149);
             int? horas=Numero(Grupo(doc,"power_on_time"),"hours",int.MaxValue);
             int? uso=SSD?(Numero(nvme,"percentage_used",255)??Numero(Grupo(doc,"endurance_used"),"current_percent",255)):null;
-            if(aviso>0 || (codigo&8)!=0)ok=false;
+            if(aviso>0 || (codigo&24)!=0)ok=false;
             if(!ok.HasValue && !aviso.HasValue && !(temp>0) && horas==null && uso==null)
                 throw new IOException(L("Sem indicadores SMART reconhecidos.","No recognized SMART readings."));
             var resultado=(SaudeUnidade)MemberwiseClone();
+            resultado.CodigoSmartctl=codigo;
             resultado.Fonte=string.IsNullOrEmpty(Fonte)?"smartctl":Fonte.Contains("smartctl")?Fonte:"smartctl + "+Fonte;
             resultado.SmartOk=SmartOk==false?false:ok??SmartOk;
             resultado.AvisoNvme=aviso??AvisoNvme;
@@ -131,6 +137,16 @@ namespace WatchBits
             resultado.Horas=horas??Horas;
             resultado.DesgastePct=uso??DesgastePct;
             return resultado;
+        }
+        // A consulta tem prazo e deve terminar a limpeza mesmo se a janela já fechou.
+        internal static Task<SaudeUnidade> LerSmartAsync(Func<SaudeUnidade> ler)
+        {
+            var fim=new TaskCompletionSource<SaudeUnidade>(TaskCreationOptions.RunContinuationsAsynchronously);
+            new Thread(()=>{
+                try{fim.SetResult(ler());}
+                catch(Exception erro){fim.SetException(erro);}
+            }){IsBackground=false,Name="WatchBits SMART"}.Start();
+            return fim.Task;
         }
         internal static SaudeUnidade ConsultarIntegrado(Equipamento pc)
         {
@@ -141,19 +157,38 @@ namespace WatchBits
         {
             if(!pc.SmartDisponivel || !string.Equals(Path.GetFileName(caminho),"smartctl.exe",StringComparison.OrdinalIgnoreCase))
                 throw new IOException(L("Selecione smartctl.exe.","Choose smartctl.exe."));
-            var cmd=new ProcessStartInfo(Path.GetFullPath(caminho),"-j -a /dev/pd"+pc.DiscoWindows.Value){
+            return ExecutarSmart(caminho,pc.Saude,pc.DiscoWindows.Value,null);
+        }
+        internal static SaudeUnidade ConsultarSata(DiscoPc disco)
+        {
+            if(!disco.Sata || disco.Offline || !disco.Saude.Direto || disco.Numero>255 ||
+                string.IsNullOrWhiteSpace(disco.Saude.IdFisico) || string.IsNullOrWhiteSpace(disco.Modelo))return null;
+            return Ferramentas.ComSmart(path=>ExecutarSmart(path,disco.Saude,disco.Numero,disco.Modelo));
+        }
+        static SaudeUnidade ExecutarSmart(string caminho,SaudeUnidade anterior,uint numero,string modelo)
+        {
+            bool sata=modelo!=null;
+            string args=(sata?"-j -n standby -i -H -A":"-j -a")+" /dev/pd"+numero;
+            var cmd=new ProcessStartInfo(Path.GetFullPath(caminho),args){
                 WorkingDirectory=Environment.SystemDirectory,UseShellExecute=false,CreateNoWindow=true,
                 StandardOutputEncoding=Encoding.UTF8,RedirectStandardOutput=true,RedirectStandardError=true};
             using(var p=Process.Start(cmd)){
                 var saida=p.StandardOutput.ReadToEndAsync();
                 var erro=p.StandardError.ReadToEndAsync();
-                if(!p.WaitForExit(15000)){
+                if(!p.WaitForExit(sata?3500:15000)){
                     try{p.Kill();p.WaitForExit(1500);}catch{}
                     throw new TimeoutException(L("Tempo esgotado ao consultar SMART.","SMART query timed out."));
                 }
                 if(!System.Threading.Tasks.Task.WaitAll(new System.Threading.Tasks.Task[]{saida,erro},2000))
                     throw new IOException(L("Resposta incompleta.","Incomplete response."));
-                return pc.Saude.Importar(saida.Result.TrimStart('\uFEFF'),p.ExitCode);
+                string json=saida.Result.TrimStart('\uFEFF');
+                if(sata){
+                    var doc=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(json);
+                    object nome;
+                    if(doc==null || !doc.TryGetValue("model_name",out nome) ||
+                        !string.Equals(modelo.Trim(),Convert.ToString(nome).Trim(),StringComparison.OrdinalIgnoreCase))return null;
+                }
+                return anterior.Importar(json,p.ExitCode);
             }
         }
     }

@@ -263,7 +263,7 @@
       </Grid.ColumnDefinitions>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <StackPanel Margin="0,0,12,0">
-       <TextBlock Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="TituloSistema" Text="{DynamicResource Frase9}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
        <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}" TextWrapping="Wrap"/>
       </StackPanel>
       <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,12,0">
@@ -271,7 +271,7 @@
        <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
       <StackPanel Grid.Column="3" Margin="0,0,8,0">
-       <TextBlock Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="TituloPlaca" Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
        <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
       <Button Grid.Column="4" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
@@ -282,7 +282,7 @@
        <TextBlock x:Name="TituloRam" Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
-       <Button x:Name="AbrirDisco" Foreground="{DynamicResource Cor162439}" Grid.Column="1" HorizontalContentAlignment="Stretch" Background="Transparent" Cursor="Hand">
+       <Button x:Name="AbrirDisco" ToolTipService.ShowDuration="45000" ToolTipService.InitialShowDelay="240" Foreground="{DynamicResource Cor162439}" Grid.Column="1" HorizontalContentAlignment="Stretch" Background="Transparent" Cursor="Hand">
         <Button.Template>
           <ControlTemplate TargetType="Button">
             <Border x:Name="CaixaDisco" CornerRadius="5" Margin="-6,-4" Padding="6,4" Background="{TemplateBinding Background}">
@@ -297,7 +297,8 @@
         <StackPanel x:Name="UnidadeBox">
        <DockPanel>
         <TextBlock x:Name="DetalhesDisco" DockPanel.Dock="Right" Foreground="{DynamicResource Cor007F9E}" FontSize="12" FontWeight="SemiBold"/>
-        <TextBlock Text="{DynamicResource Frase16}" Style="{StaticResource Legenda}"/>
+        <TextBlock Text="{DynamicResource Frase16}" Style="{StaticResource Legenda}" DockPanel.Dock="Left"/>
+        <TextBlock x:Name="AlertaDisco" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" Margin="10,0,8,0"/>
        </DockPanel>
        <TextBlock x:Name="Disco" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
        <TextBlock x:Name="SaudeDisco" FontSize="12" TextWrapping="Wrap" FontWeight="SemiBold"/>
@@ -310,7 +311,7 @@
        <TextBlock x:Name="Gpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
       <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,10,0">
-       <TextBlock Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}"/>
+       <TextBlock x:Name="TituloDriver" Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
        <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
       </StackPanel>
       <Button x:Name="AbrirEnergia" Grid.Row="4" Grid.Column="2" Margin="0,-3,10,-3" Padding="6,2"

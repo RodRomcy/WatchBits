@@ -62,6 +62,7 @@ namespace WatchBits
             if(s.EndsWith(" Sem dados"))return s.Replace(" Sem dados"," Unavailable");
             if(s.EndsWith(" canais (SMBIOS)"))return s.Replace(" canais"," channels");
             if(s.EndsWith(" canais (estimativa)"))return s.Replace(" canais (estimativa)"," channels (estimated)");
+            if(s.Contains(" GiB livres"))return s.Replace(" GiB livres"," GiB free");
             if(s.Contains(" GB livres"))return s.Replace(" GB livres"," GB free");
             if(s.Contains(" a revisar"))return s.Replace("itens a revisar","items to review").Replace("item a revisar","item to review");
             if(s.StartsWith("O Windows informa o estado destas mitigações para a CPU "))
@@ -183,14 +184,13 @@ namespace WatchBits
             Texto("Driver").Text=h.DriversVideo.Length==0?T("Sem dados"):string.Join("\n",h.DriversVideo.Select(d=>d.Resumo()));
             Texto("Driver").ToolTip=string.Join("\n",h.Placas.Zip(h.DriversVideo,(g,d)=>T(g)+"\n"+d.Detalhes()))+
                 (h.Telas.Length==0?"":"\n\n"+T("Telas")+"\n"+string.Join("\n",h.Telas));
-            Texto("Plano").Text=NomePlano(h.Plano);
-            Texto("Plano").ToolTip=h.Plano;
+            IndicarPlano();
             Texto("Gpu").Text=string.Join("\n",h.Placas.Select(T));
             Texto("Disco").Text=T(h.Unidade)+(h.Livre==""?"":"  ·  "+T(h.Livre));
             Texto("DetalhesDisco").Text=Visual.EN?"Sensors   ›":"Sensores   ›";
             Texto("SaudeDisco").Text=h.Saude.Resumo();
             Texto("SaudeDisco").Foreground=Cor(h.Saude.Alerta?"Rever":h.Saude.SmartOk==true || h.Saude.EstadoWindows==0?"Ativo":"Incerto");
-            Botao("AbrirDisco").ToolTip=h.Modelo+"\n"+(Visual.EN?"Drive health, temperatures and fans":"Saúde do disco, temperaturas e ventoinhas");
+            Cabecalho(h,r.Sistema);
             Texto("Tpm").Text=T(h.Tpm);
             Texto("Tpm").ToolTip=h.Tpm=="Não detectado" ? (Visual.EN?"Windows did not detect a TPM. It may be absent or disabled in firmware.":"O Windows não detectou um TPM. Ele pode estar ausente ou desativado no firmware.") : null;
             Texto("Boot").Text=T(h.SecureBoot);

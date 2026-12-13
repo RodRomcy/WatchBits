@@ -19,13 +19,17 @@ Switch between **Protection → Startup → Windows Tweaks → Gamer** in the sa
 
 When the signed-in administrator has a linked elevated token, WatchBits requests elevation at launch. Cancel to keep the current privileges or start with `WatchBits.exe --normal`. Standard accounts retain their own startup entries and preferences. Reports run without requesting elevation.
 
-**New in 3.2** · One executable includes [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) and [smartctl 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5). **Sensors** samples compatible GPUs, CPUs and motherboards. Some on-board sensors require an existing PawnIO driver. WatchBits installs no drivers or services. **Run smartctl** uses a verified temporary copy and removes it afterwards. See [third-party notices](TERCEIROS.md).
+**New in 3.3** · Hover over **Windows drive** for two lines per disk. The header flags low space on any mapped volume, shows BIOS and graphics driver dates, and gives priority to a Windows Update restart request over uptime. Dates are age indicators only.
+
+One executable includes [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) and [smartctl 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5). **Sensors** samples compatible GPUs, CPUs and motherboards. Some on-board sensors require an existing PawnIO driver. WatchBits installs no drivers or services. Opening the drive summary or Sensors can trigger a supplemental smartctl query on a secondary SATA drive. The Windows drive has a separate **Run smartctl** button. WatchBits verifies and removes its temporary copy after use. See [third-party notices](TERCEIROS.md).
 
 **Power & CPU → Profiles & tweaks** starts with the installed Balanced plan for AC power. Choose another base, preview all changes, and restore the previously active plan from **Plans**. Presets keep the current battery settings.
 
-**Windows Tweaks** shows Windows Power Mode, Game Mode, GPU and CPU scheduling, capture preferences, Edge background activity and transparency. Apply or restore one setting at a time. Optional foreground app rules run only during a session. Hardware diagnostics include negotiated PCIe links, evidence of a large GPU BAR, HAGS and X3D cache groups.
+**Power & CPU → By app** temporarily switches the whole PC's power plan based on the foreground app while plugged in. The session continues when you close the editor. Stopping it or closing WatchBits normally restores the starting plan.
 
-[Download WatchBits 3.2 for Windows x64](WatchBits-3.2-Portable.zip) · [Field test](TESTE-3.2.md) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
+**Windows Tweaks** shows Windows Power Mode, Game Mode, GPU and CPU scheduling, capture preferences, Edge background activity and transparency. Apply or restore one setting at a time. Hardware diagnostics include negotiated PCIe links, evidence of a large GPU BAR, HAGS and X3D cache groups.
+
+[Download WatchBits 3.3 for Windows x64](WatchBits-3.3-Portable.zip) · [Field test](TESTE-3.3.md) · [Version history](CHANGELOG.md) · [Guide in Brazilian Portuguese](LEIA-ME.md)
 
 Extract the ZIP and run `WatchBits.exe`. You can also copy just the executable to a USB drive. **Gamer** works offline and offers basic shortcuts if PowerShell scripts are blocked. **CTT WinUtil** asks for confirmation, opens Windows PowerShell as administrator, and checks the latest stable download against GitHub's SHA-256 before starting it.
 
@@ -55,13 +59,17 @@ Navegue por **Proteções → Inicialização → Windows Tweaks → Gamer** na 
 
 Se a conta administrativa atual permitir elevação, o WatchBits solicita autorização ao abrir. Cancele para manter as permissões atuais ou execute `WatchBits.exe --normal`. Contas padrão mantêm os próprios itens de inicialização e preferências. A geração de relatórios pela linha de comando dispensa a solicitação.
 
-**Novidade da 3.2** · Um único EXE inclui o [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) e o [smartctl 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5). **Sensores** consulta GPU, CPU e placa-mãe compatíveis. Alguns sensores exigem o PawnIO já instalado. O WatchBits não instala drivers ou serviços. **Consultar smartctl** usa uma cópia temporária verificada e a remove ao terminar. Consulte os [avisos de terceiros](TERCEIROS.md).
+**Novidades da 3.3** · Passe o mouse sobre **Unidade do Windows** para ver duas linhas por disco. O cabeçalho alerta sobre pouco espaço em qualquer volume mapeado, mostra as datas da BIOS e do driver de vídeo e prioriza um pedido de reinício do Windows Update sobre o tempo ligado. As datas indicam a idade das versões.
+
+Um único EXE inclui o [LibreHardwareMonitorLib 0.9.6](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/releases/tag/v0.9.6) e o [smartctl 7.5](https://github.com/smartmontools/smartmontools/releases/tag/RELEASE_7_5). **Sensores** consulta GPU, CPU e placa-mãe compatíveis. Alguns sensores exigem o PawnIO já instalado. O WatchBits não instala drivers ou serviços. Ao abrir o resumo dos discos ou Sensores, o WatchBits pode complementar os dados de discos SATA secundários com o smartctl. A unidade do Windows tem o botão **Consultar smartctl**. O WatchBits verifica a cópia temporária e a remove ao terminar. Consulte os [avisos de terceiros](TERCEIROS.md).
 
 **Energia e CPU → Perfis e ajustes** começa com o plano Equilibrado instalado como base da tomada. Escolha outra base, revise todas as diferenças e retorne ao plano anterior em **Planos → Restaurar**. Os perfis mantêm os valores atuais da bateria.
 
-**Windows Tweaks** reúne o modo de energia do Windows, Modo de Jogo, agendamento da GPU e da CPU, capturas, Edge em segundo plano e transparência. Aplique ou restaure um ajuste por vez. A troca opcional de plano por aplicativo dura apenas uma sessão. Os diagnósticos incluem link PCIe negociado, indícios de BAR ampliado, HAGS e grupos de cache X3D.
+**Energia e CPU → Por aplicativo** troca temporariamente o plano de todo o PC conforme o aplicativo em primeiro plano, na tomada. A sessão continua ao fechar o editor. Ao encerrar a sessão ou fechar o WatchBits normalmente, o plano inicial volta a ficar ativo.
 
-[Baixar WatchBits 3.2 para Windows x64](WatchBits-3.2-Portable.zip) · [Roteiro de teste](TESTE-3.2.md) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
+**Windows Tweaks** reúne o modo de energia do Windows, Modo de Jogo, agendamento da GPU e da CPU, capturas, Edge em segundo plano e transparência. Aplique ou restaure um ajuste por vez. Os diagnósticos incluem link PCIe negociado, indícios de BAR ampliado, HAGS e grupos de cache X3D.
+
+[Baixar WatchBits 3.3 para Windows x64](WatchBits-3.3-Portable.zip) · [Roteiro de teste](TESTE-3.3.md) · [Histórico de versões](CHANGELOG.md) · [Guia em PT-BR](LEIA-ME.md)
 
 Extraia o ZIP e abra `WatchBits.exe`. Para levar em um pendrive, basta copiar o executável. **Gamer** funciona offline e oferece atalhos básicos se o PC bloquear scripts do PowerShell. **CTT WinUtil** pede confirmação, abre o Windows PowerShell como administrador e confere o SHA-256 da versão estável mais recente antes de executá-la.
 

@@ -122,10 +122,11 @@ class PainelTeste
         p.MudarVisual(false);
         Verificar(p.Obter<TextBlock>("DetalhesDisco").Text.Contains("Sensores") &&
             ((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Tema e idioma na mesma aba");
-        ((RadioButton)controle.FindName("Apps")).IsChecked=true;
+        Verificar(controle.FindName("Apps")==null,"Regras por aplicativo centralizadas em Energia e CPU");
+        ((RadioButton)controle.FindName("Settings")).IsChecked=true;
         p.AbrirPagina("Gamer");
         p.AbrirPagina("Tweaks");
-        Verificar(corpo.Content==controle && ((RadioButton)controle.FindName("Apps")).IsChecked==true,"Manter subaba de regras");
+        Verificar(corpo.Content==controle && ((RadioButton)controle.FindName("Settings")).IsChecked==true,"Manter subaba de ajustes");
         Verificar(Application.Current.Windows.Count==janelas,"Sem novas janelas na navegação");
         Console.WriteLine("Interface, quatro páginas, sensores, idioma, filtros e alternância simulada verificados.");
     }

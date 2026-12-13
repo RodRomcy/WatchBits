@@ -112,10 +112,12 @@ namespace WatchBits
             void HabilitarEditor(bool livre)
             {
                 atualizar.IsEnabled=livre;
-                Item<Grid>("EditBar").IsEnabled=livre;
-                Item<Grid>("PlanBar").IsEnabled=livre;
+                Item<Grid>("AppBar").IsEnabled=livre;
+                Item<Grid>("EditBar").IsEnabled=livre && !Sessao.Rodando;
+                Item<Grid>("PlanBar").IsEnabled=livre && !Sessao.Rodando;
+                Aba("Profiles").IsEnabled=!Sessao.Rodando;
                 linhas.IsEnabled=livre;
-                Botao("Power").IsEnabled=livre;
+                Botao("Power").IsEnabled=livre && !Sessao.Rodando;
                 Botao("Done").IsEnabled=!aplicando;
                 if(livre)AtualizarBotoes();
             }
@@ -252,7 +254,7 @@ namespace WatchBits
 
             async Task Rever(PlanoLido plano,bool retorno)
             {
-                if(ocupado || dados.Ativo==null)return;
+                if(ocupado || Sessao.Rodando || dados.Ativo==null)return;
                 try{
                     bool igual=false;
                     if(plano==null){
