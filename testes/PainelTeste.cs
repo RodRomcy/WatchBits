@@ -117,6 +117,23 @@ class PainelTeste
         p.Obter<Button>("AbrirDisco").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Verificar(corpo.Visibility==Visibility.Visible && ((RadioButton)controle.FindName("Sensors")).IsChecked==true &&
             gamer.Visibility==Visibility.Collapsed,"Atalho para sensores");
+        var hw=new Equipamento();
+        var leitura=new HwiLeitura("Live"){Instante=DateTimeOffset.Now.ToString("o")};
+        leitura.Itens.Add(new SensorPc{Nome="Placa  ·  CPU Fan",Unidade="RPM",Origem="HWiNFO",Grupo="Fan",Valor=0,Maximo=1300});
+        leitura.Itens.Add(new SensorPc{Nome="CPU  ·  CPU Package",Unidade="°C",Origem="HWiNFO",Grupo="Cpu",Valor=41,Maximo=53});
+        hw.AplicarHwi(leitura);
+        var resultado=new Resultado{Equipamento=hw,Sistema="Windows",Processador="CPU",
+            Areas=new[]{new Area("Defender",""),new Area("VBS",""),new Area("CPU",""),new Area("CFG","")}};
+        p.Exibir(resultado);
+        var grupo=(StackPanel)((StackPanel)controle.FindName("Body")).Children[0];
+        Verificar(grupo.Children.Count==3,"HWiNFO, CPU e rotação");
+        var linha=(Grid)grupo.Children[2];
+        var valorHwi=(TextBlock)((WrapPanel)linha.Children[1]).Children[0];
+        Verificar(valorHwi.Text.Contains("0 / 1300 RPM") && valorHwi.ToolTip.ToString().Contains("HWiNFO"),"Valor, máximo e origem");
+        Verificar(resultado.Texto().Contains("CPU Package") && resultado.Json().Contains("\"Maximo\":1300"),"Relatórios HWiNFO");
+        hw.AplicarHwi(new HwiLeitura("Stale"));
+        p.Exibir(resultado);
+        Verificar(((StackPanel)((StackPanel)controle.FindName("Body")).Children[0]).Children.Count==1,"Remover valores HWiNFO vencidos");
         idioma.IsChecked=false;
         tema.IsChecked=true;
         p.MudarVisual(false);

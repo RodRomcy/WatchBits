@@ -1,4 +1,4 @@
-# WatchBits 3.3
+# WatchBits 3.4
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -64,6 +64,15 @@ Clique em **Unidade do Windows** ou acesse **Windows Tweaks → Sensores**. O Wa
 - **F5** faz uma nova coleta local. Salve o relatório antes de atualizar para conservar a consulta do smartctl. O JSON inclui `Equipamento.Saude`, `Equipamento.Sensores`, `Equipamento.MonitorIntegrado`, `Equipamento.PawnIO`, `Equipamento.EstadoPawnIO`, `Equipamento.Discos`, `Equipamento.MinutosLigado` e `Equipamento.ReinicioWindowsUpdate`. O modo `--relatorio` usa os dados nativos dos discos e dispensa o smartctl. O WatchBits não instala drivers, não controla ventoinhas e não exige internet para consultar os sensores.
 - O botão **Licenças…** salva um novo ZIP com avisos, licenças e fontes. Veja [Componentes de terceiros](TERCEIROS.md). O comando `WatchBits.exe --licencas avisos.zip` exporta o mesmo material sem solicitar elevação.
 
+### HWiNFO portátil
+
+- Se o HWiNFO já estiver aberto, deixe a janela de sensores ativa, mesmo minimizada. Em **Settings → General**, marque **Shared Memory Support**. O WatchBits não muda as opções dessa instância nem a encerra. A leitura reaparece automaticamente na aba **Sensores** quando o compartilhamento volta.
+- Para iniciar junto com a interface do WatchBits, coloque sua cópia do [HWiNFO Portable](https://www.hwinfo.com/download/) em uma pasta confiável e gravável ao lado do WatchBits. O painel prefere `HWiNFO64.exe` e aceita `HWiNFO32.exe` na ausência dele. Confere o nome original, a versão mínima 7.0 e a assinatura REALiX com as informações de confiança disponíveis localmente. Falha de assinatura impede o início automático. Se o Windows exigir elevação, abra o WatchBits como administrador.
+- Ao iniciar a cópia local, o WatchBits prepara o INI ao lado dela para abrir somente os sensores, minimizar a janela, pular as boas-vindas e desligar a busca por atualizações estáveis e beta. Se precisar editar um INI, guarda o primeiro original em `.ini.watchbits.bak`. Habilita o compartilhamento quando ainda não configurado. Se estiver explicitamente desligado, habilite-o no HWiNFO. A versão do programa, licenças e políticas do Windows podem exigir interação.
+- A cada dois segundos, a aba consulta a [memória compartilhada](https://www.hwinfo.com/forum/threads/important-changes-to-hwinfo64-coming-soon.7092/). A primeira medida é a atual e a segunda é a máxima da sessão do HWiNFO, quando fornecida. Passe o mouse para identificar a fonte. O painel resume os núcleos quando há uma leitura do pacote. Os relatórios preservam as leituras individuais compatíveis. As leituras da GPU e dos discos seguem nas fontes integradas e são atualizadas com F5.
+- Leituras vencidas, interrompidas ou incompatíveis saem da tela. A edição gratuita de 64 bits limita o compartilhamento a 12 horas e pode exigir reativação manual. O WatchBits não reinicia o monitor para renovar esse limite. O JSON inclui `EstadoHWiNFO`, `AmostraHWiNFO` e `Sensores[].Maximo` em `Equipamento`. O comando `--relatorio` usa apenas uma sessão que já esteja compartilhando dados.
+- O HWiNFO usa driver próprio. Ao sair, o painel solicita o fechamento apenas da instância iniciada por ele. Confira a bandeja se o HWiNFO estiver configurado para minimizar ao fechar. O [licenciamento](https://www.hwinfo.com/licenses/) rege o uso em clientes. A [redistribuição em um pacote](https://www.hwinfo.com/files/license.pdf) exige autorização do fabricante. O ZIP do WatchBits não contém o HWiNFO.
+
 ### Detalhes do equipamento
 
 - **Placa-mãe e BIOS** mostra o modelo e a versão. Passe o mouse sobre o valor para ver o fabricante, a versão completa e a data da BIOS.
@@ -115,7 +124,7 @@ Os perfis são pontos de partida experimentais. Confira todas as diferenças na 
 4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
 5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
 
-Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.3.md).
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.4.md).
 
 ### Por aplicativo
 

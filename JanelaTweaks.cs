@@ -15,7 +15,7 @@ namespace WatchBits
     {
         JanelaTweaks tweaks;
 
-        sealed class JanelaTweaks
+        sealed partial class JanelaTweaks
         {
             readonly FrameworkElement raiz;
             Window Tela { get{return pai.Tela;} }
@@ -40,7 +40,7 @@ namespace WatchBits
                 pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 B("Licenses").Click+=delegate{
-                    var destino=new SaveFileDialog{FileName="WatchBits-3.3-Licenses.zip",Filter="ZIP|*.zip",
+                    var destino=new SaveFileDialog{FileName="WatchBits-3.4-Licenses.zip",Filter="ZIP|*.zip",
                         OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
                     if(destino.ShowDialog(Tela)!=true)return;
                     try{Ferramentas.Licencas(destino.FileName);}
@@ -48,6 +48,7 @@ namespace WatchBits
                 };
                 B("Native").Click+=delegate{pai.Abrir("ms-settings:powersleep");};
                 foreach(string id in new[]{"Settings","Sensors","Devices"})Aba(id).Checked+=delegate{Mostrar();};
+                PrepararHwi();
                 Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(ocupado)e.Cancel=true;};
             }
 
@@ -204,12 +205,15 @@ namespace WatchBits
             }
             void MostrarSensores(Equipamento pc)
             {
-                Texto("Help",L("F5 atualiza os sensores. A vida estimada indica a resistência de gravação restante. O smartctl faz uma leitura independente.",
-                    "F5 refreshes the sensors. Estimated life measures remaining write endurance. smartctl provides a second reading."));
+                Texto("Help",L("F5 atualiza os demais sensores e discos. A vida estimada indica a resistência de gravação restante.",
+                    "F5 refreshes other sensors and drives. Estimated life measures remaining write endurance."));
                 string lhm=pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable");
                 string pawn=pc.Pawn();
                 Texto("Hint","LibreHardwareMonitor 0.9.6 "+lhm+"    ·    PawnIO "+pawn+"    ·    smartctl 7.5 "+L("sob demanda","on demand"));
-                Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Sensores.Length+L(" sensores"," sensors"));
+                painelHwi=new StackPanel();
+                corpo.Children.Add(painelHwi);
+                DesenharHwi(pc);
+                if(raiz.IsVisible)AtualizarHwi();
                 Item<TextBlock>("Status").ToolTip=Item<TextBlock>("Hint").Text;
                 var s=pc.Saude;
                 Grupo(L("Unidade do Windows","Windows drive")+"    ·    "+pc.Modelo);
@@ -241,7 +245,7 @@ namespace WatchBits
                 }
                 pai.ComplementarSata(pc);
                 Grupo(L("Temperaturas e ventoinhas","Temperatures and fans"));
-                var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI").GroupBy(x=>new{
+                var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI" && x.Origem!="HWiNFO").GroupBy(x=>new{
                     Nome=x.Nome.Split(new[]{"  ·  "},StringSplitOptions.None)[0],x.Origem,x.Grupo});
                 foreach(var equipamento in equipamentos){
                     var grade=Linha(1,2.5);
@@ -263,17 +267,6 @@ namespace WatchBits
                         itens.Children.Add(valor);
                     }
                     Em(grade,1,itens);
-                }
-                bool cpu=pc.Sensores.Any(x=>x.Grupo=="Cpu" || (x.Grupo=="WMI" && x.Nome.IndexOf("cpu",StringComparison.OrdinalIgnoreCase)>=0));
-                bool placa=pc.Sensores.Any(x=>x.Grupo=="Motherboard" || (x.Grupo=="WMI" && x.Nome.IndexOf("lpc",StringComparison.OrdinalIgnoreCase)>=0));
-                if(!cpu || !placa){
-                    var faltam=Linha(1,2.5);
-                    Em(faltam,0,Rotulo(!cpu && !placa?L("CPU e placa-mãe","CPU and motherboard"):!cpu?"CPU":L("Placa-mãe","Motherboard"),true));
-                    Em(faltam,1,Rotulo(pc.PawnIO==false && pc.EstadoPawnIO=="Absent"?
-                        L("Sem leitura. Estes sensores podem exigir o driver PawnIO. O WatchBits não instala drivers.",
-                          "No reading. These sensors may require the PawnIO driver. WatchBits installs no drivers."):
-                        L("Sem leitura compatível. Confira as permissões e o suporte da placa.",
-                          "No compatible reading. Check permissions and board support.")));
                 }
                 var zonas=pc.Sensores.Where(x=>x.Grupo=="ACPI").ToArray();
                 if(zonas.Length>0){

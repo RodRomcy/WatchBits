@@ -1,0 +1,88 @@
+using System;
+using System.IO;
+using System.IO.MemoryMappedFiles;
+using System.Text;
+using System.Linq;
+using WatchBits;
+
+static class HwiTestes
+{
+    static void Num(byte[] b,int pos,int n){BitConverter.GetBytes(n).CopyTo(b,pos);}
+    static void Texto(byte[] b,int pos,string s){Encoding.ASCII.GetBytes(s).CopyTo(b,pos);}
+    static byte[] Mapa(int versao,long data)
+    {
+        int te=versao==2?392:264,tv=versao==2?460:316;
+        int inicio=48+te*2;
+        byte[] b=new byte[inicio+tv*7];
+        Texto(b,0,versao==2?"HWiS":"SiWH");
+        Num(b,4,versao);Num(b,8,1);BitConverter.GetBytes(data).CopyTo(b,12);
+        Num(b,20,48);Num(b,24,te);Num(b,28,2);
+        Num(b,32,inicio);Num(b,36,tv);Num(b,40,7);Num(b,44,2000);
+        Texto(b,56,"CPU [#0]: Intel Core");Texto(b,56+te,"Motherboard (Super I/O)");
+        Action<int,int,int,string,string,double,double> add=(n,t,idx,nome,u,v,max)=>{
+            int p=inicio+tv*n;
+            Num(b,p,t);Num(b,p+4,idx);Texto(b,p+12,nome);Texto(b,p+268,u);
+            BitConverter.GetBytes(v).CopyTo(b,p+284);
+            BitConverter.GetBytes(max).CopyTo(b,p+300);
+        };
+        add(0,1,0,"CPU Package","F",104,122);
+        add(1,3,1,"CPU Fan","RPM",0,1310);
+        add(2,1,1,"VRM","C",44.2,43);
+        add(3,1,0,"Core Distance to TJMAX","C",69,70);
+        add(4,3,1,"Chassis Fan","%",60,85);
+        add(5,1,0,"CPU Die","C",double.NaN,80);
+        add(6,3,3,"Bad Index","RPM",800,900);
+        return b;
+    }
+    internal static void Rodar(Action<bool,string> check)
+    {
+        long agora=DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        foreach(int v in new[]{1,2}){
+            var b=Mapa(v,agora);
+            var r=HwiLeitura.Decodificar(b,agora);
+            check(r.Estado=="Live" && r.Itens.Count==3,"Filtrar tipos, distâncias, índices e NaN");
+            check(r.Itens[0].Grupo=="Cpu" && r.Itens[0].Valor==40 && r.Itens[0].Maximo==50,"Pacote CPU Fahrenheit");
+            check(r.Itens[1].Unidade=="RPM" && r.Itens[1].Valor==0 && r.Itens[1].Maximo==1310,"Ventoinha parada com máxima");
+            check(r.Itens[2].Valor==44.2 && !r.Itens[2].Maximo.HasValue,"Ignorar pico incoerente");
+            var pc=new Equipamento{Sensores=new[]{new SensorPc{Nome="GPU",Origem="NVML"}}};
+            pc.AplicarHwi(r);pc.AplicarHwi(r);
+            check(pc.Sensores.Length==4 && pc.AmostraHWiNFO!=null,"Atualizar sem duplicar");
+            pc.AplicarHwi(HwiLeitura.Decodificar(b,agora+20));
+            check(pc.EstadoHWiNFO=="Stale" && pc.Sensores.Single().Origem=="NVML" && pc.AmostraHWiNFO==null,"Descartar somente leitura expirada");
+            string local=@"Local\WB-Teste-"+Guid.NewGuid().ToString("N");
+            using(var mem=MemoryMappedFile.CreateNew(local,b.Length))
+            using(var a=mem.CreateViewAccessor()){
+                a.WriteArray(0,b,0,b.Length);
+                check(HwiLeitura.LerMapa(local).Itens.Count==3,"Leitura de mapa local");
+                Texto(b,0,"DEAD");a.WriteArray(0,b,0,b.Length);
+                check(HwiLeitura.LerMapa(local).Estado=="Stopped","Encerramento com seção presente");
+            }
+            Texto(b,0,"HWiS");Num(b,40,int.MaxValue);
+            check(HwiLeitura.Decodificar(b,agora).Estado=="Invalid","Tamanho de seção inválido");
+            Num(b,40,1);Num(b,32,-1);
+            check(HwiLeitura.Decodificar(b,agora).Estado=="Invalid","Endereço inválido");
+        }
+        check(HwiLeitura.Decodificar(new byte[43],agora).Estado=="Invalid","Cabeçalho truncado");
+        var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"WatchBits-Teste-"+Guid.NewGuid().ToString("N")));
+        var arquivo=Path.Combine(dir.FullName,"HWiNFO64.exe");
+        string ini=Path.ChangeExtension(arquivo,".ini"),backup=ini+".watchbits.bak";
+        try{
+            check(HwiPortatil.Localizar(dir.FullName)==null,"Sem HWiNFO na pasta");
+            HwiPortatil.PrepararIni(arquivo);
+            string perfil=File.ReadAllText(ini);
+            check(new[]{"SensorsOnly=1","ShowWelcomeAndProgress=0","MinimalizeSensors=1","AutoUpdate=0","AutoUpdateBetaDisable=1","SensorsSM=1"}.All(perfil.Contains),"Preferências portáteis");
+            HwiPortatil.PrepararIni(arquivo);
+            check(!File.Exists(backup) && File.ReadAllText(ini)==perfil,"Configuração sem alterações");
+            string original="[Settings]\r\nTheme=2\r\nAutoUpdate=1\r\nSensorsSM=0\r\n";
+            File.WriteAllText(ini,original);
+            HwiPortatil.PrepararIni(arquivo);
+            string final=File.ReadAllText(ini);
+            check(File.ReadAllText(backup)==original && final.Contains("Theme=2") && final.Contains("AutoUpdate=0") && final.Contains("SensorsSM=0"),"Preservar preferências e decisão de compartilhamento");
+            File.Copy(typeof(HwiTestes).Assembly.Location,arquivo);
+            check(HwiPortatil.Localizar(dir.FullName)==arquivo && !HwiPortatil.Oficial(arquivo),"Recusar outro EXE renomeado");
+        }finally{
+            foreach(var temp in new[]{arquivo,ini,backup})File.Delete(temp);
+            dir.Delete(false);
+        }
+    }
+}

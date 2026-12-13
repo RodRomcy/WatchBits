@@ -218,6 +218,7 @@ class Cenarios
     public static void Main()
     {
         TestarVisaoGeral();
+        HwiTestes.Rodar(Verificar);
         TestarRam();
         TestarSaude();
         TestarIntegracao();

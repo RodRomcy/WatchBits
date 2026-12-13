@@ -1,5 +1,17 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.4
+
+### English
+
+- Added live CPU and board temperatures, RPM and session highs from HWiNFO shared memory. The Sensors panel discards stale readings. TXT and JSON include sensor sources and available peaks.
+- Reuse running HWiNFO sessions. The GUI can start a signed portable copy from the same folder with minimized sensors and update checks disabled. HWiNFO remains a separate download.
+
+### PT-BR
+
+- Acrescenta à aba Sensores as temperaturas da CPU e da placa-mãe, rotações e máximas de uma sessão do HWiNFO. Descarta leituras vencidas. TXT e JSON incluem fontes e máximas disponíveis.
+- Aproveita a instância em execução. A interface pode iniciar a cópia portátil assinada da mesma pasta com sensores minimizados e busca por atualizações desativada. O HWiNFO continua sendo distribuído separadamente.
+
 ## WatchBits 3.3
 
 ### English

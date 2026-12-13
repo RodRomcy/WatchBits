@@ -149,6 +149,7 @@ namespace WatchBits
             await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,monitor,reinicio,pawn).ConfigureAwait(false);
             var e=disco.Result;
             e.Sensores=SensorPc.Mesclar(monitor.Result,sensores.Result);
+            e.AplicarHwi(HwiLeitura.Ler());
             e.MonitorIntegrado=monitor.Result.Ativo;
             e.PawnIO=monitor.Result.PawnIO;
             e.EstadoPawnIO=pawn.Result;

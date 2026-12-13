@@ -1,4 +1,8 @@
 *.exe
+HWiNFO*.ini
+HWiNFO*.ini.watchbits.bak
+HWiNFO*.key
+HWiNFO*.lic
 bin/
 obj/
 .vs/

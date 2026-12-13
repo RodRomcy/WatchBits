@@ -95,7 +95,9 @@ namespace WatchBits
                 sb.AppendLine("    "+disco.Linha2());
             }
             sb.AppendLine("PawnIO    "+h.Pawn());
-            foreach(var sensor in h.Sensores)sb.AppendLine("    "+sensor.Nome+"    "+sensor.Leitura()+"    "+sensor.Origem);
+            if(h.AmostraHWiNFO!=null)sb.AppendLine("HWiNFO    "+h.AmostraHWiNFO);
+            foreach(var sensor in h.Sensores)sb.AppendLine("    "+sensor.Nome+"    "+sensor.Leitura()+
+                (sensor.Maximo.HasValue?(Visual.EN?"    Max ":"    Máx. ")+sensor.Maximo.Value.ToString("0.#")+" "+sensor.Unidade:"")+"    "+sensor.Origem);
             sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));
             sb.AppendLine(T("Processos na consulta")+"    " + (Processos.HasValue ? Processos.ToString() : T("Sem dados")));
             sb.AppendLine(T("Configuração local do VBS")+"    " + T(ConfiguracaoVbs));

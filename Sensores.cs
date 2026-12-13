@@ -14,6 +14,7 @@ namespace WatchBits
         public string Nome {get;set;}
         public string Grupo {get;set;}
         public double Valor {get;set;}
+        public double? Maximo {get;set;}
         public string Unidade {get;set;}
         public string Leitura(){return Valor.ToString("0.#")+" "+Unidade;}
         internal static SensorPc[] Ler()

@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.3.0.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
 
 namespace WatchBits
 {
@@ -27,6 +27,7 @@ namespace WatchBits
     internal sealed partial class Painel
     {
         public Window Tela;
+        readonly HwiPortatil hwi=new HwiPortatil();
         private Resultado dados;
         private int atual;
         private bool ocupado;
@@ -89,6 +90,8 @@ namespace WatchBits
             Tela.PreviewKeyDown += async (s, e) => {
                 if (e.Key == Key.F5 && !ocupado && !mudando) { e.Handled = true; await Recarregar(); }
             };
+            Tela.Loaded += async delegate { await hwi.Iniciar(); };
+            Tela.Closed += delegate { hwi.Dispose(); };
             Tela.Loaded += async delegate { await Atualizar(); };
             Exibir(null);
             Aba(0).IsChecked = true;
@@ -200,6 +203,7 @@ namespace WatchBits
 
         private void Copiar()
         {
+            if(!EmInicio && dados!=null)dados.Equipamento.AplicarHwi(HwiLeitura.Ler());
             try { Clipboard.SetText(EmInicio ? RelatorioLista(false) : dados.Texto()); Confirmar("Relatório copiado."); }
             catch (Exception ex) { Avisar(ex); }
         }
@@ -217,7 +221,10 @@ namespace WatchBits
                 string ext = Path.GetExtension(destino.FileName).ToLowerInvariant();
                 if (ext != ".json" && ext != ".txt") throw new IOException(T("Use a extensão .txt ou .json."));
                 if(EmInicio) File.WriteAllText(destino.FileName,RelatorioLista(ext==".json"),new UTF8Encoding(ext!=".json"));
-                else Arquivo.Gravar(dados, destino.FileName, ext == ".json");
+                else {
+                    dados.Equipamento.AplicarHwi(HwiLeitura.Ler());
+                    Arquivo.Gravar(dados, destino.FileName, ext == ".json");
+                }
                 Confirmar("Relatório salvo.");
             }
             catch (Exception ex) { Avisar(ex); }
