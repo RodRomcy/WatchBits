@@ -14,6 +14,7 @@ namespace WatchBits
         public string VersaoComercial { get; set; }
         public string VersaoWindows { get; set; }
         public string Data { get; set; }
+        public DiagnosticoGpu Hardware {get;set;}
 
         internal string Resumo()
         {
@@ -24,7 +25,7 @@ namespace WatchBits
         {
             string tecnico=string.IsNullOrEmpty(VersaoWindows)?Visual.T("Sem dados"):"Windows "+VersaoWindows;
             return (string.IsNullOrEmpty(VersaoComercial)?"":Resumo()+"  ·  ")+tecnico+
-                (string.IsNullOrEmpty(Data)?"":"  ·  "+Data);
+                (string.IsNullOrEmpty(Data)?"":"  ·  "+Data)+(Hardware==null?"":"\n    "+Hardware.Resumo());
         }
     }
 

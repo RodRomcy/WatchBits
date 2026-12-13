@@ -171,6 +171,7 @@ namespace WatchBits
         void DadosPc(Resultado r)
         {
             var h=r.Equipamento??new Equipamento();
+            Texto("Cpu").ToolTip=T(r.Processador)+"\n"+Hardware30.Topologia(r.Processador,h.CacheL3MiB);
             Texto("Ram").Text=h.ResumoRam();
             Obter<StackPanel>("BlocoRam").ToolTip=h.DetalhesRam();
             var bios=h.Bios.Split(new[]{"  ·  "},StringSplitOptions.None)[0];

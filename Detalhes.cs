@@ -19,6 +19,7 @@ namespace WatchBits
         public string[] Modulos {get;set;}
         public string[] Drivers {get;set;}
         public DriverVideo[] DriversVideo {get;set;}
+        public int[] CacheL3MiB {get;set;}
         public string Plano {get;set;}
         public string[] Telas {get;set;}
     }
@@ -198,7 +199,8 @@ namespace WatchBits
                 try{placas=Ler(Cim,"Win32_VideoController",campos);}
                 catch(Exception){placas=Ler(Cim,"Win32_VideoController","Name,Status,ConfigManagerErrorCode");}
             }
-            var tipos=Video.Classificar();
+            var hags=new Dictionary<string,uint?>(StringComparer.OrdinalIgnoreCase);
+            var tipos=Video.Classificar(hags);
             e.Placas=SelecionarPlacas(placas,tipos);
             e.DriversVideo=placas.Where(Habilitada).Select(p=>VersoesVideo.Identificar(
                 p["Name"],p.ContainsKey("PNPDeviceID")?p["PNPDeviceID"]:"",
@@ -206,6 +208,14 @@ namespace WatchBits
                 p.ContainsKey("DriverVersion")?p["DriverVersion"]:"",
                 p.ContainsKey("DriverDate")?Data(p["DriverDate"]):"",VersoesVideo.Registro)).ToArray();
             e.Drivers=e.DriversVideo.Select(d=>d.VersaoWindows==""?"Sem dados":Juntar(d.VersaoWindows,d.Data)).ToArray();
+            int i=0;
+            foreach(var p in placas.Where(Habilitada)){
+                bool integrada;
+                uint? caps;
+                hags.TryGetValue(p["Name"],out caps);
+                e.DriversVideo[i++].Hardware=Hardware30.Gpu(p.ContainsKey("PNPDeviceID")?p["PNPDeviceID"]:null,
+                    tipos.TryGetValue(p["Name"],out integrada)?(bool?)integrada:null,caps);
+            }
             return e;
         }
         static bool Habilitada(Linha gpu)

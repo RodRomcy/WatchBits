@@ -1,4 +1,4 @@
-WatchBits 2.9  ·  Painel do Windows|WatchBits 2.9  ·  Windows dashboard
+WatchBits 3.0  ·  Painel do Windows|WatchBits 3.0  ·  Windows dashboard
 Alternar tema claro e escuro|Switch light and dark mode
 Tema escuro|Dark mode
 Salvar relatório|Save report

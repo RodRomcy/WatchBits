@@ -177,6 +177,7 @@ namespace WatchBits
             var disco=Consultar(Disco,new Equipamento());
             await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao).ConfigureAwait(false);
             var e=disco.Result;
+            e.CacheL3MiB=Hardware30.CachesL3();
             e.Memoria=ram.Result.Memoria;
             e.TipoRam=ram.Result.TipoRam;
             e.Velocidade=ram.Result.Velocidade;

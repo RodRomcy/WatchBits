@@ -440,10 +440,11 @@
         <Button x:Name="Copiar" DockPanel.Dock="Right" Style="{StaticResource Action}" Padding="11,6"
                 FontSize="13" Content="{DynamicResource Frase32}" AutomationProperties.Name="{DynamicResource Frase32}"/>
         <Button x:Name="WinUtil" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" ToolTip="{DynamicResource Frase232}" Foreground="{DynamicResource Cor1347AA}" Content="CTT WinUtil   ↗"/>
+        <Button x:Name="Tweaks" DockPanel.Dock="Right" Style="{StaticResource Compacto}" Margin="0,0,10,0" Foreground="{DynamicResource Cor1347AA}" Background="{DynamicResource CorEFF4FD}" Content="Windows Tweaks   ↗"/>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Path Data="M2,6 H14 V15 H2 Z M4,6 V4 A4,4 0 1 1 12,4 V6 M8,9 V12" Stroke="{DynamicResource Cor536980}" VerticalAlignment="Center" StrokeThickness="1.4" StrokeLineJoin="Round"/>
           <Button x:Name="Elevar" Content="{DynamicResource Frase33}" Style="{StaticResource Compacto}" Margin="8,0,0,0"/>
-          <TextBlock x:Name="Rodape" Foreground="{DynamicResource Cor52657B}" Margin="18,0,0,0" FontSize="13" Text="{DynamicResource Frase34}"/>
+          <TextBlock x:Name="Rodape" Foreground="{DynamicResource Cor52657B}" Margin="12,0,0,0" FontSize="12" Text="{DynamicResource Frase34}"/>
         </StackPanel>
       </DockPanel>
     </Border>

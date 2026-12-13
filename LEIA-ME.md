@@ -1,4 +1,4 @@
-# WatchBits 2.9
+# WatchBits 3.0
 
 O WatchBits reúne as proteções e a inicialização do computador local. O executável funciona sozinho, sem instalação. Foi criado para Windows 10 e 11 de 64 bits em PCs Intel e AMD, com .NET Framework 4.8 e Windows PowerShell 5.1. O teste em hardware real usou Windows 11 e processador Intel. Os casos AMD e as mudanças de configuração foram simulados.
 
@@ -69,27 +69,52 @@ Na tela de proteções, **Salvar relatório** inclui o diagnóstico. O TXT regis
 
 ### Perfis e ajustes
 
-O editor começa com os valores do plano ativo. **Personalizado** permite alterar a tomada e a bateria separadamente. Cada perfil pronto parte do plano ativo e propõe mudanças só na tomada. Trocar de perfil substitui o rascunho. **Recomeçar** descarta a proposta. **Revisar** mostra os valores atuais e propostos. É possível cancelar antes de gravar.
+O campo **Base** começa no plano Equilibrado (Balanced) instalado, identificado pelo GUID independentemente do idioma. Se a leitura desse plano estiver ausente ou incompatível, o WatchBits avisa e usa o ativo. A lista oferece planos completos com o mesmo conjunto de parâmetros do ativo. O seletor altera somente o rascunho.
+
+A base fornece os valores da tomada. A bateria e a exigência de desbloqueio após suspensão conservam os valores do plano ativo. Trocar a base ou o perfil refaz a proposta. Em **Personalizado** é possível ajustar tomada e bateria separadamente. **Recomeçar** retorna à base selecionada. **Revisar** mostra todas as diferenças com o plano ativo, inclusive as herdadas da base e índices ocultos. Confira especialmente os temporizadores de tela, suspensão e disco. Cancele para sair sem gravar.
 
 | Perfil | Proposta para testar |
 | --- | --- |
 | Gaming | Em Intel com classes 0 e 1, EPP 25% e 10% respectivamente e mínimo de 100% de P-cores não estacionados. Nas demais topologias, EPP 15% e estacionamento preservado. |
 | Uso diário | EPP 50%, com 25% na classe 1 de Intel híbrido. |
 | Eficiência | EPP 75% e economia máxima de link PCIe quando disponível. |
-| HTPC | Em Intel com uma classe 0, EPP 25% e mínimo de 100% de núcleos não estacionados. |
-| Baixa latência | Em Intel com classes 0 e 1, EPP 10% e 0% respectivamente, núcleos não estacionados e suspensão seletiva USB desligada. |
+| HTPC | EPP 25%. Em Intel com uma única classe 0, mínimo de 100% de núcleos não estacionados. |
+| Baixa latência | Em Intel com classes 0 e 1, EPP 10% e 0% respectivamente, núcleos não estacionados. Nas demais topologias, EPP 0%. Desliga a suspensão seletiva USB na tomada. |
+| Desempenho | EPP 10%, boost agressivo e economia do link PCIe desligada. |
+| Mídia | EPP 60%, boost habilitado e economia moderada do link PCIe. |
+| Padrão Windows | Usa a base Equilibrado instalada, com as regras de preservação descritas acima. Se alguém já personalizou esse plano, as personalizações permanecem. Não recria planos de fábrica. |
 
 Os perfis são pontos de partida experimentais. Confira todas as diferenças na prévia e avalie desempenho, consumo e temperatura na carga de trabalho do cliente. O editor oferece opções que o Windows informa no computador e omite classes não detectadas. Os perfis gerais de AMD preservam o estacionamento e o agendamento. Em CPUs identificadas como X3D, o editor também omite os campos manuais de estacionamento e agendamento entre classes. O modo efetivo do Windows, opções da UEFI e ajustes de segurança ficam fora dos perfis de energia.
 
 ### Cópia, ativação e retorno
 
 1. Se a leitura do plano ativo estiver incompleta, atualize com F5. A edição exige leitura completa. Confira os valores de mínimo e máximo para cada classe e alimentação.
-2. Ao confirmar, o WatchBits duplica o plano, grava as diferenças na cópia inativa e lê os valores de volta. Se já houver um plano equivalente, a prévia oferece ativá-lo. **Planos → Ativar** permite selecionar outro plano instalado. O WatchBits mantém o plano anterior instalado.
+2. Ao confirmar, o WatchBits duplica a base selecionada, grava as diferenças na cópia inativa e lê os valores de volta. Se já houver um plano equivalente, a prévia oferece ativá-lo. **Planos → Ativar** permite selecionar outro plano instalado. Tanto a base como o plano anteriormente ativo permanecem instalados.
 3. Antes de ativar, o aplicativo salva um JSON com o identificador e os pares de valores de tomada e bateria em `%LOCALAPPDATA%\WatchBits\Energia`. Com privilégios de administrador, também exporta o arquivo nativo `.pow`. Se o backup falhar, a troca é interrompida. A pasta fica no PC consultado. Para abri-la, use **Planos → Backups**.
 4. Após a ativação, a leitura precisa coincidir com a prévia. Se falhar, o WatchBits tenta reativar o original se o destino ainda estiver ativo. Somente uma cópia recém-criada pela operação que falhou pode ser descartada automaticamente.
 5. Em **Planos → Restaurar**, confirme o plano anterior na mesma conta e no mesmo computador, inclusive após reabrir o aplicativo. O JSON permite conferir a identidade e os valores do plano instalado. Se alguém o removeu ou alterou, a restauração automática fica indisponível. O JSON não recria um plano removido. O arquivo `.pow` é uma cópia nativa adicional para recuperação manual. A restauração mantém a cópia de teste instalada.
 
-Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-2.9.md).
+Algumas políticas de clientes podem impedir a criação ou a troca de planos. Se o Windows negar acesso, use **Abrir como administrador** no painel principal com a conta autorizada. Consulte o [roteiro de teste em outro PC](TESTE-3.0.md).
+
+## Windows Tweaks
+
+Use **Windows Tweaks** no rodapé. A lista mostra a preferência lida, o original, a sugestão quando houver e o momento de atualização. Passe o mouse pelo nome para ver a finalidade. Selecione um valor e confirme **Aplicar**. **Restaurar** recupera o estado anterior à primeira alteração feita pelo WatchBits nessa conta, inclusive a ausência de valor explícito.
+
+- **Windows Power Mode** usa a preferência do Windows na tomada ou bateria quando a API estiver disponível. A linha superior mostra o modo efetivo. Ele pode diferir da preferência por causa do plano, das políticas ou de outras condições do sistema. Em sistemas sem a API, consulte **Energia do Windows ↗**. O modo é independente do editor de planos.
+- **Jogos e processamento** inclui Modo de Jogo, HAGS, prioridade de programas ou serviços, Game DVR e gravação em segundo plano. Para o HAGS, confira o suporte e o estado efetivo por GPU depois de reiniciar. Os ajustes globais exigem elevação. Políticas de captura detectadas são respeitadas.
+- **Aplicativos e aparência** inclui transparência e a política do Edge em segundo plano para a conta atual. O Edge pode exibir a indicação de navegador gerenciado. O WatchBits preserva políticas já detectadas.
+
+Os originais ficam em `%LOCALAPPDATA%\WatchBits\Tweaks` da conta que aplicou cada mudança. O aplicativo grava apenas o ajuste confirmado e lê o valor de volta. Se falhar, tenta desfazer a gravação. Volte à mesma conta para restaurar. Uma política corporativa ou atualização do Windows pode prevalecer sobre um valor do registro.
+
+### Planos por aplicativo
+
+Crie os planos desejados em **Energia e CPU**. Em **Windows Tweaks → Planos por aplicativo**, escolha um plano instalado, adicione o executável e confira a lista antes de iniciar a sessão. Dois programas com o mesmo nome em pastas distintas podem ter regras diferentes. O WatchBits não abre os executáveis. As regras ficam apenas na memória e não instalam serviços.
+
+Mantenha a janela aberta ou minimizada. Na tomada, duas observações consecutivas do aplicativo em primeiro plano acionam a regra. Ao mudar para um programa sem regra, usar bateria ou encerrar a sessão normalmente, o WatchBits procura restaurar o plano inicial. Se outro programa mudar o plano, o WatchBits para de atuar. Encerramento forçado ou perda de energia pode impedir o retorno. Nesse caso, confira o plano inicial salvo na pasta de backups e selecione-o em **Planos → Ativar**.
+
+### Hardware
+
+A geração e a largura PCIe são as informadas pelo dispositivo na consulta. Atualize com F5 para repetir a leitura. A maior faixa de memória mapeada acima de 256 MiB é exibida como indício de BAR ampliado. Confirme ReBAR no painel do fabricante. A faixa por si só não confirma uso por um jogo. O diagnóstico X3D distingue grupos L3 iguais ou assimétricos, sem atribuir tarefas a chiplets. Cache de gravação, HPET, WPBT, Dynamic Tick e firmware permanecem em consulta.
 
 ## CTT WinUtil
 
@@ -181,6 +206,10 @@ Extraia o ZIP e execute Compilar.cmd na pasta do código-fonte. O script usa o c
 O primeiro comando testa a interpretação dos indicadores, a triagem de versões do WinUtil e a verificação de integridade sem baixar scripts. Ele usa dados simulados para cenários como duas GPUs habilitadas e uma terceira desabilitada. O segundo testa a interface, o idioma e os filtros usando entradas fictícias. Nenhum deles modifica a inicialização do computador.
 
 ## Documentação da Microsoft
+
+- [Preferência de modo de energia na tomada](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetuserconfiguredacpowermode) e [na bateria](https://learn.microsoft.com/en-us/windows/win32/api/powrprof/nf-powrprof-powersetuserconfigureddcpowermode)
+- [Configurações do Windows 11](https://learn.microsoft.com/en-us/windows/apps/develop/settings/settings-windows-11) e [Edge em segundo plano](https://learn.microsoft.com/en-us/deployedge/microsoft-edge-browser-policies/backgroundmodeenabled)
+- [Suporte ao Resizable BAR](https://learn.microsoft.com/en-us/windows-hardware/drivers/display/resizable-bar-support)
 
 - [Aplicativos de inicialização](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
 - [Serviços do Windows](https://learn.microsoft.com/en-us/windows/win32/cimwin32prov/win32-service)

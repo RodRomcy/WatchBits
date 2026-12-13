@@ -14,6 +14,7 @@ internal sealed class TestesPlanos
     readonly EdicaoPlano ed;
     Guid ativo;
     int backups,gravacoes,descartes;
+    Guid baseCopiada;
     CopiaPlano backup;
     void Campo(string guid,uint ac,uint dc)
     {
@@ -40,6 +41,7 @@ internal sealed class TestesPlanos
         op.Consultar=()=>new LeituraEnergia{Ativo=planos.First(x=>x.Id==ativo),Planos=planos.ToArray()};
         op.Ativo=()=>ativo;
         op.Duplicar=id=>{
+            baseCopiada=id;
             var copia=new PlanoLido{Id=Guid.NewGuid(),Completo=true};
             foreach(var x in planos.Single(p=>p.Id==id).Dados)copia.Dados[x.Key]=(uint?[])x.Value.Clone();
             planos.Add(copia);
@@ -77,6 +79,35 @@ internal sealed class TestesPlanos
     internal static void Rodar(Action<bool,string> verificar)
     {
         var t=new TestesPlanos();
+        verificar(t.ed.Base==t.original && !t.ed.TemBalanced,"Sem Balanced usa o ativo");
+        var basePc=new PlanoLido{Id=EdicaoPlano.Equilibrado,Nome="Plan équilibré",Completo=true};
+        foreach(var x in t.original.Dados)basePc.Dados[x.Key]=(uint?[])x.Value.Clone();
+        basePc.Dados[t.r.Chaves[0].Chave]=new uint?[]{41,66};
+        basePc.Dados[t.r.Chaves[1].Chave]=new uint?[]{37,77};
+        t.planos.Add(basePc);
+        t.r.Planos=t.planos.ToArray();
+        var rascunho=new EdicaoPlano(t.r,"GenuineIntel","Intel",Valores);
+        verificar(rascunho.Base==basePc && rascunho.TemBalanced && rascunho.Mudancas.Count==2,"Balanced por GUID e não pelo idioma");
+        verificar(rascunho.Valor(t.r.Chaves[0],false)==41 && rascunho.Valor(t.r.Chaves[0],true)==42,"Base AC sem alterar DC");
+        rascunho.EscolherBase(t.original);
+        verificar(rascunho.Mudancas.Count==0,"Escolha explícita do plano ativo");
+        rascunho.Carregar(8);
+        verificar(rascunho.Base==basePc && rascunho.Mudancas.Count==2,"Padrão do Windows usa o Balanced local");
+        for(int i=1;i<=7;i++){
+            rascunho.Carregar(i);
+            verificar(rascunho.Mudancas.All(m=>!m.Bateria),"Perfil só altera tomada "+i);
+        }
+        var propostaBase=rascunho.Proposta();
+        t.op.Executar(t.original,propostaBase,rascunho,false);
+        verificar(t.baseCopiada==basePc.Id && t.backup.Original==t.original.Id,"Cópia da base, restauração do ativo");
+        verificar(t.op.Consultar().Ativo.MesmoConteudo(propostaBase) && t.op.Consultar().Ativo.Dados.All(p=>p.Value[1]==t.original.Dados[p.Key][1]),"Bateria original também na cópia nativa simulada");
+        verificar(basePc.Dados[t.r.Chaves[0].Chave][1]==66 && t.original.Dados[t.r.Chaves[0].Chave][0]==5,"Preserva base e original");
+        var amd30=new EdicaoPlano(t.r,"AuthenticAMD","AMD Ryzen 9 X3D",Valores);
+        for(int i=1;i<=7;i++){
+            amd30.Carregar(i);
+            verificar(amd30.Mudancas.All(m=>!m.Campo.Alias.StartsWith("CP") && !m.Bateria),"Estacionamento AMD e bateria "+i);
+        }
+        t=new TestesPlanos();
         verificar(t.ed.Mudancas.Count==4 && t.ed.Mudancas.All(m=>!m.Bateria),"Gaming E/P na tomada");
         t.ed.Carregar(4);
         verificar(t.ed.Valor(t.r.Chaves[0],false)==10 && t.ed.Valor(t.r.Chaves[1],false)==0 &&

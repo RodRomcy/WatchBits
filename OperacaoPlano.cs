@@ -117,16 +117,17 @@ namespace WatchBits
             try{
                 if(novo){
                     Igual(original,edicao.Leitura.Ativo);
+                    Igual(edicao.Base,inicio.Planos.FirstOrDefault(p=>p.Id==edicao.Base.Id));
                     Igual(alvo,edicao.Proposta());
                     if(id!=Guid.Empty || retorno || inicio.Planos.Any(p=>p.MesmoConteudo(alvo)))
                         throw new InvalidOperationException(L("Já existe um plano equivalente. Atualize e confira Planos.","A matching plan exists. Refresh and check Plans."));
                     ExigirAtivo(original.Id);
-                    id=Duplicar(original.Id);
+                    id=Duplicar(edicao.Base.Id);
                     if(id==Guid.Empty || inicio.Planos.Any(p=>p.Id==id))throw new InvalidOperationException("PowerDuplicateScheme");
                     criada=true;
                     ExigirAtivo(original.Id);
                     Nomear(id,alvo.Nome);
-                    foreach(var ajuste in edicao.Mudancas){
+                    foreach(var ajuste in edicao.Gravacoes(alvo)){
                         ExigirAtivo(original.Id);
                         Gravar(id,ajuste);
                     }

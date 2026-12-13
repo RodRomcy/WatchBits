@@ -18,12 +18,21 @@ namespace WatchBits
             PlanoLido anterior;
             string notaRetorno;
             bool aplicando,manual;
-            ComboBox perfis,instalados;
+            ComboBox perfis,instalados,bases;
 
             void ConfigurarEditor(Painel principal)
             {
                 Aba("Profiles").Content=L("Perfis e ajustes","Profiles & tweaks");
                 perfis=Item<ComboBox>("Preset");
+                bases=Item<ComboBox>("BasePlan");
+                bases.SelectionChanged+=delegate{
+                    if(montando || edicao==null || bases.SelectedIndex<0 || edicao.Bases[bases.SelectedIndex]==edicao.Base)return;
+                    if(!DescartarEdicao()){bases.SelectedIndex=Array.IndexOf(edicao.Bases,edicao.Base);return;}
+                    manual=false;
+                    edicao.EscolherBase(edicao.Bases[bases.SelectedIndex]);
+                    perfis.SelectedIndex=edicao.Perfil;
+                    Mostrar();
+                };
                 instalados=Item<ComboBox>("Installed");
                 perfis.SelectionChanged+=delegate{
                     if(montando || edicao==null || perfis.SelectedIndex<0 || perfis.SelectedIndex==edicao.Perfil)return;
@@ -33,6 +42,7 @@ namespace WatchBits
                     }
                     manual=false;
                     edicao.Carregar(perfis.SelectedIndex);
+                    bases.SelectedIndex=Array.IndexOf(edicao.Bases,edicao.Base);
                     Mostrar();
                 };
                 instalados.SelectionChanged+=delegate{if(!montando)AtualizarBotoes();};
@@ -81,6 +91,8 @@ namespace WatchBits
                 anterior=null;
                 notaRetorno=L("Sem plano anterior registrado para esta conta.","No previous plan recorded for this account.");
                 edicao=new EdicaoPlano(dados,pc.Fabricante,pc.Processador,Energia.Opcoes);
+                bases.ItemsSource=edicao.Bases.Select(p=>Nome(p)+"  ·  "+Id(p)+(p.Id==dados.Ativo.Id?L("  (ativo)","  (active)"):"")).ToArray();
+                bases.SelectedIndex=Array.IndexOf(edicao.Bases,edicao.Base);
                 perfis.ItemsSource=edicao.Perfis;
                 perfis.SelectedIndex=0;
                 instalados.ItemsSource=dados.Planos.Skip(1).Select(p=>Nome(p)+"   ·   "+Id(p)).ToArray();
@@ -114,6 +126,7 @@ namespace WatchBits
                 bool completo=dados.Ativo!=null && dados.Ativo.Completo;
                 bool editavel=completo && edicao.Campos.Count>0;
                 perfis.IsEnabled=editavel;
+                bases.IsEnabled=editavel;
                 Botao("ResetEdit").IsEnabled=editavel;
                 Botao("ActivatePlan").IsEnabled=completo && instalados.SelectedIndex>=0 && dados.Planos[instalados.SelectedIndex+1].Completo;
                 Botao("RestorePlan").IsEnabled=completo && anterior!=null;
@@ -126,8 +139,11 @@ namespace WatchBits
                 else if(!editavel)info.Text=L("Nenhum ajuste compatível disponível.","No compatible settings available.");
                 else if(erro!="")info.Text=erro;
                 else{
-                    info.Text=L("Os perfis alteram só a tomada. A bateria aceita ajustes manuais. Destaques indicam mudanças no rascunho.",
-                        "Presets change AC only. Battery settings are manual. Highlights show draft changes.");
+                    info.Text=(edicao.TemBalanced?"":L("Balanced indisponível. Confira a base. ","Balanced unavailable. Check the base. "))+
+                        L("A base e o perfil valem para tomada. A bateria conserva o plano ativo até edição manual. A revisão inclui valores ocultos.",
+                          "Base and preset apply to AC. Battery keeps active values until edited. Review includes hidden settings.");
+                    bases.ToolTip=Nome(edicao.Base)+"  ·  "+edicao.Base.Id;
+                    perfis.ToolTip=edicao.Perfis[edicao.Perfil];
                     if(edicao.X3D)info.Text+=L(" X3D mantém o estacionamento e o agendamento originais."," X3D keeps original parking and scheduling.");
                     if(edicao.Perfil!=0 && edicao.Mudancas.Count==0)info.Text+=L(" Já corresponde ao plano ativo."," Already matches the active plan.");
                 }
@@ -209,7 +225,8 @@ namespace WatchBits
                 raiz.Children.Add(topo);
                 var ativo=dados.Ativo;
                 topo.Children.Add(new TextBlock{Text=Nome(ativo)+"   →   "+Nome(destino),TextWrapping=TextWrapping.Wrap,FontSize=19,FontWeight=FontWeights.SemiBold});
-                string mensagem=igual?L("Já existe uma cópia equivalente. O plano existente será ativado. ","A matching plan exists. It will be activated. "):"";
+                string mensagem=novo || igual?L("Base de tomada · ","AC base · ")+Nome(edicao.Base)+" ["+Id(edicao.Base)+"]. ":"";
+                if(igual)mensagem+=L("Já existe uma cópia equivalente. O plano existente será ativado. ","A matching plan exists. It will be activated. ");
                 mensagem+=novo?L("O plano original será preservado. ","The original plan will be kept. "):
                     L("Destino ","Target ")+destino.Id+". ";
                 mensagem+=L("Backup local ","Local backup ")+(Sistema.Admin?"JSON + .pow":"JSON")+

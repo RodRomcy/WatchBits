@@ -29,6 +29,10 @@ namespace WatchBits
             Definir("bc5038f7-23e0-4960-96da-33abaf5935ee","PROCTHROTTLEMAX2",2,"Estado máximo da CPU","Maximum CPU state","pct");
             Definir("0cc5b647-c1df-4637-891a-dec35c318583","CPMINCORES",0,"Mínimo de núcleos não estacionados","Minimum unparked cores","pct");
             Definir("0cc5b647-c1df-4637-891a-dec35c318584","CPMINCORES1",1,"Mínimo de núcleos não estacionados","Minimum unparked cores","pct");
+            Definir("447235c7-6a8d-4cc0-8e24-9eaf70b96e2b","CPPERF",0,"Estado dos núcleos estacionados","Parked core state","index");
+            Definir("447235c7-6a8d-4cc0-8e24-9eaf70b96e2c","CPPERF1",1,"Estado dos núcleos estacionados","Parked core state","index");
+            Definir("f735a673-2066-4f80-a0c5-ddee0cf1bf5d","CPHEADROOM",-1,"Margem de estacionamento","Parking headroom","pct");
+            Definir("7f2f5cfa-f10c-4823-b5e1-e93ae85f46b5","HETEROPOLICY",-1,"Política heterogênea","Heterogeneous policy","index");
             Definir("ea062031-0e34-4ff1-9b6d-eb1059334028","CPMAXCORES",0,"Máximo de núcleos não estacionados","Maximum unparked cores","pct");
             Definir("ea062031-0e34-4ff1-9b6d-eb1059334029","CPMAXCORES1",1,"Máximo de núcleos não estacionados","Maximum unparked cores","pct");
             Definir("be337238-0d82-4146-a960-4f3749d470c7","PERFBOOSTMODE",-1,"Modo de boost","Boost mode","boost");
@@ -178,6 +182,8 @@ namespace WatchBits
 
         internal IEnumerable<string[]> DetalhesWindows(Equipamento pc,string fabricante)
         {
+            yield return new[]{L("Modo de energia · tomada","Power mode · AC"),ModoWindows.Nome(ModoAC),L("Preferência","Preference"),"PowerGetUserConfiguredACPowerMode"};
+            yield return new[]{L("Modo de energia · bateria","Power mode · battery"),ModoWindows.Nome(ModoDC),L("Preferência","Preference"),"PowerGetUserConfiguredDCPowerMode"};
             foreach(var par in AjustesWindows){
                 string nome=par.Key,valor=Status(par.Value),origem=L("Registro do usuário","User registry");
                 switch(par.Key){
@@ -185,7 +191,11 @@ namespace WatchBits
                     case "AppCaptureEnabled":nome=L("Captura de jogos","Game capture");break;
                     case "HistoricalCaptureEnabled":nome=L("Gravação em segundo plano","Background recording");break;
                     case "EnableTransparency":nome=L("Transparência","Transparency");break;
-                    case "Win32PrioritySeparation":origem=L("Prioridade da CPU · registro","CPU priority · registry");break;
+                    case "Win32PrioritySeparation":
+                        origem=L("Prioridade da CPU · registro","CPU priority · registry");
+                        if(par.Value=="0x26")valor=L("Programas","Programs")+" · 0x26";
+                        if(par.Value=="0x18")valor=L("Serviços em segundo plano","Background services")+" · 0x18";
+                        break;
                     case "WriteCacheEnabled":
                         nome=L("Cache de gravação do disco do Windows","Windows drive write cache");
                         origem=L("Driver de armazenamento","Storage driver");break;

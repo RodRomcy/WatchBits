@@ -38,6 +38,7 @@ namespace WatchBits
             if(Sistema.Admin) Botao("Elevar").Content="Administrador";
             Botao("Elevar").Click += delegate { Elevar(); };
             Botao("AbrirEnergia").Click += delegate { AbrirEnergia(); };
+            Botao("Tweaks").Click += delegate { WindowsTweaks(); };
             Botao("WinUtil").Click += async delegate {await AbrirWinUtil();};
             Botao("Gamer").Click += async delegate {
                 var botao=Botao("Gamer");
@@ -246,11 +247,12 @@ namespace WatchBits
             catch(Exception ex) { Avisar(ex); }
         }
 
-        private void Elevar()
+        private void Elevar(){Elevar(null);}
+        private void Elevar(string destino)
         {
             if(Sistema.Admin) return;
             try {
-                string pagina=EmInicio ? (Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps") : "Tab"+atual;
+                string pagina=destino??(EmInicio ? (Classe=="Serviços"?"Serv":Classe=="Tarefas"?"Agend":"Apps") : "Tab"+atual);
                 var p=Process.Start(new ProcessStartInfo(Assembly.GetExecutingAssembly().Location,"--pagina "+pagina)
                     { UseShellExecute=true, Verb="runas", WorkingDirectory=Environment.SystemDirectory });
                 if(p!=null) { p.Dispose(); Tela.Close(); }
@@ -261,6 +263,7 @@ namespace WatchBits
 
         internal void AbrirPagina(string id)
         {
+            if(id=="Tweaks"){if(dados!=null)WindowsTweaks();else abrirTweaks=true;return;}
             if(id=="Serv" || id=="Agend" || id=="Apps")
             {
                 Obter<RadioButton>(id).IsChecked=true;

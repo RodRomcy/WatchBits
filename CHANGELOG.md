@@ -1,5 +1,21 @@
 # Changelog / Histórico de versões
 
+## WatchBits 3.0
+
+### English
+
+- Balanced is the default AC base when available. Choose any compatible installed plan. Preview inherited changes, preserve battery settings and restore the previously active plan.
+- Added Performance, Media and installed Windows default presets. Expanded HTPC and Low latency to more CPU layouts.
+- Added Windows Tweaks with per-setting confirmation, local backups, restore, and separate AC/DC power mode preferences where supported.
+- Added opt-in foreground application plan switching and per-GPU PCIe, BAR and hardware scheduling diagnostics. X3D diagnostics show the L3 groups reported by Windows.
+
+### PT-BR
+
+- O Equilibrado é a base padrão da tomada quando disponível. É possível escolher outro plano compatível. A revisão inclui as diferenças herdadas e a restauração volta ao plano anterior. A bateria mantém os valores atuais.
+- Inclui Desempenho, Mídia e Padrão Windows instalado. Amplia HTPC e Baixa latência para mais topologias de CPU.
+- Inclui Windows Tweaks com confirmação, backup local, restauração por ajuste e preferências de modo de energia separadas por alimentação quando disponíveis.
+- Permite trocar planos conforme o aplicativo em primeiro plano durante uma sessão. Mostra PCIe, BAR e agendamento por GPU e os grupos de cache L3 de processadores X3D.
+
 ## WatchBits 2.9
 
 ### English

@@ -44,6 +44,8 @@ namespace WatchBits
         public string Instante {get;set;}
         public string Alimentacao {get;set;}
         public int? ModoEfetivo {get;set;}
+        public int? ModoAC {get;set;}
+        public int? ModoDC {get;set;}
         public ClasseCpu[] Classes {get;set;}
         public PlanoLido Ativo {get;set;}
         public PlanoLido[] Planos {get;set;}
@@ -317,6 +319,8 @@ namespace WatchBits
             try{LerPlanos(r);}catch{r.Parcial=true;}
             try{r.Alimentacao=System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus.ToString();}catch{}
             try{r.ModoEfetivo=ModoAtual();}catch{}
+            r.ModoAC=ModoWindows.Ler(false);
+            r.ModoDC=ModoWindows.Ler(true);
             try{r.Classes=Amostra();}catch{}
             r.Instante=DateTimeOffset.Now.ToString("o");
             return r;

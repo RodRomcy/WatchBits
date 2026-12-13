@@ -12,7 +12,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("2.9.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 
 namespace WatchBits
 {
@@ -89,7 +89,7 @@ namespace WatchBits
             Tela.PreviewKeyDown += async (s, e) => {
                 if (e.Key == Key.F5 && !ocupado && !mudando) { e.Handled = true; await Recarregar(); }
             };
-            Tela.Loaded += async delegate { await Atualizar(); };
+            Tela.Loaded += async delegate { await Atualizar();if(abrirTweaks){abrirTweaks=false;WindowsTweaks();} };
             Exibir(null);
             Aba(0).IsChecked = true;
         }
@@ -107,6 +107,7 @@ namespace WatchBits
         {
             dados = r;
             Botao("AbrirEnergia").IsEnabled=r!=null;
+            Botao("Tweaks").IsEnabled=r!=null;
             for (int i = 0; i < 4; i++)
             {
                 var a = r == null ? null : r.Areas[i];
@@ -122,7 +123,6 @@ namespace WatchBits
                 Texto("Sistema").Text = r.Sistema;
                 Texto("Sistema").ToolTip = r.Sistema;
                 Texto("Cpu").Text = T(r.Processador);
-                Texto("Cpu").ToolTip = T(r.Processador);
                 Texto("Rodape").Text = T("Última consulta em ") + r.Instante;
             }
             Detalhar(atual);

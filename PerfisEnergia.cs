@@ -22,12 +22,20 @@ namespace WatchBits
         internal readonly List<AjustePlano> Mudancas=new List<AjustePlano>();
         internal readonly bool X3D,Hibrida,IntelSimples;
         internal readonly string Fabricante;
+        internal static readonly Guid Equilibrado=new Guid("381b4222-f694-41f0-9685-ff5bb260df2e");
+        internal readonly PlanoLido[] Bases;
+        internal PlanoLido Base {get;private set;}
+        internal bool TemBalanced {get{return Bases.Any(p=>p.Id==Equilibrado);}}
         internal int Perfil;
         internal string[] Perfis {
             get {
                 var nomes=new List<string>{L("Personalizado","Custom"),"Gaming",L("Uso diário","Everyday"),L("Eficiência","Efficiency")};
-                if(IntelSimples)nomes.Add("HTPC");
-                if(Hibrida)nomes.Add(L("Baixa latência","Low latency"));
+                string baixa=L("Baixa latência","Low latency");
+                nomes.Add(Hibrida?baixa:"HTPC");
+                nomes.Add(Hibrida?"HTPC":baixa);
+                nomes.Add(L("Desempenho","Performance"));
+                nomes.Add(L("Mídia","Media"));
+                if(TemBalanced)nomes.Add(L("Padrão Windows · Balanced instalado","Windows default · installed Balanced"));
                 return nomes.ToArray();
             }
         }
@@ -40,17 +48,29 @@ namespace WatchBits
             X3D=(cpu??"").IndexOf("X3D",StringComparison.OrdinalIgnoreCase)>=0;
             Hibrida=fabricante=="GenuineIntel" && classes.Length==2 && classes[0].Classe==0 && classes[1].Classe==1;
             IntelSimples=fabricante=="GenuineIntel" && classes.Length==1 && classes[0].Classe==0;
-            if(leitura.Ativo==null || !leitura.Ativo.Completo)return;
+            Bases=leitura.Planos.Where(p=>leitura.Ativo!=null && leitura.Ativo.Completo && p.Completo &&
+                p.Dados.Count==leitura.Ativo.Dados.Count && p.Dados.Keys.All(leitura.Ativo.Dados.ContainsKey))
+                .OrderByDescending(p=>p.Id==Equilibrado).ThenByDescending(p=>p.Id==leitura.Ativo.Id).ToArray();
+            Base=Bases.FirstOrDefault();
+            if(Base==null)return;
             foreach(var c in leitura.Chaves.Where(k=>k.Destacar(classes))){
                 if(c.Classe>=0 && !classes.Any(x=>x.Classe==c.Classe))continue;
                 if(X3D && (c.Alias.StartsWith("CP",StringComparison.Ordinal) || c.Alias.EndsWith("SCHEDPOLICY",StringComparison.Ordinal)))continue;
                 if(!leitura.Ativo.Dados.ContainsKey(c.Chave))continue;
                 var valores=opcoes(c);
                 if(c.Formato=="seconds" && valores.Length>1)
-                    valores=valores.Concat(leitura.Ativo.Dados[c.Chave].Where(v=>v.HasValue).Select(v=>v.Value)).Distinct().OrderBy(v=>v).ToArray();
+                    valores=valores.Concat(Bases.SelectMany(p=>p.Dados[c.Chave]).Where(v=>v.HasValue).Select(v=>v.Value)).Distinct().OrderBy(v=>v).ToArray();
                 if(valores.Length>1 && leitura.Ativo.Dados[c.Chave].All(v=>v.HasValue && valores.Contains(v.Value)))
                     Campos[c]=valores;
             }
+            Carregar(0);
+        }
+
+        internal void EscolherBase(PlanoLido plano)
+        {
+            if(!Bases.Contains(plano))throw new ArgumentException("Base");
+            Base=plano;
+            Carregar(Perfil==8?0:Perfil);
         }
 
         internal uint Valor(ParametroEnergia campo,bool dc)
@@ -72,14 +92,27 @@ namespace WatchBits
             if(perfil<0 || perfil>=Perfis.Length)throw new ArgumentOutOfRangeException("perfil");
             Mudancas.Clear();
             Perfil=perfil;
-            if(perfil==0)return;
+            if(Base==null)return;
+            if(perfil==8)Base=Bases.First(p=>p.Id==Equilibrado);
+            // A base fornece a tomada. Preservar a bateria do plano ativo, inclusive ajustes ocultos.
+            foreach(var c in Leitura.Chaves){
+                if(!Base.Dados.ContainsKey(c.Chave))continue;
+                // Não herdar uma política diferente para desbloqueio após suspensão.
+                if(c.Chave.EndsWith("/0e796bdb-100d-47d6-a2d5-f7d2daa51f51",StringComparison.OrdinalIgnoreCase))continue;
+                if((Fabricante=="AuthenticAMD" || X3D) && c.Alias!=null &&
+                    (c.Alias.StartsWith("CP",StringComparison.Ordinal) || c.Alias=="HETEROPOLICY" || c.Alias.EndsWith("SCHEDPOLICY",StringComparison.Ordinal)))continue;
+                uint antes=Leitura.Ativo.Valor(c.Chave,false).Value,depois=Base.Valor(c.Chave,false).Value;
+                if(antes!=depois)Mudancas.Add(new AjustePlano{Campo=c,Bateria=false,Antes=antes,Depois=depois});
+            }
+            if(perfil==0 || perfil==8)return;
             var modelo=Leitura.Referencia(Fabricante);
-            bool gaming=perfil==1,eco=perfil==3;
+            bool gaming=perfil==1,eco=perfil==3,htpc=perfil==(Hibrida?5:4),baixa=perfil==(Hibrida?4:5);
+            bool desempenho=perfil==6,midia=perfil==7;
             foreach(var c in Campos.Keys){
                 uint? v=null;
-                if((gaming && Hibrida) || perfil==4){
+                if(((gaming || baixa) && Hibrida) || (htpc && IntelSimples)){
                     if(modelo!=null)v=modelo.Valor(c.Chave,false);
-                    if(perfil==4 && Hibrida){
+                    if(baixa && Hibrida){
                         if(c.Alias=="PERFEPP")v=10;
                         if(c.Alias=="PERFEPP1" || c.Alias=="USBSELECTIVE")v=0;
                         if(c.Alias=="CPMINCORES")v=100;
@@ -88,12 +121,12 @@ namespace WatchBits
                     // Perfis gerais preservam estacionamento e escalonamento do fabricante.
                     string chave=c.Classe>0?c.Alias.Substring(0,c.Alias.Length-1):c.Alias;
                     switch(chave){
-                        case "PERFEPP":v=gaming?15u:eco?75u:Hibrida && c.Classe==1?25u:50u;break;
+                        case "PERFEPP":v=baixa?0u:desempenho?10u:midia?60u:htpc?25u:gaming?15u:eco?75u:Hibrida && c.Classe==1?25u:50u;break;
                         case "PROCTHROTTLEMIN":v=5;break;
                         case "PROCTHROTTLEMAX":v=100;break;
-                        case "PERFBOOSTMODE":v=gaming?2u:1u;break;
-                        case "ASPM":v=gaming?0u:eco?2u:1u;break;
-                        case "USBSELECTIVE":v=1;break;
+                        case "PERFBOOSTMODE":v=gaming || desempenho || baixa || htpc || (perfil==2 && Hibrida)?2u:1u;break;
+                        case "ASPM":v=gaming || desempenho || baixa || htpc?0u:eco?2u:1u;break;
+                        case "USBSELECTIVE":v=baixa?0u:1u;break;
                     }
                 }
                 if(v.HasValue && Campos[c].Contains(v.Value))Escolher(c,false,v.Value);
@@ -103,6 +136,7 @@ namespace WatchBits
         internal string Validar()
         {
             foreach(var m in Mudancas){
+                if(!Campos.ContainsKey(m.Campo))continue;
                 var a=m.Campo.Alias;
                 bool cpu=a.StartsWith("PROCTHROTTLE",StringComparison.Ordinal);
                 if(!cpu && !a.StartsWith("CPMINCORES",StringComparison.Ordinal) && !a.StartsWith("CPMAXCORES",StringComparison.Ordinal))continue;
@@ -114,6 +148,15 @@ namespace WatchBits
                         " · "+LeituraEnergia.Rotulo(m.Campo.Classe,Leitura.Classes,Fabricante)+(m.Bateria?L(" · Bateria"," · Battery"):L(" · Tomada"," · AC"));
             }
             return "";
+        }
+
+        internal IEnumerable<AjustePlano> Gravacoes(PlanoLido proposta)
+        {
+            foreach(var c in Leitura.Chaves.Where(k=>Base.Dados.ContainsKey(k.Chave)))
+            foreach(bool dc in new[]{false,true}){
+                uint antes=Base.Valor(c.Chave,dc).Value,depois=proposta.Valor(c.Chave,dc).Value;
+                if(antes!=depois)yield return new AjustePlano{Campo=c,Bateria=dc,Antes=antes,Depois=depois};
+            }
         }
 
         internal PlanoLido Proposta()

@@ -43,7 +43,7 @@ namespace WatchBits
             finally {h.Free();}
             return buf;
         }
-        internal static Dictionary<string,bool> Classificar()
+        internal static Dictionary<string,bool> Classificar(Dictionary<string,uint?> hags)
         {
             var portatil=new Dictionary<string,bool>(StringComparer.OrdinalIgnoreCase);
             Fabrica f=null;
@@ -63,6 +63,9 @@ namespace WatchBits
                         if(p.IsValid()==0 || p.IsPropertySupported(12)==0 || Campo(p,11)[0]==0) continue;
                         string nome=Encoding.UTF8.GetString(Campo(p,2)).TrimEnd('\0').Trim();
                         portatil[nome]=Campo(p,12)[0]!=0;
+                        try{
+                            hags[nome]=hags.ContainsKey(nome)?null:Hardware30.Agendamento(BitConverter.ToInt64(Campo(p,0),0));
+                        }catch{hags[nome]=null;}
                     }
                     catch(COMException) {}
                     finally { if(p!=null) Marshal.ReleaseComObject(p); }

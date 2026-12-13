@@ -75,6 +75,7 @@ namespace WatchBits
             sb.AppendLine("WatchBits    /    "+T("Proteções do Windows").ToUpperInvariant());
             sb.AppendLine(Instante).AppendLine(Sistema).AppendLine(T(Processador));
             var h=Equipamento??new Equipamento();
+            if(h.CacheL3MiB!=null)sb.AppendLine(Hardware30.Topologia(Processador,h.CacheL3MiB));
             sb.AppendLine(T("Placa-mãe e BIOS")+"    "+h.MarcaPlaca+"  "+T(h.PlacaMae)+"  ·  "+T(h.Bios));
             sb.AppendLine(T("Memória RAM")+"    "+h.ResumoRam());
             sb.AppendLine("    "+T(h.FonteCanaisRam));
