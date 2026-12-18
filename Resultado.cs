@@ -134,6 +134,7 @@ namespace WatchBits
                 sb.AppendLine("    "+disco.Linha2());
             }
             sb.AppendLine("PawnIO    "+h.Pawn());
+            if(h.AmostraLocal!=null)sb.AppendLine((Visual.EN?"Local sensors    ":"Sensores locais    ")+h.AmostraLocal);
             if(h.AmostraHWiNFO!=null)sb.AppendLine("HWiNFO    "+h.AmostraHWiNFO);
             foreach(var sensor in h.Sensores)sb.AppendLine("    "+sensor.Nome+"    "+sensor.Leitura()+
                 (sensor.Maximo.HasValue?(Visual.EN?"    Max ":"    Máx. ")+sensor.Maximo.Value.ToString("0.#")+" "+sensor.Unidade:"")+"    "+sensor.Origem);

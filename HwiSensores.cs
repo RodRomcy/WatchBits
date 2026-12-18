@@ -45,13 +45,18 @@ namespace WatchBits
         {
             using(var mapa=MemoryMappedFile.OpenExisting(nome,MemoryMappedFileRights.Read))
             using(var view=mapa.CreateViewAccessor(0,0,MemoryMappedFileAccess.Read)){
-                if(view.Capacity<44 || view.Capacity>Limite)return new HwiLeitura("Invalid");
-                var bytes=new byte[(int)view.Capacity];
+                // O HWiNFO pode reservar dezenas de MiB mesmo para poucos KiB de leituras.
+                // Validar os deslocamentos e limitar a cópia aos registros efetivamente usados.
+                if(view.Capacity<44)return new HwiLeitura("Invalid");
+                var cabecalho=new byte[44];
+                var fim=new byte[44];
                 for(int i=0;i<2;i++){
-                    long inicio=view.ReadInt64(12);
-                    if(view.ReadArray(0,bytes,0,bytes.Length)!=bytes.Length)break;
-                    if(inicio==view.ReadInt64(12) && inicio==BitConverter.ToInt64(bytes,12) &&
-                        view.ReadUInt32(0)==BitConverter.ToUInt32(bytes,0))
+                    if(view.ReadArray(0,cabecalho,0,44)!=44)break;
+                    int total=Tamanho(cabecalho,(int)Math.Min(view.Capacity,Limite));
+                    if(total==0)return Decodificar(cabecalho,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                    var bytes=new byte[total];
+                    if(view.ReadArray(0,bytes,0,total)!=total || view.ReadArray(0,fim,0,44)!=44)break;
+                    if(cabecalho.SequenceEqual(fim) && cabecalho.SequenceEqual(bytes.Take(44)))
                         return Decodificar(bytes,DateTimeOffset.UtcNow.ToUnixTimeSeconds());
                 }
                 return new HwiLeitura("Busy");
@@ -67,6 +72,14 @@ namespace WatchBits
         {
             return offset>=44 && tamanho>=minimo && quantidade>=0 &&
                 offset+(long)tamanho*quantidade<=limite;
+        }
+        static int Tamanho(byte[] b,int limite)
+        {
+            int eq=BitConverter.ToInt32(b,20),te=BitConverter.ToInt32(b,24),ne=BitConverter.ToInt32(b,28);
+            int val=BitConverter.ToInt32(b,32),tv=BitConverter.ToInt32(b,36),nv=BitConverter.ToInt32(b,40);
+            if(!Secao(eq,te,ne,264,limite) || !Secao(val,tv,nv,316,limite) ||
+               ne>2048 || nv>16384 || eq+(long)te*ne>val)return 0;
+            return val+tv*nv;
         }
         static bool Selecionar(string grupo,string nome,bool fan,out string tipo)
         {
@@ -101,8 +114,7 @@ namespace WatchBits
             long data=BitConverter.ToInt64(b,12);
             int eq=BitConverter.ToInt32(b,20),te=BitConverter.ToInt32(b,24),ne=BitConverter.ToInt32(b,28);
             int val=BitConverter.ToInt32(b,32),tv=BitConverter.ToInt32(b,36),nv=BitConverter.ToInt32(b,40);
-            if(!Secao(eq,te,ne,264,b.Length) || !Secao(val,tv,nv,316,b.Length) ||
-               ne>2048 || nv>16384 || eq+(long)te*ne>val)return falha;
+            if(Tamanho(b,b.Length)==0)return falha;
             int intervalo=eq>=48?BitConverter.ToInt32(b,44):0;
             int espera=intervalo>0 && intervalo<=60000?Math.Max(15,intervalo*4/1000):15;
             if(data<agora-espera || data>agora+5)return new HwiLeitura("Stale");

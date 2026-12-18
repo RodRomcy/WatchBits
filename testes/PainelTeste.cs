@@ -332,6 +332,24 @@ class PainelTeste
         Verificar(((StackPanel)((StackPanel)controle.FindName("Body")).Children[0]).Children.Count==1,"Remover valores HWiNFO vencidos");
         Verificar(p.Obter<TextBlock>("TempCpu").Text=="Sensors" && p.Obter<TextBlock>("FanCpu").Text=="" &&
             p.Obter<Button>("AbrirTempGpu").Visibility==Visibility.Collapsed,"Limpar leituras vencidas também no cabeçalho");
+        var local=new LeituraLocal{Monitor=new LeituraMonitor{Ativo=true},Instante=DateTimeOffset.Now.ToString("o"),Itens=new[]{
+            new SensorPc{Nome="CPU  ·  CPU Package",Grupo="Cpu",Origem="LibreHardwareMonitor",Valor=49,Unidade="°C"},
+            new SensorPc{Nome="Board  ·  CPU Fan",Grupo="Motherboard",Origem="LibreHardwareMonitor",Valor=1010,Unidade="RPM"},
+            new SensorPc{Nome="GPU 0  ·  GPU Core",Grupo="GpuNvidia",Origem="LibreHardwareMonitor",Valor=39,Unidade="°C"}}};
+        p.ReceberLocais(hw,local);
+        Verificar(p.Obter<TextBlock>("TempCpu").Text.Contains("49") && p.Obter<TextBlock>("TempGpu").Text.Contains("39") &&
+            p.Obter<TextBlock>("FanCpu").Text.Contains("1010 RPM") && p.Obter<Button>("AbrirSensores").ToolTip.ToString().Contains("automatic local"),
+            "Atualizar três indicadores sem HWiNFO ou F5");
+        int linhasLocais=((StackPanel)controle.FindName("Body")).Children.Count;
+        local.Itens[0].Valor=50;local.Itens[1].Valor=1200;local.Itens[2].Valor=42;
+        p.ReceberLocais(hw,local);
+        Verificar(p.Obter<TextBlock>("TempCpu").Text.Contains("50") && p.Obter<TextBlock>("TempGpu").Text.Contains("42") &&
+            p.Obter<TextBlock>("FanCpu").Text.Contains("1200 RPM") && linhasLocais>2 &&
+            ((StackPanel)controle.FindName("Body")).Children.Count==linhasLocais && resultado.Json().Contains("\"AmostraLocal\""),
+            "Novo ciclo sem duplicação no painel e com hora no relatório");
+        Foto(raiz,pasta,"local-en",954,661);
+        p.ReceberLocais(new Equipamento(),new LeituraLocal{Itens=new SensorPc[0],Monitor=new LeituraMonitor()});
+        Verificar(p.Obter<TextBlock>("TempCpu").Text.Contains("50"),"Ignorar leitura anterior a uma atualização completa");
         leitura.Itens[0].Valor=940;
         hw.AplicarHwi(leitura);
         p.Exibir(resultado);

@@ -114,35 +114,60 @@ namespace WatchBits
         }
 
         Process proprio;
-        bool fechado;
-        internal string Aviso;
-        internal async Task Iniciar()
+        bool fechado,iniciado;
+        string aviso;
+        DateTime inicio;
+        internal string Aviso
         {
+            get{
+                if(proprio==null)return aviso;
+                try{if(proprio.HasExited)return "Exited";}catch{return "Failed";}
+                return DateTime.UtcNow-inicio<TimeSpan.FromSeconds(15)?"Starting":null;
+            }
+        }
+        static string Estado()
+        {
+            return Rodando()?"Running":HwiLeitura.Ler().Estado;
+        }
+        static bool PodeAbrir(string estado)
+        {
+            // Um mapa encerrado pode sobreviver ao processo original por alguns instantes.
+            return estado=="Absent" || estado=="Stopped" || estado=="Stale";
+        }
+        internal Task Iniciar()
+        {
+            return IniciarEm(AppDomain.CurrentDomain.BaseDirectory,Estado,Oficial,Process.Start);
+        }
+        internal async Task IniciarEm(string pasta,Func<string> estado,Func<string,bool> oficial,
+            Func<ProcessStartInfo,Process> iniciar)
+        {
+            if(iniciado || fechado)return;
+            iniciado=true;
             try{
-                string pasta=AppDomain.CurrentDomain.BaseDirectory;
                 string caminho=Localizar(pasta);
                 if(caminho==null)return;
-                Aviso="Preparing";
-                if(Rodando() || HwiLeitura.Ler().Estado!="Absent"){Aviso=null;return;}
-                if((File.GetAttributes(caminho)&FileAttributes.ReparsePoint)!=0){Aviso="Untrusted";return;}
+                if(!PodeAbrir(estado()))return;
+                aviso="Preparing";
+                if((File.GetAttributes(caminho)&FileAttributes.ReparsePoint)!=0){aviso="Untrusted";return;}
                 using(var trava=new FileStream(caminho,FileMode.Open,FileAccess.Read,FileShare.Read)){
-                    if(!await Task.Run(()=>Oficial(caminho))){Aviso="Untrusted";return;}
+                    if(!await Task.Run(()=>oficial(caminho))){aviso="Untrusted";return;}
                     if(fechado)return;
                     using(var exclusao=new Mutex(false,@"Local\WatchBits.HWiNFO.Start")){
                         bool obtido;
                         try{obtido=exclusao.WaitOne(0);}catch(AbandonedMutexException){obtido=true;}
-                        if(!obtido){Aviso=null;return;}
+                        if(!obtido){aviso=null;return;}
                         try{
-                            if(Rodando()){Aviso=null;return;}
+                            if(!PodeAbrir(estado())){aviso=null;return;}
                             PrepararIni(caminho);
-                            proprio=Process.Start(new ProcessStartInfo(caminho){
+                            inicio=DateTime.UtcNow;
+                            proprio=iniciar(new ProcessStartInfo(caminho){
                                 WorkingDirectory=pasta,UseShellExecute=false,WindowStyle=ProcessWindowStyle.Minimized});
-                            Aviso=null;
+                            aviso=proprio==null?"Failed":null;
                         }finally{exclusao.ReleaseMutex();}
                     }
                 }
-            }catch(Win32Exception ex){Aviso=ex.NativeErrorCode==740?"Elevation":"Failed";}
-            catch(Exception){Aviso="Failed";}
+            }catch(Win32Exception ex){aviso=ex.NativeErrorCode==740?"Elevation":"Failed";}
+            catch(Exception){aviso="Failed";}
         }
         delegate bool Enumerar(IntPtr hwnd,IntPtr parametro);
         [DllImport("user32.dll")]static extern bool EnumWindows(Enumerar funcao,IntPtr parametro);

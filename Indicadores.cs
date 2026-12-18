@@ -62,10 +62,10 @@ namespace WatchBits
         {
             if(s==null)return "";
             DateTimeOffset hora;
-            string fonte=s.Origem=="HWiNFO"?J("ao vivo","live"):J("amostra local · F5","local sample · F5");
-            if(s.Origem!="HWiNFO" && dados!=null && DateTimeOffset.TryParseExact(dados.Instante,"dd/MM/yyyy HH:mm:ss zzz",
-                System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out hora))
-                fonte+=" · "+hora.ToString("HH:mm:ss");
+            string fonte=s.Origem=="HWiNFO"?J("ao vivo","live"):J("leitura local automática","automatic local sample");
+            var pc=dados.Equipamento;
+            if(DateTimeOffset.TryParse(s.Origem=="HWiNFO"?pc.AmostraHWiNFO:pc.AmostraLocal,out hora))
+                fonte+=" · "+hora.ToLocalTime().ToString("HH:mm:ss");
             return s.Nome+"    "+s.Leitura()+"\n"+s.Origem+" · "+fonte;
         }
         void Indicadores(Equipamento pc)

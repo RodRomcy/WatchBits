@@ -41,7 +41,7 @@ namespace WatchBits
                 pai.Obter<ContentControl>("CorpoSecoes").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 B("Licenses").Click+=delegate{
-                    var destino=new SaveFileDialog{FileName="WatchBits-4.0-Licenses.zip",Filter="ZIP|*.zip",
+                    var destino=new SaveFileDialog{FileName="WatchBits-4.1-Licenses.zip",Filter="ZIP|*.zip",
                         OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
                     if(destino.ShowDialog(Tela)!=true)return;
                     try{Ferramentas.Licencas(destino.FileName);}
@@ -279,15 +279,25 @@ namespace WatchBits
             }
             void MostrarSensores(Equipamento pc)
             {
-                Texto("Help",L("HWiNFO ao vivo a cada 2 s. Use F5 para renovar as leituras locais. Passe o mouse para ver a origem.",
-                    "HWiNFO updates every 2 s. Press F5 for local readings. Hover to see the source."));
-                Texto("Hint","LibreHardwareMonitor 0.9.6 "+(pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable"))+
-                    "    ·    PawnIO "+pc.Pawn());
+                Texto("Help",L("Atualização automática a cada 2 s. Passe o mouse sobre a leitura para ver a origem.",
+                    "Automatic refresh every 2 s. Hover over a reading to see the source."));
                 painelHwi=new StackPanel();
                 corpo.Children.Add(painelHwi);
                 DesenharHwi(pc);
-                if(pc.Sensores.Any(x=>x.Origem!="HWiNFO"))
-                    Grupo(L("Amostra local   ·   F5 para atualizar","Local sample   ·   Press F5 to refresh"));
+                DesenharLocais(pc);
+            }
+            internal void DesenharLocais(Equipamento pc)
+            {
+                ContarSensores(pc);
+                Texto("Hint","LibreHardwareMonitor 0.9.6 "+(pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable"))+
+                    "    ·    PawnIO "+pc.Pawn());
+                // Manter a rolagem e a seção HWiNFO enquanto atualizamos apenas os sensores locais.
+                if(corpo.Children.Count>1)corpo.Children.RemoveRange(1,corpo.Children.Count-1);
+                bool locais=pc.Sensores.Any(x=>x.Origem!="HWiNFO");
+                if(!locais && pc.AmostraLocal==null)return;
+                DateTimeOffset hora;
+                string quando=DateTimeOffset.TryParse(pc.AmostraLocal,out hora)?"   ·   "+hora.ToLocalTime().ToString("HH:mm:ss"):"";
+                Grupo((locais?L("Sensores locais","Local sensors"):L("Nenhuma leitura local disponível","No local readings available"))+quando);
                 var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI" && x.Origem!="HWiNFO").GroupBy(x=>new{
                     Nome=x.Nome.Split(new[]{"  ·  "},StringSplitOptions.None)[0],x.Origem,x.Grupo});
                 foreach(var equipamento in equipamentos){

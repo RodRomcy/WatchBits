@@ -1,4 +1,6 @@
 using System;
+using System.Diagnostics;
+using System.Threading;
 using System.IO;
 using System.IO.MemoryMappedFiles;
 using System.Text;
@@ -50,10 +52,13 @@ static class HwiTestes
             pc.AplicarHwi(HwiLeitura.Decodificar(b,agora+20));
             check(pc.EstadoHWiNFO=="Stale" && pc.Sensores.Single().Origem=="NVML" && pc.AmostraHWiNFO==null,"Descartar somente leitura expirada");
             string local=@"Local\WB-Teste-"+Guid.NewGuid().ToString("N");
-            using(var mem=MemoryMappedFile.CreateNew(local,b.Length))
+            using(var mem=MemoryMappedFile.CreateNew(local,v==1?b.Length:28786688))
             using(var a=mem.CreateViewAccessor()){
                 a.WriteArray(0,b,0,b.Length);
-                check(HwiLeitura.LerMapa(local).Itens.Count==3,"Leitura de mapa local");
+                check(HwiLeitura.LerMapa(local).Itens.Count==3,"Leitura de mapa local inclusive com reserva maior que 16 MiB");
+                a.Write(32,16*1024*1024);
+                check(HwiLeitura.LerMapa(local).Estado=="Invalid","Limitar os dados usados mesmo com mapa grande");
+                a.Write(32,BitConverter.ToInt32(b,32));
                 Texto(b,0,"DEAD");a.WriteArray(0,b,0,b.Length);
                 check(HwiLeitura.LerMapa(local).Estado=="Stopped","Encerramento com seção presente");
             }
@@ -96,6 +101,32 @@ static class HwiTestes
         check(resumo.Cpu.Valor==40 && resumo.Gpu.Valor==44.2,"Preferir HWiNFO ao vivo");
         combinado.AplicarHwi(new HwiLeitura("Stopped"));
         check(ResumoTermico.Ler(combinado.Sensores).Gpu.Valor==75,"Voltar à amostra local após encerramento");
+        int chamadas=0;
+        using(var liberar=new ManualResetEventSlim())
+        using(var coleta=new ColetaLocal(()=>{
+            Interlocked.Increment(ref chamadas);
+            liberar.Wait(3000);
+            return new LeituraMonitor{Ativo=true,Itens={new SensorPc{Nome="CPU Package",Origem="LibreHardwareMonitor",Grupo="Cpu",Unidade="°C",Valor=50+chamadas}}};
+        },()=>new[]{amostra[6]})){
+            var primeira=coleta.Ler();
+            var paralela=coleta.Ler();
+            liberar.Set();
+            check(primeira==paralela && primeira.Result.Itens.Length==2 && chamadas==1,"Compartilhar leitura entre F5 e temporizador");
+            combinado.AplicarLocais(primeira.Result);
+            check(ResumoTermico.Ler(combinado.Sensores).Cpu.Valor==51 && combinado.AmostraLocal!=null,"Aplicar primeira leitura local");
+            combinado.AplicarHwi(video);
+            combinado.AplicarLocais(coleta.Ler().Result);
+            check(ResumoTermico.Ler(combinado.Sensores).Cpu.Valor==40 && combinado.Sensores.Length==video.Itens.Count+2,
+                "Atualizar fontes locais sem remover HWiNFO nem duplicar canais");
+            combinado.AplicarHwi(new HwiLeitura("Stopped"));
+            check(ResumoTermico.Ler(combinado.Sensores).Cpu.Valor==52 && chamadas==2,"Retomar o valor local mais recente");
+            coleta.Dispose();
+            check(coleta.Ler().Result==null && chamadas==2,"Não reiniciar após fechar");
+        }
+        using(var coleta=new ColetaLocal(()=>{throw new IOException();},()=>new[]{amostra[6]})){
+            combinado.AplicarLocais(coleta.Ler().Result);
+            check(combinado.Sensores.Single().Origem=="NVML" && !combinado.MonitorIntegrado,"Falha local não conserva temperaturas antigas");
+        }
         foreach(string nome in new[]{"CPU","CPU_FAN","CPU Fan #1","Processor Fan","Ventoinha da CPU"}){
             var fan=new SensorPc{Nome="Placa  ·  "+nome,Unidade="RPM",Valor=0};
             check(ResumoTermico.Ler(amostra.Concat(new[]{fan})).Fan==fan,"Aceitar zero RPM de "+nome);
@@ -117,6 +148,36 @@ static class HwiTestes
             check(File.ReadAllText(backup)==original && final.Contains("Theme=2") && final.Contains("AutoUpdate=0") && final.Contains("SensorsSM=0"),"Preservar preferências e decisão de compartilhamento");
             File.Copy(typeof(HwiTestes).Assembly.Location,arquivo);
             check(HwiPortatil.Localizar(dir.FullName)==arquivo && !HwiPortatil.Oficial(arquivo),"Recusar outro EXE renomeado");
+            File.WriteAllText(ini,perfil);
+            int inicios=0;
+            ProcessStartInfo pedido=null;
+            Func<ProcessStartInfo,Process> simular=p=>{inicios++;pedido=p;return null;};
+            foreach(string estado in new[]{"Running","Live","Denied","SharingOff","Busy","Invalid"}){
+                using(var h=new HwiPortatil()){
+                    h.IniciarEm(dir.FullName,()=>estado,c=>true,simular).Wait();
+                    check(inicios==0 && File.ReadAllText(ini)==perfil,"Não duplicar ou alterar o HWiNFO · "+estado);
+                }
+            }
+            using(var h=new HwiPortatil()){
+                h.IniciarEm(dir.FullName,()=>"Absent",HwiPortatil.Oficial,simular).Wait();
+                check(inicios==0 && h.Aviso=="Untrusted","Não iniciar um executável não verificado");
+            }
+            using(var h=new HwiPortatil()){
+                int consultas=0;
+                h.IniciarEm(dir.FullName,()=>++consultas==1?"Absent":"Running",c=>true,simular).Wait();
+                check(consultas==2 && inicios==0,"Outra instância apareceu durante a validação");
+            }
+            using(var h=new HwiPortatil()){
+                h.IniciarEm(dir.FullName,()=>"Absent",c=>true,simular).Wait();
+                h.IniciarEm(dir.FullName,()=>"Absent",c=>true,simular).Wait();
+                check(inicios==1 && pedido.FileName==arquivo && pedido.WorkingDirectory==dir.FullName &&
+                    pedido.WindowStyle==ProcessWindowStyle.Minimized && !pedido.UseShellExecute &&
+                    File.ReadAllText(ini)==perfil,"Preparar início minimizado somente uma vez e manter o INI correto");
+            }
+            using(var h=new HwiPortatil()){
+                h.IniciarEm(dir.FullName,()=>"Stopped",c=>true,p=>{throw new System.ComponentModel.Win32Exception(740);}).Wait();
+                check(h.Aviso=="Elevation","Avisar elevação exigida pelo HWiNFO");
+            }
         }finally{
             foreach(var temp in new[]{arquivo,ini,backup})File.Delete(temp);
             dir.Delete(false);

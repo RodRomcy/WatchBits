@@ -1,5 +1,19 @@
 # Changelog / Histórico de versões
 
+## WatchBits 4.1
+
+### English
+
+- CPU and GPU temperatures and identified CPU fan RPM now refresh automatically from local sources every two seconds while the dashboard is visible. Hardware and driver support still determine which sensors are available.
+- Fixed HWiNFO detection when the shared memory reservation exceeds 16 MiB. The reader validates and copies only the range occupied by the sensor records.
+- Added local sample times to the sensor page, tooltips and reports. The dashboard shows when a portable HWiNFO instance is starting or has exited.
+
+### PT-BR
+
+- O painel visível atualiza automaticamente as temperaturas da CPU e da GPU e a rotação da ventoinha identificada como CPU a cada dois segundos pelas fontes locais. Os sensores disponíveis dependem do hardware e dos drivers.
+- Correção da detecção do HWiNFO quando a reserva de memória compartilhada passa de 16 MiB. O leitor valida e copia apenas a faixa usada pelos registros.
+- A página de sensores, as dicas e os relatórios mostram a hora da coleta local. O painel indica quando a cópia portátil do HWiNFO está iniciando ou foi encerrada.
+
 ## WatchBits 4.0
 
 ### English

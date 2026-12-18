@@ -132,7 +132,7 @@ namespace WatchBits
             return new Equipamento { Plano=plano.Result, Telas=telas.Result };
         }
 
-        public static async Task<Equipamento> Ler()
+        public static async Task<Equipamento> Ler(ColetaLocal coleta)
         {
             var ram=Consultar(Memoria,new Equipamento());
             var placa=Consultar(PlacaMae,new Equipamento());
@@ -141,17 +141,14 @@ namespace WatchBits
             var gpu=Consultar(Graficos,new Equipamento());
             var tpm=Consultar(Tpm,"Sem dados");
             var boot=Consultar(Boot,"Sem dados");
-            var monitor=Consultar(MonitorIntegrado.Consultar,new LeituraMonitor());
-            var sensores=Consultar(SensorPc.Ler,new SensorPc[0]);
+            var sensores=coleta.Ler();
             var disco=DiscosLocais();
             var reinicio=Consultar<bool?>(PedeReinicio,null,2500);
             var pawn=Consultar(EstadoDriver,"Unknown",2500);
-            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,monitor,reinicio,pawn).ConfigureAwait(false);
+            await Task.WhenAll(ram,gpu,tpm,boot,disco,placa,bios,sessao,sensores,reinicio,pawn).ConfigureAwait(false);
             var e=disco.Result;
-            e.Sensores=SensorPc.Mesclar(monitor.Result,sensores.Result);
+            e.AplicarLocais(sensores.Result);
             e.AplicarHwi(HwiLeitura.Ler());
-            e.MonitorIntegrado=monitor.Result.Ativo;
-            e.PawnIO=monitor.Result.PawnIO;
             e.EstadoPawnIO=pawn.Result;
             e.MinutosLigado=(long)(GetTickCount64()/60000);
             e.ReinicioWindowsUpdate=reinicio.Result;

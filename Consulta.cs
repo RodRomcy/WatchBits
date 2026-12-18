@@ -208,7 +208,7 @@ try {
             catch (Exception ex) { return Erro(nome, fonte, ex); }
         }
 
-        public static async Task<Resultado> Ler()
+        public static async Task<Resultado> Ler(ColetaLocal coleta)
         {
             const string cpu = @"HARDWARE\DESCRIPTION\System\CentralProcessor\0";
             var r = new Resultado {
@@ -216,7 +216,7 @@ try {
                 Processador = Registro(cpu, "ProcessorNameString", "Processador não identificado"),
                 Fabricante = Registro(cpu, "VendorIdentifier")
             };
-            var hardware=Inventario.Ler();
+            var hardware=Inventario.Ler(coleta);
             var energia=Energia.LerAsync(hardware);
             r.Areas = await Task.WhenAll(
                 Limitar("Microsoft Defender", Protecoes.FonteDefender, Defender),

@@ -19,13 +19,13 @@ exit /b 1
 :compilar
 set "watchBitsTarget=/target:winexe /out:WatchBits.exe /win32icon:WatchBits.ico"
 if /i "%~1"=="portatil" (
-    if not exist "bin\4.0" mkdir "bin\4.0"
-    set "watchBitsTarget=/target:winexe /out:bin\4.0\WatchBits.exe /win32icon:WatchBits.ico"
+    if not exist "bin\4.1" mkdir "bin\4.1"
+    set "watchBitsTarget=/target:winexe /out:bin\4.1\WatchBits.exe /win32icon:WatchBits.ico"
 )
 if /i "%~1"=="testes" set "watchBitsTarget=/target:exe /main:Cenarios /out:testes\Cenarios.exe"
 set "watchBitsFiles=Nucleo.cs Consulta.cs Processador.cs Protecoes.cs Resultado.cs WatchBits.cs Visual.cs Video.cs DriverVideo.cs Inventario.cs Discos.cs VisaoGeral.cs Canais.cs Detalhes.cs Energia.cs DiagnosticoEnergia.cs ParametrosEnergia.cs PerfisEnergia.cs PainelEnergia.cs WinUtil.cs Sistema.cs Arranque.cs Tarefas.cs Servicos.cs Gestao.cs"
 set "watchBitsFiles=%watchBitsFiles% OperacaoPlano.cs EditorEnergia.cs Hardware30.cs AjustesWindows.cs TrocaApps.cs EnergiaApps.cs JanelaTweaks.cs Gamer.cs Sensores.cs Saude.cs MonitorIntegrado.cs Ferramentas.cs HwiSensores.cs HwiPortatil.cs"
-set "watchBitsFiles=%watchBitsFiles% PainelHwi.cs Indicadores.cs PerfilGamer.cs DiagnosticoScript.cs CfgGlobal.cs PerfisCpu.cs CopiasCpu.cs PainelPerfisCpu.cs ControleVbs.cs PainelVbs.cs"
+set "watchBitsFiles=%watchBitsFiles% PainelHwi.cs LeiturasLocais.cs Indicadores.cs PerfilGamer.cs DiagnosticoScript.cs CfgGlobal.cs PerfisCpu.cs CopiasCpu.cs PainelPerfisCpu.cs ControleVbs.cs PainelVbs.cs"
 if /i "%~1"=="testes" set "watchBitsFiles=%watchBitsFiles% testes\Cenarios.cs testes\Planos.cs testes\Windows30.cs testes\HwiTestes.cs testes\PerfisCpuTeste.cs testes\VbsTeste.cs"
 if /i "%~1"=="interface" set "watchBitsTarget=/target:exe /main:PainelTeste /out:testes\PainelTeste.exe"
 if /i "%~1"=="interface" set "watchBitsFiles=%watchBitsFiles% testes\PainelTeste.cs testes\VbsTeste.cs"

@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("4.0.0.0")]
+[assembly: AssemblyVersion("4.1.0.0")]
 
 namespace WatchBits
 {
@@ -196,7 +196,7 @@ namespace WatchBits
             Botao("Atualizar").IsEnabled = Botao("Salvar").IsEnabled = Botao("Copiar").IsEnabled = false;
             Texto("Rodape").Text = T("Consulta em andamento…");
             bool sucesso=false;
-            try { Exibir(await Consulta.Ler()); sucesso=true; }
+            try { Exibir(await Consulta.Ler(coleta)); sucesso=true; }
             catch (Exception ex)
             {
                 Texto("Rodape").Text = T("Falha ao atualizar os resultados.");
@@ -258,7 +258,8 @@ namespace WatchBits
         [STAThread]
         public static int Main(string[] args)
         {
-            if(args.Length==1 && args[0]==MonitorIntegrado.Comando)return MonitorIntegrado.Executar();
+            if(args.Length==1 && (args[0]==MonitorIntegrado.Comando || args[0]==MonitorIntegrado.Sessao))
+                return MonitorIntegrado.Executar(args[0]==MonitorIntegrado.Sessao);
             if(args.Length==2 && args[0]=="--licencas"){
                 try{Ferramentas.Licencas(args[1]);return 0;}
                 catch{return 1;}
@@ -281,8 +282,10 @@ namespace WatchBits
                 {
                     string ext = Path.GetExtension(args[1]).ToLowerInvariant();
                     if (ext != ".json" && ext != ".txt") return 2;
-                    Resultado r = Consulta.Ler().GetAwaiter().GetResult();
-                    Arquivo.Gravar(r, args[1], ext == ".json");
+                    using(var coleta=new ColetaLocal()){
+                        Resultado r = Consulta.Ler(coleta).GetAwaiter().GetResult();
+                        Arquivo.Gravar(r, args[1], ext == ".json");
+                    }
                     return 0;
                 }
                 catch { return 1; }

@@ -19,36 +19,72 @@ namespace WatchBits
         public LeituraMonitor(){Itens=new List<SensorPc>();}
     }
 
-    internal static class MonitorIntegrado
+    internal sealed class MonitorIntegrado : IDisposable
     {
         internal const string Comando="--sensores-internos";
         [DllImport("kernel32.dll")]
         static extern bool SetDefaultDllDirectories(uint flags);
 
-        // O processo de leitura tem prazo próprio. Um driver travado não prende a janela.
-        internal static LeituraMonitor Consultar()
+        internal const string Sessao="--sensores-sessao";
+        readonly object controle=new object();
+        Process processo;
+        bool fechado;
+        DateTime tentarApos;
+
+        // A janela pede uma amostra por vez. Reutilizar a mesma instância mantém
+        // o acesso ao hardware isolado sem reiniciar a biblioteca a cada ciclo.
+        internal LeituraMonitor Consultar()
         {
-            try {
-                var atual=Assembly.GetExecutingAssembly();
-                if(atual.EntryPoint==null || atual.EntryPoint.DeclaringType!=typeof(Programa))return new LeituraMonitor();
-                string exe=atual.Location;
-                if(string.IsNullOrEmpty(exe))return new LeituraMonitor();
-                var cmd=new ProcessStartInfo(exe,Comando){UseShellExecute=false,CreateNoWindow=true,
-                    WorkingDirectory=Environment.SystemDirectory,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8};
-                using(var p=Process.Start(cmd)){
-                    var json=p.StandardOutput.ReadToEndAsync();
-                    if(!p.WaitForExit(5500)){
-                        try{p.Kill();}catch{}
-                        return new LeituraMonitor();
+            Process p=null;
+            try{
+                lock(controle){
+                    if(fechado || DateTime.UtcNow<tentarApos)return new LeituraMonitor();
+                    if(processo==null){
+                        var atual=Assembly.GetExecutingAssembly();
+                        if(atual.EntryPoint==null || atual.EntryPoint.DeclaringType!=typeof(Programa) ||
+                           string.IsNullOrEmpty(atual.Location))return new LeituraMonitor();
+                        processo=Process.Start(new ProcessStartInfo(atual.Location,Sessao){
+                            UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Environment.SystemDirectory,
+                            RedirectStandardInput=true,RedirectStandardOutput=true,StandardOutputEncoding=Encoding.UTF8});
                     }
-                    if(p.ExitCode==0 && json.Wait(500))
-                        return new JavaScriptSerializer().Deserialize<LeituraMonitor>(json.Result)??new LeituraMonitor();
+                    p=processo;
                 }
-            }catch(Exception){}
-            return new LeituraMonitor();
+                p.StandardInput.WriteLine("1");
+                p.StandardInput.Flush();
+                var linha=p.StandardOutput.ReadLineAsync();
+                if(!linha.Wait(5500) || string.IsNullOrEmpty(linha.Result))throw new IOException();
+                var leitura=new JavaScriptSerializer().Deserialize<LeituraMonitor>(linha.Result);
+                if(leitura==null || leitura.Itens==null)throw new InvalidDataException();
+                return leitura;
+            }catch(Exception){
+                lock(controle){
+                    if(!fechado && processo==p){
+                        processo=null;
+                        tentarApos=DateTime.UtcNow.AddSeconds(30);
+                        Encerrar(p);
+                    }
+                }
+                return new LeituraMonitor();
+            }
         }
 
-        internal static int Executar()
+        static void Encerrar(Process p)
+        {
+            if(p==null)return;
+            using(p){
+                try{p.StandardInput.Close();}catch{}
+                // Somente o auxiliar iniciado por esta instância do WatchBits.
+                try{if(!p.WaitForExit(500))p.Kill();}catch{}
+            }
+        }
+        public void Dispose()
+        {
+            Process p;
+            lock(controle){fechado=true;p=processo;processo=null;}
+            Encerrar(p);
+        }
+
+        internal static int Executar(bool continuo)
         {
             try{
                 // As DLLs gerenciadas são lidas do recurso. As DLLs nativas vêm do Windows.
@@ -60,20 +96,23 @@ namespace WatchBits
                 };
                 foreach(string nome in new[]{"System.Buffers","System.Numerics.Vectors","System.Runtime.CompilerServices.Unsafe","System.Memory","LibreHardwareMonitorLib"})
                     libs.Add(nome,Assembly.Load(Ferramentas.Binario(nome+".dll")));
-                var resultado=Ler(libs["LibreHardwareMonitorLib"]);
-                using(var saida=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false)))
-                    saida.Write(new JavaScriptSerializer().Serialize(resultado));
+                using(var entrada=new StreamReader(Console.OpenStandardInput(),Encoding.UTF8))
+                using(var saida=new StreamWriter(Console.OpenStandardOutput(),new UTF8Encoding(false))){
+                    saida.AutoFlush=true;
+                    Ler(libs["LibreHardwareMonitorLib"],continuo?entrada:null,saida);
+                }
                 return 0;
             }catch(Exception){return 1;}
         }
 
         // Não referenciar tipos externos antes de registrar o resolvedor no processo filho.
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static LeituraMonitor Ler(Assembly biblioteca)
+        static void Ler(Assembly biblioteca,TextReader entrada,TextWriter saida)
         {
             if(typeof(Computer).Assembly!=biblioteca)throw new InvalidDataException("LibreHardwareMonitorLib");
-            var leitura=new LeituraMonitor();
-            try{leitura.PawnIO=LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled;}catch{}
+            var json=new JavaScriptSerializer();
+            bool? pawn=null;
+            try{pawn=LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled;}catch{}
             var pc=new Computer();
             try{
                 pc.Open();
@@ -81,13 +120,13 @@ namespace WatchBits
                 try{pc.IsCpuEnabled=true;}catch{}
                 try{pc.IsGpuEnabled=true;}catch{}
                 try{pc.IsMotherboardEnabled=true;}catch{}
-                leitura.Ativo=pc.Hardware.Count>0;
-                foreach(var h in pc.Hardware){
-                    string tipo=h.HardwareType.ToString();
-                    Capturar(h,tipo,leitura.Itens);
+                while(entrada==null || entrada.ReadLine()=="1"){
+                    var leitura=new LeituraMonitor{Ativo=pc.Hardware.Count>0,PawnIO=pawn};
+                    foreach(var h in pc.Hardware)Capturar(h,h.HardwareType.ToString(),leitura.Itens);
+                    saida.WriteLine(json.Serialize(leitura));
+                    if(entrada==null)break;
                 }
             }finally{pc.Close();}
-            return leitura;
         }
         static void Capturar(IHardware hw,string grupo,List<SensorPc> itens)
         {

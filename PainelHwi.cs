@@ -9,26 +9,52 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        bool lendoHwi;
+        readonly ColetaLocal coleta=new ColetaLocal();
+        bool lendoHwi,lendoLocal;
+        bool EmSensores {get{return EmSecoes && secoes!=null && secoes.Atual=="Sensors";}}
+        bool Monitorando {get{return Tela.IsVisible && Tela.WindowState!=WindowState.Minimized && dados!=null && !ocupado && !mudando;}}
+
         void PrepararSensores()
         {
             var relogio=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
-            relogio.Tick+=async delegate{
-                if(lendoHwi || dados==null || ocupado || mudando || Tela.WindowState==WindowState.Minimized)return;
-                var pc=dados.Equipamento;
-                lendoHwi=true;
-                try{
-                    // Sem mapa, enumerar processos apenas ao exibir o diagnóstico de conexão.
-                    string anterior=EmSecoes && secoes!=null && secoes.Atual=="Sensors"?null:pc.EstadoHWiNFO;
-                    var leitura=await Task.Run(()=>HwiLeitura.Ler(anterior));
-                    if(!Tela.IsVisible || dados==null || dados.Equipamento!=pc)return;
-                    pc.AplicarHwi(leitura);
-                    Indicadores(pc);
-                    if(EmSecoes && secoes!=null && secoes.Atual=="Sensors")secoes.DesenharHwi(pc);
-                }finally{lendoHwi=false;}
-            };
+            relogio.Tick+=delegate{Amostrar();};
+            Tela.StateChanged+=delegate{Amostrar();};
             Tela.Loaded+=delegate{relogio.Start();};
-            Tela.Closed+=delegate{relogio.Stop();};
+            Tela.Closed+=delegate{relogio.Stop();coleta.Dispose();};
+        }
+        void Amostrar()
+        {
+            if(!Monitorando)return;
+            var pc=dados.Equipamento;
+            if(!lendoHwi)LerHwi(pc);
+            if(!lendoLocal)LerLocal(pc);
+        }
+        async void LerHwi(Equipamento pc)
+        {
+            lendoHwi=true;
+            try{
+                string anterior=EmSensores?null:pc.EstadoHWiNFO;
+                var leitura=await Task.Run(()=>HwiLeitura.Ler(anterior));
+                if(!Monitorando || dados.Equipamento!=pc)return;
+                pc.AplicarHwi(leitura);
+                Indicadores(pc);
+                if(EmSensores)secoes.DesenharHwi(pc);
+            }finally{lendoHwi=false;}
+        }
+        async void LerLocal(Equipamento pc)
+        {
+            lendoLocal=true;
+            try{
+                var leitura=await coleta.Ler();
+                if(Monitorando)ReceberLocais(pc,leitura);
+            }finally{lendoLocal=false;}
+        }
+        internal void ReceberLocais(Equipamento pc,LeituraLocal leitura)
+        {
+            if(dados==null || dados.Equipamento!=pc || leitura==null)return;
+            pc.AplicarLocais(leitura);
+            Indicadores(pc);
+            if(EmSensores)secoes.DesenharLocais(pc);
         }
 
         sealed partial class SecoesPainel
@@ -38,6 +64,8 @@ namespace WatchBits
             {
                 switch(estado){
                     case "Preparing":return L("Verificando a cópia portátil…","Checking portable copy…");
+                    case "Starting":return L("Iniciando a cópia portátil. Aguardando os sensores…","Starting portable copy. Waiting for sensors…");
+                    case "Exited":return L("A cópia portátil foi encerrada. Confira as leituras locais abaixo.","The portable copy exited. Check local readings below.");
                     case "Failed":return L("Falha ao iniciar. Confira as permissões da pasta e do arquivo INI.","Launch failed. Check folder and INI file permissions.");
                     case "Elevation":return L("O HWiNFO requer administrador. Use o botão no rodapé.","HWiNFO requires administrator rights. Use the button below.");
                     case "Untrusted":return L("Inicialização bloqueada. Verifique a assinatura da REALiX e a versão (7 ou superior).","Launch blocked. Check the REALiX signature and version (7 or later).");
@@ -56,13 +84,20 @@ namespace WatchBits
             {
                 return s.Nome.Split(new[]{"  ·  "},StringSplitOptions.None).Last();
             }
-            internal void DesenharHwi(Equipamento pc)
+            void ContarSensores(Equipamento pc)
             {
                 Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Sensores.Length+L(" sensores"," sensors"));
+            }
+            internal void DesenharHwi(Equipamento pc)
+            {
+                ContarSensores(pc);
                 painelHwi.Children.Clear();
                 var sensores=pc.Sensores.Where(x=>x.Origem=="HWiNFO").ToArray();
                 var estado=pc.EstadoHWiNFO;
-                if((estado==null || estado=="Absent") && pai.hwi.Aviso!=null)estado=pai.hwi.Aviso;
+                if(estado==null || estado=="Absent" || estado=="Stopped" || estado=="Stale" || estado=="SharingOff"){
+                    string aviso=pai.hwi.Aviso;
+                    if(aviso!=null && (estado!="SharingOff" || aviso=="Starting"))estado=aviso;
+                }
                 bool vivo=estado=="Live" && sensores.Length>0;
                 DateTimeOffset hora;
                 string mensagem=vivo && DateTimeOffset.TryParse(pc.AmostraHWiNFO,out hora)?
