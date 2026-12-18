@@ -61,10 +61,10 @@ namespace WatchBits
             return a;
         }
 
-        static int[] Servicos(Valores v, string nome)
+        internal static int[] Servicos(Valores v, string nome)
         {
             var lista = Ler(v, nome) as Array;
-            if (lista == null || lista.Length == 0) return null;
+            if (lista == null || lista.Length == 0 || lista.Cast<object>().Any(i=>i==null)) return null;
             return lista.Cast<object>().Select(i => Convert.ToInt32(i)).ToArray();
         }
 

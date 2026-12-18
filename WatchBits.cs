@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("WatchBits")]
 [assembly: AssemblyDescription("WatchBits · Advanced Windows Insights & Tweaks")]
-[assembly: AssemblyVersion("3.6.0.0")]
+[assembly: AssemblyVersion("4.0.0.0")]
 
 namespace WatchBits
 {
@@ -85,6 +85,7 @@ namespace WatchBits
                 Aba(i).Checked += delegate { Detalhar(indice); };
             }
             Configurar();
+            Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(mudando)e.Cancel=true;};
             IniciarVisual();
             Botao("Atualizar").Click += async delegate { await Recarregar(); };
             Botao("Copiar").Click += delegate { Copiar(); };
@@ -130,6 +131,8 @@ namespace WatchBits
                 MostrarPagina();
                 Texto("Sistema").Text = r.Sistema;
                 Texto("Cpu").Text = T(r.Processador);
+                AtualizarMedidas(Obter<Border>("Resumo"));
+                Obter<Grid>("Raiz").InvalidateMeasure();
                 Rodape();
             }
             Detalhar(atual);
@@ -187,7 +190,7 @@ namespace WatchBits
 
         internal async Task Atualizar()
         {
-            if (ocupado) return;
+            if (ocupado || (editorAberto!=null && !editorAberto.DescartarEdicao())) return;
             ocupado = true;
             Habilitar();
             Botao("Atualizar").IsEnabled = Botao("Salvar").IsEnabled = Botao("Copiar").IsEnabled = false;

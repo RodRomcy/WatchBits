@@ -15,105 +15,108 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        void AbrirEnergia()
+        void MostrarEnergia(bool atalho)
         {
-            if(dados==null)return;
-            try{
-                var painel=new PainelEnergia(this);
-                editorAberto=painel;
-                painel.janela.ShowDialog();
-                DadosPc(dados);
-                IndicarPlano();
-                MostrarPagina();
-            }catch(Exception erro){Avisar(erro);}
-            finally{editorAberto=null;}
+            if(editorAberto==null)editorAberto=new PainelEnergia(this);
+            editorAberto.Sincronizar(atalho);
         }
 
         sealed partial class PainelEnergia
         {
-            internal readonly Window janela;
-            readonly Resultado pc;
+            internal Window janela {get{return dono.Tela;}}
+            Resultado pc {get{return dono.dados;}}
+            readonly FrameworkElement painel;
             readonly DispatcherTimer pulso=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
             readonly ComboBox outros,fonte;
             readonly CheckBox mudancas;
             readonly StackPanel linhas;
             readonly TextBlock info;
-            readonly Button atualizar;
             readonly List<PlanoLido> opcoes=new List<PlanoLido>();
             LeituraEnergia dados;
             bool montando,ocupado;
             string rodapeDados;
 
             static string L(string pt,string en){return LeituraEnergia.L(pt,en);}
-            TItem Item<TItem>(string nome) where TItem:FrameworkElement {return (TItem)janela.FindName(nome);}
+            TItem Item<TItem>(string nome) where TItem:FrameworkElement {return (TItem)painel.FindName(nome);}
             void Escrever(string id,string valor){Item<TextBlock>(id).Text=valor;}
             RadioButton Aba(string nome){return Item<RadioButton>(nome);}
             Button Botao(string nome){return Item<Button>(nome);}
 
-            internal PainelEnergia(Painel painel)
+            internal PainelEnergia(Painel principal)
             {
-                dono=painel;
-                pc=painel.dados;
+                dono=principal;
                 using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("PainelEnergia.xaml"))
-                    janela=(Window)XamlReader.Load(s);
-                janela.Owner=painel.Tela;
-                janela.Icon=painel.Tela.Icon;
-                var area=SystemParameters.WorkArea;
-                janela.MinWidth=Math.Min(janela.MinWidth,Math.Max(1,area.Width-24));
-                janela.MinHeight=Math.Min(janela.MinHeight,Math.Max(1,area.Height-24));
-                janela.Width=Math.Min(janela.Width,Math.Max(janela.MinWidth,area.Width-24));
-                janela.Height=Math.Max(janela.MinHeight,Math.Min(janela.Height,area.Height-24));
-                foreach(object chave in new object[]{"Compacto","Menu",typeof(ComboBox),typeof(ComboBoxItem),typeof(ScrollBar)})
-                    janela.Resources[chave]=painel.Tela.FindResource(chave);
-                Visual.Recursos(janela);
-                janela.SourceInitialized+=delegate{Visual.Barra(janela);};
-                string titulo=L("Energia e CPU","Power & CPU");
-                janela.Title="WatchBits 3.6   ·   "+titulo;
-                Escrever("TitleText",titulo);
-                Escrever("Subtitle",Visual.T(pc.Processador));
-                Escrever("PlanLabel",L("Plano ativo","Active plan"));
-                Escrever("ModeLabel",L("Modo efetivo do Windows","Effective Windows mode"));
-                Escrever("SourceLabel",L("Alimentação","Power source"));
-                Escrever("Live",L("Ao vivo  ·  2 s","Live  ·  2 s"));
-                atualizar=Botao("Reload");
-                atualizar.Content=L("Atualizar   F5","Refresh   F5");
-                atualizar.Click+=async delegate{await Atualizar();};
-                Botao("Power").Content=L("Opções de energia   ↗","Power options   ↗");
-                Botao("Power").Click+=delegate{painel.Abrir(Path.Combine(Environment.SystemDirectory,"powercfg.cpl"));};
-                Botao("Done").Content=L("Fechar","Close");
-                Botao("Done").Click+=delegate{janela.Close();};
-                ConfigurarEditor(painel);
-                Aba("Main").Content=L("Ajustes do plano","Plan settings");
-                Aba("SystemTab").Content=L("Windows e firmware","Windows & firmware");
-                Aba("Compare").Content=L("Comparar","Compare");
-                Aba("Plans").Content=L("Planos","Plans");
+                    painel=(FrameworkElement)XamlReader.Load(s);
+                dono.secoes.Energia.Content=painel;
+                Botao("Power").Click+=delegate{dono.Abrir(Path.Combine(Environment.SystemDirectory,"powercfg.cpl"));};
+                Botao("Native").Click+=delegate{dono.Abrir("ms-settings:powersleep");};
                 outros=Item<ComboBox>("Other");
                 fonte=Item<ComboBox>("PowerSource");
-                fonte.ItemsSource=new[]{L("Tomada","Plugged in"),L("Bateria","Battery")};
                 mudancas=Item<CheckBox>("Changes");
-                mudancas.Content=L("Só diferenças","Differences only");
                 linhas=Item<StackPanel>("Rows");
                 info=Item<TextBlock>("Info");
+                ConfigurarEditor(principal);
                 PrepararApps();
-                foreach(var nome in new[]{"Main","Compare","Plans","SystemTab","Profiles","AppRules"})Aba(nome).Checked+=delegate{Mostrar();};
+                foreach(var nome in new[]{"Main","Modes","Compare","Plans","Profiles","AppRules"})Aba(nome).Checked+=delegate{Mostrar();};
                 mudancas.Click+=delegate{Mostrar();};
                 outros.SelectionChanged+=delegate{Mostrar();};
                 fonte.SelectionChanged+=delegate{Mostrar();};
-                janela.PreviewKeyDown+=async (s,e)=>{if(e.Key==Key.F5){e.Handled=true;await Atualizar();}};
                 pulso.Tick+=delegate{
                     try{MostrarCpu(Energia.Amostra());}
                     catch{MostrarCpu(new ClasseCpu[0]);}
                 };
-                janela.Loaded+=async delegate{
-                    if(Sessao.Rodando && pc.EnergiaCpu!=null)Preencher(pc.EnergiaCpu);
-                    pulso.Start();
-                    await Atualizar();
-                };
+                painel.IsVisibleChanged+=delegate{pulso.IsEnabled=painel.IsVisible;};
                 janela.Closed+=delegate{pulso.Stop();};
+            }
+            internal void Sincronizar(bool atalho)
+            {
+                montando=true;
+                Escrever("Live",L("Ao vivo  ·  2 s","Live  ·  2 s"));
+                Botao("Power").Content=L("Opções de energia   ↗","Power options   ↗");
+                Botao("Native").Content=L("Energia do Windows   ↗","Windows power   ↗");
+                Aba("Main").Content=L("Plano ativo","Active plan");
+                Aba("Modes").Content=L("Modo de energia","Power Mode");
+                Aba("Compare").Content=L("Comparar","Compare");
+                Aba("Profiles").Content=L("Perfis e ajustes","Profiles & tweaks");
+                Aba("AppRules").Content=L("Por aplicativo","By app");
+                Aba("AppRules").ToolTip=L("Trocar o plano temporariamente pelo aplicativo em primeiro plano.","Temporarily switch plans based on the foreground app.");
+                Botao("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
+                Botao("ResetEdit").Content=L("Recomeçar","Reset draft");
+                Botao("ActivatePlan").Content=L("Ativar…","Activate…");
+                Botao("RestorePlan").Content=L("Restaurar…","Restore…");
+                mudancas.Content=L("Só diferenças","Differences only");
+                int origem=fonte.SelectedIndex;
+                fonte.ItemsSource=new[]{L("Tomada","Plugged in"),L("Bateria","Battery")};
+                fonte.SelectedIndex=origem;
+                if(atalho && Sessao.Rodando)Aba("AppRules").IsChecked=true;
+                Preencher(pc.EnergiaCpu??Energia.Nova());
+                HabilitarEditor(!ocupado,false);
+            }
+            internal void PlanoGamer(bool restaurar)
+            {
+                if(Sessao.Rodando){Aba("AppRules").IsChecked=true;return;}
+                if(restaurar){Aba("Plans").IsChecked=true;return;}
+                if(!DescartarEdicao())return;
+                if(edicao.TemBalanced)edicao.EscolherBase(edicao.Bases.First(x=>x.Id==EdicaoPlano.Equilibrado));
+                edicao.Carregar(1);
+                manual=false;
+                Aba("Profiles").IsChecked=true;
+                Sincronizar(false);
+            }
+            internal async Task AtualizarModo()
+            {
+                dono.mudando=true;
+                dono.Habilitar();
+                try{
+                    await Task.Run(()=>Energia.LerModos(dados));
+                    dono.secoes.Estado();
+                    Mostrar();
+                }finally{dono.mudando=false;dono.Habilitar();}
             }
             void MostrarCpu(ClasseCpu[] classes)
             {
                 Escrever("Cpu",LeituraEnergia.Processadores(classes,pc.Fabricante));
+                Item<TextBlock>("Cpu").ToolTip=Item<TextBlock>("Cpu").Text;
             }
             async Task Atualizar()
             {
@@ -123,9 +126,11 @@ namespace WatchBits
                 try{
                     var leitura=await Energia.LerAsync(Task.FromResult(pc.Equipamento));
                     if(!janela.IsVisible)return;
-                    Preencher(leitura);
                     pc.EnergiaCpu=leitura;
+                    Preencher(leitura);
                     if(leitura.Ativo!=null)pc.Equipamento.Plano=leitura.Ativo.Nome;
+                    dono.IndicarPlano();
+                    if(dono.EmSecoes)dono.MostrarPagina();
                 }catch(Exception ex){
                     Escrever("Footer",L("Falha na atualização. ","Refresh failed. ")+ex.GetBaseException().Message);
                 }finally{
@@ -139,12 +144,8 @@ namespace WatchBits
             {
                 montando=true;
                 var anterior=outros.SelectedIndex<0?null:opcoes[outros.SelectedIndex];
+                bool manter=dados==r && edicao!=null;
                 dados=r;
-                var ativo=r.Ativo;
-                Escrever("Plan",ativo==null?L("Sem dados","Unavailable"):Nome(ativo));
-                Item<TextBlock>("Plan").ToolTip=ativo==null?null:ativo.Nome+"\n"+ativo.Id;
-                IndicarPlanoAtual();
-                Escrever("Mode",r.Modo());
                 Escrever("Source",r.Fonte());
                 MostrarCpu(r.Classes);
                 opcoes.Clear();
@@ -157,17 +158,17 @@ namespace WatchBits
                 if(fonte.SelectedIndex<0)fonte.SelectedIndex=r.Alimentacao=="Offline"?1:0;
                 Aba("Plans").Content=L("Planos","Plans")+"  ("+r.Planos.Length+")";
                 rodapeDados=(r.Parcial?L("Leitura parcial. ","Partial data. "):"")+
-                    L("Consulta às ","Snapshot at ")+DateTimeOffset.Parse(r.Instante).ToString("HH:mm:ss")+
+                    L("Consulta às ","Snapshot at ")+(string.IsNullOrEmpty(r.Instante)?"—":DateTimeOffset.Parse(r.Instante).ToString("HH:mm:ss"))+
                     L("   ·   F5 atualiza os dados. Volte ao plano anterior em Planos.","   ·   F5 refreshes data. Restore the previous plan under Plans.");
                 Escrever("Footer",rodapeDados);
-                PrepararEditor();
+                PrepararEditor(manter);
                 montando=false;
                 Mostrar();
             }
 
             Grid Colunas(string a,string b,string c,bool cabecalho,bool realce)
             {
-                var grid=new Grid{Margin=new Thickness(10,7,cabecalho?10+SystemParameters.VerticalScrollBarWidth:10,7)};
+                var grid=new Grid{Margin=new Thickness(10,5,cabecalho?10+SystemParameters.VerticalScrollBarWidth:10,5)};
                 foreach(double peso in new[]{2.05,1,1})grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(peso,GridUnitType.Star)});
                 int i=0;
                 foreach(var texto in new[]{a,b,c}){
@@ -206,14 +207,14 @@ namespace WatchBits
                 Item<Grid>("EditBar").Visibility=editar && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
                 Item<Grid>("PlanBar").Visibility=Aba("Plans").IsChecked==true && dados.Ativo!=null?Visibility.Visible:Visibility.Collapsed;
                 bool apps=Aba("AppRules").IsChecked==true;
+                Botao("Native").Visibility=Aba("Modes").IsChecked==true?Visibility.Visible:Visibility.Collapsed;
                 Item<Grid>("AppBar").Visibility=apps?Visibility.Visible:Visibility.Collapsed;
                 Escrever("Footer",Sessao.Rodando?L("Troca automática ativa. Para editar, pare a sessão em Por aplicativo.","App switching is active. Stop the session under By app to edit."):rodapeDados);
                 if(apps)RegrasApps();
-                else if(Aba("SystemTab").IsChecked==true){
-                    info.Text=L("Os valores do registro são preferências ou políticas. A tabela HPET não confirma uso. O BCD mostra a configuração de inicialização.",
-                                "Registry values are preferences or policies. The HPET table does not confirm use. BCD shows boot configuration.");
-                    Cabecalho(L("Ajuste","Setting"),L("Estado registrado","Recorded state"),L("Fonte","Source"));
-                    foreach(var l in dados.DetalhesWindows(pc.Equipamento,pc.Fabricante))Linha(l[0],l[1],l[2],l[3]);
+                else if(Aba("Modes").IsChecked==true){
+                    info.Text=L("Modo de energia do Windows. Restaure pela mesma conta. A preferência pode diferir do modo efetivo.",
+                                "Windows Power Mode. Restore from the same account. Preferences can differ from the effective mode.");
+                    dono.secoes.LinhasAjustes(linhas,true);
                 }else if(dados.Ativo==null){
                     info.Text=L("O Windows não informou o plano ativo. Tente atualizar com F5.","Windows did not report the active plan. Press F5 to refresh.");
                 }else if(editar)Editor();

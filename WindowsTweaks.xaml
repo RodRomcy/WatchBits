@@ -4,16 +4,20 @@
     </Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,9">
       <Button x:Name="Licenses" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" Visibility="Collapsed" Margin="12,0,0,0" VerticalAlignment="Center"/>
-      <Button x:Name="Native" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" Margin="12,0,0,0" VerticalAlignment="Center"/>
-      <StackPanel Orientation="Horizontal">
-        <RadioButton x:Name="Settings" Style="{DynamicResource Menu}" IsChecked="True"/>
+      <StackPanel x:Name="HardwareTabs" Orientation="Horizontal">
+        <RadioButton x:Name="Overview" Style="{DynamicResource Menu}" IsChecked="True"/>
         <RadioButton x:Name="Sensors" Style="{DynamicResource Menu}"/>
-        <RadioButton x:Name="Devices" Style="{DynamicResource Menu}" Content="Hardware"/>
+        <RadioButton x:Name="Storage" Style="{DynamicResource Menu}"/>
+      </StackPanel>
+      <StackPanel x:Name="TweakTabs" Orientation="Horizontal">
+        <RadioButton x:Name="Settings" Style="{DynamicResource Menu}" Content="Windows" IsChecked="True"/>
+        <RadioButton x:Name="Energy" Style="{DynamicResource Menu}"/>
+        <RadioButton x:Name="Gamer" Style="{DynamicResource Menu}" Content="Gamer"/>
       </StackPanel>
       <TextBlock x:Name="Status" TextTrimming="CharacterEllipsis" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Cor007F9E}"
                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
     </DockPanel>
-    <Border Grid.Row="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="10" Padding="14,12,10,8">
+    <Border x:Name="Table" Grid.Row="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" BorderThickness="1" CornerRadius="10" Padding="14,12,10,8">
       <DockPanel>
         <TextBlock x:Name="Help" DockPanel.Dock="Top" Margin="2,0,6,10" FontSize="13" Foreground="{DynamicResource Cor52657B}" TextWrapping="Wrap"/>
         <ScrollViewer x:Name="View" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -21,7 +25,9 @@
         </ScrollViewer>
       </DockPanel>
     </Border>
-    <DockPanel Grid.Row="2" Margin="2,6,0,0">
+    <ContentControl x:Name="CorpoEnergia" Grid.Row="1" Grid.RowSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+    <ContentControl x:Name="CorpoGamer" Grid.Row="1" Grid.RowSpan="2" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Visibility="Collapsed"/>
+    <DockPanel x:Name="Notes" Grid.Row="2" Margin="2,6,0,0">
       <TextBlock x:Name="Hint" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource Cor52657B}" FontSize="12"/>
     </DockPanel>
 </Grid>

@@ -179,10 +179,11 @@
     </Style>
     <Style x:Key="Menu" TargetType="RadioButton">
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Padding" Value="10,8"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="10,8" Margin="1">
+            <Border x:Name="Bg" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="1">
               <TextBlock x:Name="Txt" Text="{TemplateBinding Content}" FontWeight="SemiBold" Foreground="{DynamicResource Cor435878}"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -270,14 +271,14 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,11,1"><Run Text="Watch"/><Run Text="Bits" Foreground="{DynamicResource Cor00A6C9}"/></TextBlock>
           <RadioButton x:Name="VerProtecoes" Style="{StaticResource Menu}" Content="{DynamicResource Frase6}" GroupName="Pagina" IsChecked="True"/>
+          <RadioButton x:Name="Hardware" Style="{StaticResource Menu}" Content="Hardware" GroupName="Pagina"/>
           <RadioButton x:Name="VerInicio" Style="{StaticResource Menu}" Content="{DynamicResource Frase7}" GroupName="Pagina"/>
-          <RadioButton x:Name="Tweaks" Style="{StaticResource Menu}" Content="Windows Tweaks" GroupName="Pagina"/>
-          <RadioButton x:Name="Gamer" Style="{StaticResource Menu}" Content="Gamer" GroupName="Pagina"/>
+          <RadioButton x:Name="Tweaks" Style="{StaticResource Menu}" Content="Tweaks" GroupName="Pagina"/>
         </StackPanel>
       </DockPanel>
     </Border>
 
-    <Border Grid.Row="1" BorderThickness="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" CornerRadius="11" Margin="23,14,23,15" Padding="17,12">
+    <Border x:Name="Resumo" Grid.Row="1" BorderThickness="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}" CornerRadius="11" Margin="23,10,23,10" Padding="17,10">
      <Grid>
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="30*"/><ColumnDefinition Width="15*"/><ColumnDefinition Width="17*"/><ColumnDefinition Width="22*" MinWidth="221"/><ColumnDefinition Width="16*" MinWidth="135"/>
@@ -292,22 +293,37 @@
         <TextBlock x:Name="Sistema" Style="{StaticResource Info}" Text="{DynamicResource Frase10}" TextWrapping="Wrap"/>
        </StackPanel>
       </Button>
-      <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,12,0">
-       <TextBlock Text="{DynamicResource Frase11}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      <StackPanel Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,15,0">
+       <DockPanel>
+        <Button x:Name="AbrirSensores" DockPanel.Dock="Right" Style="{StaticResource InfoClicavel}" FontSize="12" FontWeight="SemiBold" Margin="6,0,2,3">
+         <StackPanel Orientation="Horizontal">
+          <TextBlock x:Name="TempCpu"/>
+          <TextBlock x:Name="FanCpu"/>
+          <TextBlock Text="  ›" Foreground="{DynamicResource Cor007F9E}"/>
+         </StackPanel>
+        </Button>
+        <TextBlock Text="{DynamicResource Frase11}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <Button x:Name="AbrirCpu" Style="{StaticResource InfoClicavel}">
+        <TextBlock x:Name="Cpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap" MaxHeight="37"/>
+       </Button>
       </StackPanel>
-      <StackPanel Grid.Column="3" Margin="0,0,8,0">
+      <Button x:Name="AbrirPlaca" Grid.Column="3" Margin="0,0,12,0" Style="{StaticResource InfoClicavel}" VerticalAlignment="Top">
+      <StackPanel>
        <TextBlock x:Name="TituloPlaca" Text="{DynamicResource Frase225}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
-       <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+       <TextBlock x:Name="Placa" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap" MaxHeight="37"/>
       </StackPanel>
+      </Button>
       <Button Grid.Column="4" x:Name="Contador" HorizontalAlignment="Stretch" VerticalAlignment="Center" Style="{StaticResource Compacto}" Content="{DynamicResource Frase13}" ToolTip="{DynamicResource Frase14}"/>
       <Border Grid.Row="1" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
       <Grid Grid.Row="2" Grid.ColumnSpan="5">
        <Grid.ColumnDefinitions><ColumnDefinition Width="57*"/><ColumnDefinition Width="43*"/></Grid.ColumnDefinitions>
-       <StackPanel x:Name="BlocoRam" Margin="0,0,10,0" Background="Transparent" ToolTipService.ShowDuration="30000">
+       <Button x:Name="AbrirRam" Margin="0,0,14,0" Style="{StaticResource InfoClicavel}" VerticalAlignment="Top">
+       <StackPanel x:Name="BlocoRam" Background="Transparent" ToolTipService.ShowDuration="30000">
        <TextBlock x:Name="TituloRam" Text="{DynamicResource Frase12}" Style="{StaticResource Legenda}"/>
        <TextBlock x:Name="Ram" TextWrapping="Wrap" Style="{StaticResource Info}" Text="…"/>
       </StackPanel>
+       </Button>
        <Button x:Name="AbrirDisco" Style="{StaticResource InfoClicavel}" ToolTipService.ShowDuration="45000" Grid.Column="1">
         <StackPanel x:Name="UnidadeBox">
        <DockPanel>
@@ -321,14 +337,23 @@
        </Button>
       </Grid>
       <Border Grid.Row="3" Grid.ColumnSpan="5" Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,9"/>
-      <StackPanel Grid.Row="4" Margin="0,0,10,0">
-       <TextBlock Text="{DynamicResource Frase15}" Style="{StaticResource Legenda}"/>
-       <TextBlock x:Name="Gpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+      <StackPanel Grid.Row="4" Margin="0,0,15,0">
+       <DockPanel>
+        <Button x:Name="AbrirTempGpu" DockPanel.Dock="Right" Style="{StaticResource InfoClicavel}" Margin="6,0,2,3" Visibility="Collapsed">
+         <TextBlock x:Name="TempGpu" FontSize="12" FontWeight="SemiBold"/>
+        </Button>
+        <TextBlock Text="{DynamicResource Frase15}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
+       </DockPanel>
+       <Button x:Name="AbrirGpu" Style="{StaticResource InfoClicavel}">
+        <TextBlock x:Name="Gpu" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap" MaxHeight="53"/>
+       </Button>
       </StackPanel>
-      <StackPanel Grid.Row="4" Grid.Column="1" Margin="0,0,10,0">
+      <Button x:Name="AbrirDriver" Style="{StaticResource InfoClicavel}" Grid.Row="4" Grid.Column="1" Margin="0,0,12,0" VerticalAlignment="Top">
+      <StackPanel>
        <TextBlock x:Name="TituloDriver" Text="{DynamicResource Frase227}" Style="{StaticResource Legenda}" TextTrimming="CharacterEllipsis"/>
-       <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap"/>
+       <TextBlock x:Name="Driver" Style="{StaticResource Info}" Text="…" TextWrapping="Wrap" MaxHeight="53"/>
       </StackPanel>
+      </Button>
       <Button x:Name="AbrirEnergia" Grid.Row="4" Grid.Column="2" Margin="0,-3,10,-3" Padding="6,2"
               Style="{StaticResource Compacto}" Background="{DynamicResource CorEFF4FD}" BorderBrush="{DynamicResource CorD4E3FF}">
        <StackPanel>
@@ -502,8 +527,7 @@
         </Border>
       </Grid>
     </Border>
-    <ContentControl x:Name="CorpoTweaks" Grid.Row="2" Visibility="Collapsed" Margin="23,0,23,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
-    <ContentControl x:Name="CorpoGamer" Grid.Row="2" Visibility="Collapsed" Margin="23,0,23,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+    <ContentControl x:Name="CorpoSecoes" Grid.Row="2" Visibility="Collapsed" Margin="23,0,23,12" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
     <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CorDBE3EE}" Background="{DynamicResource CorFFFFFF}" Padding="23,10">
       <DockPanel>
         <Button x:Name="Copiar" DockPanel.Dock="Right" Style="{StaticResource Action}" Padding="11,6"

@@ -225,6 +225,7 @@ class Cenarios
         TestesPlanos.Rodar(Verificar);
         PerfisCpuTeste.Rodar(Verificar);
         TestesWindows.Rodar(Verificar);
+        VbsTeste.Rodar(Verificar);
         var sem = new Dictionary<string,object>();
         Verificar(Protecoes.Defender(sem, "Nenhum listado").Sinal == "Incerto", "Propriedades ausentes no Defender");
         Verificar(Protecoes.Vbs(sem).Sinal == "Incerto", "VBS não retornado");

@@ -9,33 +9,31 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        sealed partial class JanelaTweaks
+        bool lendoHwi;
+        void PrepararSensores()
         {
-            StackPanel painelHwi;
-            bool lendoHwi;
-            void PrepararHwi()
-            {
-                var relogio=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
-                relogio.Tick+=delegate{AtualizarHwi();};
-                raiz.IsVisibleChanged+=delegate{
-                    if(raiz.IsVisible && EmSensores)relogio.Start();else relogio.Stop();
-                };
-                Aba("Sensors").Checked+=delegate{if(raiz.IsVisible)relogio.Start();};
-                Aba("Sensors").Unchecked+=delegate{relogio.Stop();};
-                Tela.Closed+=delegate{relogio.Stop();};
-            }
-            async void AtualizarHwi()
-            {
-                if(lendoHwi || !EmSensores || !raiz.IsVisible || Pc==null || painelHwi==null)return;
-                var pc=Pc.Equipamento;
+            var relogio=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
+            relogio.Tick+=async delegate{
+                if(lendoHwi || dados==null || ocupado || mudando || Tela.WindowState==WindowState.Minimized)return;
+                var pc=dados.Equipamento;
                 lendoHwi=true;
                 try{
-                    var leitura=await Task.Run(()=>HwiLeitura.Ler());
-                    if(Pc==null || Pc.Equipamento!=pc || !EmSensores || !raiz.IsVisible)return;
+                    // Sem mapa, enumerar processos apenas ao exibir o diagnóstico de conexão.
+                    string anterior=EmSecoes && secoes!=null && secoes.Atual=="Sensors"?null:pc.EstadoHWiNFO;
+                    var leitura=await Task.Run(()=>HwiLeitura.Ler(anterior));
+                    if(!Tela.IsVisible || dados==null || dados.Equipamento!=pc)return;
                     pc.AplicarHwi(leitura);
-                    DesenharHwi(pc);
+                    Indicadores(pc);
+                    if(EmSecoes && secoes!=null && secoes.Atual=="Sensors")secoes.DesenharHwi(pc);
                 }finally{lendoHwi=false;}
-            }
+            };
+            Tela.Loaded+=delegate{relogio.Start();};
+            Tela.Closed+=delegate{relogio.Stop();};
+        }
+
+        sealed partial class SecoesPainel
+        {
+            StackPanel painelHwi;
             string MensagemHwi(string estado)
             {
                 switch(estado){
@@ -49,7 +47,7 @@ namespace WatchBits
                     case "Busy":return L("Aguardando nova leitura…","Waiting for next reading…");
                     case "Invalid":return L("Formato de leitura incompatível ou incompleto.","Unsupported or incomplete readings.");
                     case "Stopped":return L("Monitoramento encerrado.","Monitoring stopped.");
-                    case "NoMatch":return L("Conectado. Nenhuma temperatura de CPU, placa ou rotação compatível.","Connected. No supported CPU, board or fan readings.");
+                    case "NoMatch":return L("Conectado. Nenhuma temperatura ou rotação compatível.","Connected. No supported temperatures or fan readings.");
                     default:return L("Opcional. Abra o HWiNFO com Shared Memory Support ou coloque o EXE portátil ao lado do WatchBits e reabra o painel.",
                         "Optional. Start HWiNFO with Shared Memory Support or place its portable EXE next to WatchBits and restart the dashboard.");
                 }
@@ -58,7 +56,7 @@ namespace WatchBits
             {
                 return s.Nome.Split(new[]{"  ·  "},StringSplitOptions.None).Last();
             }
-            void DesenharHwi(Equipamento pc)
+            internal void DesenharHwi(Equipamento pc)
             {
                 Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Sensores.Length+L(" sensores"," sensors"));
                 painelHwi.Children.Clear();
@@ -78,16 +76,16 @@ namespace WatchBits
                 painelHwi.Children.Add(new Border{CornerRadius=new CornerRadius(6),Background=Tinta("#EFF4FD"),
                     Margin=new Thickness(0,0,2,4),Padding=new Thickness(10,7,10,7),Child=barra});
                 if(!vivo)return;
-                foreach(string classe in new[]{"Cpu","Fan","Motherboard"}){
+                foreach(string classe in new[]{"Cpu","Gpu","Fan","Motherboard"}){
                     var itens=sensores.Where(s=>s.Grupo==classe).ToArray();
                     if(itens.Length==0)continue;
                     var grade=new Grid{Margin=new Thickness(10,3,6,4)};
                     grade.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(110)});
                     grade.ColumnDefinitions.Add(new ColumnDefinition());
-                    Em(grade,0,Rotulo(classe=="Cpu"?"CPU":classe=="Fan"?L("Ventoinhas","Fans"):L("Placa-mãe","Motherboard"),true));
+                    Em(grade,0,Rotulo(classe=="Cpu"?"CPU":classe=="Gpu"?"GPU":classe=="Fan"?L("Ventoinhas","Fans"):L("Placa-mãe","Motherboard"),true));
                     var valores=new WrapPanel();
                     foreach(var s in itens){
-                        string nome=NomeSensor(s);
+                        string nome=classe=="Gpu"?s.Nome:NomeSensor(s);
                         // Os núcleos individuais continuam disponíveis nos relatórios.
                         if(classe=="Cpu" && nome.StartsWith("Core ",StringComparison.OrdinalIgnoreCase)
                             && nome.Length>5 && (char.IsDigit(nome[5]) || nome[5]=='#')

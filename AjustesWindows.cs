@@ -67,6 +67,7 @@ namespace WatchBits
             if(i>=0)return Rotulos[i];
             if(Id=="DVR")return valor.Split('|').Contains("0")?L("Parcial · desativado","Partial · off"):L("Parcial · ligado","Partial · on");
             if(Id=="HAGS" && valor=="0")return L("Padrão do driver","Driver default");
+            if(Id=="MPO")return L("Personalizado","Custom")+" ("+valor+")";
             int n;
             return int.TryParse(valor,out n)?"0x"+n.ToString("X2"):valor;
         }
@@ -85,7 +86,7 @@ namespace WatchBits
                 if(Maquina && !Sistema.Admin && Restricao=="")Restricao=L("Requer administrador","Requires admin");
             }catch(Exception ex){Restricao=ex.Message;}
         }
-        internal void Aplicar(string valor,bool restaurar)
+        internal string Validar(string valor,bool restaurar)
         {
             if(!string.IsNullOrEmpty(Restricao) || !string.IsNullOrEmpty(Impedimento()) || (Maquina && !Sistema.Admin) ||
                !Aceita(valor) || (restaurar?!TemCopia || valor!=Original:!Valores.Contains(valor)))
@@ -93,6 +94,11 @@ namespace WatchBits
             string antes=Ler();
             if(antes!=Atual || TemCopia!=File.Exists(Arquivo) || (TemCopia && File.ReadAllText(Arquivo)!=Original))
                 throw new InvalidOperationException(L("Valor alterado externamente. Atualize com F5.","External change detected. Refresh with F5."));
+            return antes;
+        }
+        internal void Aplicar(string valor,bool restaurar)
+        {
+            string antes=Validar(valor,restaurar);
             if(!TemCopia){
                 Directory.CreateDirectory(Pasta);
                 using(var f=new FileStream(Arquivo,FileMode.CreateNew,FileAccess.Write,FileShare.None))
@@ -116,7 +122,7 @@ namespace WatchBits
         {
             using(var k=raiz.OpenSubKey(caminho)){
                 object valor=k==null?null:k.GetValue(nome,null,RegistryValueOptions.DoNotExpandEnvironmentNames);
-                if(valor==null)return "-";
+                if(valor==null && (k==null || !k.GetValueNames().Contains(nome,StringComparer.OrdinalIgnoreCase)))return "-";
                 if(!(valor is int))throw new InvalidDataException(L("Tipo de registro incompatível","Unsupported registry type"));
                 return ((int)valor).ToString(CultureInfo.InvariantCulture);
             }
@@ -153,6 +159,19 @@ namespace WatchBits
             };
         }
 
+        internal static AjusteWindows Mpo()
+        {
+            // A ausência de OverlayTestMode devolve a decisão ao DWM. Não indica uso por um aplicativo.
+            var a=Registro("MPO","Multi-Plane Overlay (MPO)",@"SOFTWARE\Microsoft\Windows\Dwm","OverlayTestMode",
+                L("Preferência global do Windows, sem medir o uso pela GPU. Desativar pode ajudar a investigar cintilação, mas também aumentar o consumo de energia.",
+                  "Global Windows preference. Actual GPU use is not measured. Disabling MPO can help diagnose flicker but may increase power use."),
+                L("Reiniciar o PC","Restart PC"),-1,true);
+            a.Valores=new[]{"-","5"};
+            a.Rotulos=new[]{L("Padrão do Windows","Windows default"),L("Desativado","Disabled")};
+            a.Aceita=v=>v=="-" || v=="5";
+            return a;
+        }
+
         internal static List<AjusteWindows> Lista(Equipamento pc)
         {
             const string user=@"Software\Microsoft\",win=user+@"Windows\CurrentVersion\",dvr=win+"GameDVR",
@@ -167,6 +186,7 @@ namespace WatchBits
             hags.Aceita=v=>v=="-" || v=="0" || v=="1" || v=="2";
             hags.Impedimento=()=>pc.DriversVideo.Any(d=>d.Hardware!=null && d.Hardware.HagsSuportado==true)?"":L("Suporte não confirmado","Support unconfirmed");
             lista.Add(hags);
+            lista.Add(Mpo());
             var prioridade=Registro("Prioridade",L("Agendamento da CPU","Processor scheduling"),sistema+"PriorityControl","Win32PrioritySeparation",
                 L("Prioridade entre programas e serviços. Win32PrioritySeparation.","Programs vs. services. Win32PrioritySeparation."),reiniciar,0,true);
             prioridade.Valores=new[]{"38","24"};

@@ -119,7 +119,7 @@ namespace WatchBits
             return linha;
         }
 
-        // A dica e a aba Sensores compartilham a mesma consulta por disco até F5.
+        // A dica e a aba Discos compartilham a mesma consulta por disco até F5.
         async void ComplementarSata(Equipamento pc)
         {
             var alvos=pc.Discos.Where(d=>!d.Windows && d.Complementar).ToArray();
@@ -137,7 +137,7 @@ namespace WatchBits
             AlertasDisco(pc);
             var dica=Botao("AbrirDisco").ToolTip as ToolTip;
             if(dica!=null)dica.Content=ConteudoDiscos(pc);
-            if(tweaks!=null && tweaks.EmSensores && Visivel("Tweaks")==Visibility.Visible)tweaks.AtualizarDiscos();
+            if(secoes!=null && EmSecoes && secoes.Atual=="Storage")secoes.AtualizarDiscos();
         }
 
         StackPanel ConteudoDiscos(Equipamento pc)
@@ -154,7 +154,7 @@ namespace WatchBits
                     BorderBrush=Tinta("#DBE3EE"),Child=bloco});
             }
             if(pc.Discos.Length==0)itens.Children.Add(new TextBlock{Text=Visual.EN?"Disk list unavailable":"Lista de discos indisponível"});
-            itens.Children.Add(new TextBlock{Text=Visual.EN?"Click for sensors and drive details":"Clique para ver sensores e detalhes das unidades",
+            itens.Children.Add(new TextBlock{Text=Visual.EN?"Click for storage and drive health":"Clique para ver os discos e a saúde das unidades",
                 Foreground=Tinta("#007F9E"),FontSize=12,Margin=new Thickness(3,8,0,2)});
             return itens;
         }

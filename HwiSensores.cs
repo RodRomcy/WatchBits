@@ -29,7 +29,7 @@ namespace WatchBits
         internal readonly List<SensorPc> Itens=new List<SensorPc>();
         internal HwiLeitura(string estado){Estado=estado;}
         const int Limite=16*1024*1024;
-        internal static HwiLeitura Ler()
+        internal static HwiLeitura Ler(string semMapa=null)
         {
             foreach(string nome in new[]{@"Global\HWiNFO_SENS_SM2",@"Local\HWiNFO_SENS_SM2"}){
                 try{return LerMapa(nome);}
@@ -37,6 +37,7 @@ namespace WatchBits
                 catch(UnauthorizedAccessException){return new HwiLeitura("Denied");}
                 catch(Exception){return new HwiLeitura("Invalid");}
             }
+            if(semMapa=="Absent" || semMapa=="SharingOff")return new HwiLeitura(semMapa);
             try{return new HwiLeitura(HwiPortatil.Rodando()?"SharingOff":"Absent");}
             catch(Exception){return new HwiLeitura("Denied");}
         }
@@ -73,7 +74,11 @@ namespace WatchBits
             bool cpu=g.StartsWith("CPU ") || g.StartsWith("CPU:") || g=="CPU";
             bool gpu=g.StartsWith("GPU");
             tipo=fan?"Fan":cpu?"Cpu":"Motherboard";
-            if(gpu || n.StartsWith("GPU") || g.StartsWith("ACPI") || g.StartsWith("S.M.A.R.T."))return false;
+            if(gpu){
+                tipo="Gpu";
+                return !fan && (n=="GPU TEMPERATURE" || n=="GPU CORE" || n=="GPU EDGE" || n=="GPU CORE TEMPERATURE");
+            }
+            if(n.StartsWith("GPU") || g.StartsWith("ACPI") || g.StartsWith("S.M.A.R.T."))return false;
             if(fan)return true;
             if(n.Contains("DISTANCE") || n.Contains("LIMIT") || n.Contains("THROTTL") ||
                n.Contains("TJMAX") || n.Contains("TJ MAX") || n.Contains("MARGIN"))return false;

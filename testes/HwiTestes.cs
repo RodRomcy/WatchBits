@@ -63,6 +63,43 @@ static class HwiTestes
             check(HwiLeitura.Decodificar(b,agora).Estado=="Invalid","Endereço inválido");
         }
         check(HwiLeitura.Decodificar(new byte[43],agora).Estado=="Invalid","Cabeçalho truncado");
+        var memoria=Mapa(2,agora);
+        int pos=48+2*392+2*460+12;
+        Texto(memoria,56+392,"GPU [#0]: NVIDIA\0");
+        Texto(memoria,pos,"GPU Temperature\0");
+        var video=HwiLeitura.Decodificar(memoria,agora);
+        var resumo=ResumoTermico.Ler(video.Itens);
+        check(resumo.Cpu.Valor==40 && resumo.Gpu.Valor==44.2 && resumo.Fan==null,"GPU no mapa HWiNFO sem confundir a ventoinha da placa");
+        Texto(memoria,pos,"GPU Hot Spot Temperature\0");
+        check(ResumoTermico.Ler(HwiLeitura.Decodificar(memoria,agora).Itens).Gpu==null,"Hot spot não representa o núcleo");
+        var amostra=new[]{
+            new SensorPc{Nome="CPU",Grupo="ACPI",Valor=99,Unidade="°C"},
+            new SensorPc{Nome="CPU Package",Grupo="Cpu",Valor=double.NaN,Unidade="°C"},
+            new SensorPc{Nome="CPU  ·  CPU (Tctl/Tdie)",Grupo="Cpu",Valor=65,Unidade="°C"},
+            new SensorPc{Nome="CPU  ·  Core #2",Grupo="Cpu",Valor=73,Unidade="°C"},
+            new SensorPc{Nome="CPU  ·  Core #1",Grupo="Cpu",Valor=60,Unidade="°C"},
+            new SensorPc{Nome="GPU 1  ·  GPU Core",Grupo="GpuAmd",Valor=70,Unidade="°C"},
+            new SensorPc{Nome="GPU 2",Grupo="GpuNvidia",Origem="NVML",Valor=75,Unidade="°C"},
+            new SensorPc{Nome="GPU 2  ·  GPU Memory Junction",Grupo="GpuNvidia",Valor=99,Unidade="°C"},
+            new SensorPc{Nome="CPU Fan",Unidade="%",Valor=30},
+            new SensorPc{Nome="Fan #1",Unidade="RPM",Valor=700},
+            new SensorPc{Nome="CPU_OPT",Unidade="RPM",Valor=1000},
+            new SensorPc{Nome="CPU Pump",Unidade="RPM",Valor=1200}
+        };
+        resumo=ResumoTermico.Ler(amostra);
+        check(resumo.Cpu.Valor==65 && resumo.Gpu.Valor==75 && resumo.Placas.Length==2 && resumo.Fan==null,"Pacote, GPU mais quente e canais sem atribuição");
+        check(ResumoTermico.Ler(amostra.Skip(3)).Cpu.Valor==73,"Núcleo mais quente sem pacote");
+        check(ResumoTermico.Ler(amostra.Take(2)).Cpu==null,"Excluir ACPI e valores inválidos");
+        var combinado=new Equipamento{Sensores=amostra};
+        combinado.AplicarHwi(video);
+        resumo=ResumoTermico.Ler(combinado.Sensores);
+        check(resumo.Cpu.Valor==40 && resumo.Gpu.Valor==44.2,"Preferir HWiNFO ao vivo");
+        combinado.AplicarHwi(new HwiLeitura("Stopped"));
+        check(ResumoTermico.Ler(combinado.Sensores).Gpu.Valor==75,"Voltar à amostra local após encerramento");
+        foreach(string nome in new[]{"CPU","CPU_FAN","CPU Fan #1","Processor Fan","Ventoinha da CPU"}){
+            var fan=new SensorPc{Nome="Placa  ·  "+nome,Unidade="RPM",Valor=0};
+            check(ResumoTermico.Ler(amostra.Concat(new[]{fan})).Fan==fan,"Aceitar zero RPM de "+nome);
+        }
         var dir=Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),"WatchBits-Teste-"+Guid.NewGuid().ToString("N")));
         var arquivo=Path.Combine(dir.FullName,"HWiNFO64.exe");
         string ini=Path.ChangeExtension(arquivo,".ini"),backup=ini+".watchbits.bak";

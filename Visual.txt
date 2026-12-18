@@ -1,4 +1,4 @@
-WatchBits 3.6  ·  Painel do Windows|WatchBits 3.6  ·  Windows dashboard
+WatchBits 4.0  ·  Painel do Windows|WatchBits 4.0  ·  Windows dashboard
 Alternar tema claro e escuro|Switch light and dark mode
 Tema escuro|Dark mode
 Salvar relatório|Save report
@@ -281,7 +281,7 @@ Processador não identificado|Unidentified processor
 Placa-mãe e BIOS|Motherboard and BIOS
 Posições de intercalação|Interleave positions
 Driver de vídeo|Graphics driver
-Energia e CPU   ↗|Power & CPU   ↗
+Energia e CPU   ›|Power & CPU   ›
 Não confirmado|Unconfirmed
 Módulos de memória|Memory modules
 Telas|Displays
@@ -309,3 +309,24 @@ CFG desativado por aplicativo|Apps with CFG disabled
 Proteção da LSA|Local Security Authority protection
 Desativar VBS e HVCI…|Disable VBS and HVCI…
 Restaurar VBS e HVCI…|Restore VBS and HVCI…
+Configuração local do HVCI|Local HVCI preference
+Backup de VBS e HVCI|VBS and HVCI backup
+Configuração do MPO|MPO preference
+Indisponível|Unavailable
+Sim|Yes
+Não|No
+O Windows não disponibilizou a chave local.|Windows did not provide access to the local key.
+Formato de configuração ou backup de VBS inválido.|Invalid VBS setting or backup format.
+A configuração mudou. Atualize com F5 antes de continuar.|Settings changed. Refresh with F5 before continuing.
+O Device Guard é gerenciado por política.|Device Guard is managed by policy.
+O Credential Guard está configurado.|Credential Guard is configured.
+O Windows não confirmou o estado das proteções.|Windows could not confirm protection status.
+Outro serviço do VBS está configurado ou ativo.|Another VBS service is configured or running.
+As preferências mudaram fora do teste. O backup foi preservado.|Settings changed outside the test. The backup was preserved.
+As preferências já estão desativadas. Reinicie e confira o estado real.|Both preferences are already off. Restart and check the effective status.
+Restauração pendente. Confira a cópia antes de encerrar o teste.|Restore pending. Review the backup before ending the test.
+Cópia salva. Reinicie o PC para verificar o resultado.|Backup saved. Restart the PC to check the result.
+O Windows confirmou VBS e HVCI desligados. O backup está disponível.|Windows confirmed that VBS and HVCI are off. The backup is available.
+O Windows ainda informa VBS ou HVCI configurado ou ativo. O backup está disponível.|Windows still reports VBS or HVCI configured or running. The backup is available.
+Reversão incompleta. Confira o backup e use Restaurar.|Rollback incomplete. Check the backup and use Restore.
+O teste falhou. Confira as preferências e o backup antes de continuar.|The test failed. Check the settings and backup before continuing.

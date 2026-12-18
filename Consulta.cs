@@ -63,12 +63,28 @@ namespace WatchBits
             return Protecoes.Defender(v, Antivirus());
         }
 
-        static Area Vbs()
+        internal static Valores DeviceGuard()
+        {
+            return Primeiro(@"Microsoft\Windows\DeviceGuard","Win32_DeviceGuard",
+                "VirtualizationBasedSecurityStatus","SecurityServicesRunning","SecurityServicesConfigured");
+        }
+
+        internal static ControleVbs LerControleVbs(IRegistroVbs registro,Valores guard)
+        {
+            // Mesma referência UTC de LastBootUpTime usada pelo backup do Windows-Gamer.ps1.
+            string inicio=(string)Primeiro("CIMV2","Win32_OperatingSystem","LastBootUpTime")["LastBootUpTime"];
+            return ControleVbs.Ler(registro,guard,ManagementDateTimeConverter.ToDateTime(inicio).ToUniversalTime().Ticks);
+        }
+
+        internal static Area Vbs()
         {
             Area area;
             try{
-                area=Protecoes.Vbs(Primeiro(@"Microsoft\Windows\DeviceGuard", "Win32_DeviceGuard",
-                    "VirtualizationBasedSecurityStatus", "SecurityServicesRunning", "SecurityServicesConfigured"));
+                var guard=DeviceGuard();
+                area=Protecoes.Vbs(guard);
+                try{area.Controle=LerControleVbs(new RegistroVbs(),guard);}
+                catch(InvalidDataException ex){area.ErroControle=ex.Message;}
+                catch(Exception){area.ErroControle="Configuração local indisponível.";}
             }catch(Exception ex){area=Erro("Segurança baseada em virtualização",Protecoes.FonteVbs,ex);}
             Protecoes.AdicionarLsa(area,LsaConfirmada());
             return area;
@@ -212,8 +228,8 @@ try {
             if(r.EnergiaCpu.Ativo!=null)r.Equipamento.Plano=r.EnergiaCpu.Ativo.Nome;
             r.Instante = DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm:ss zzz");
             r.Processos = Sistema.Contar();
-            try { r.ConfiguracaoVbs = Sistema.EstadoVbs(Sistema.LerVbs()); }
-            catch { r.ConfiguracaoVbs = "Indisponível"; }
+            r.AtualizarVbs(r.Areas[1]);
+            r.LerMpo();
             return r;
         }
     }

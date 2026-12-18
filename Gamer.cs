@@ -20,11 +20,16 @@ namespace WatchBits
             var conteudo=new StackPanel{Margin=new Thickness(0,0,7,0)};
             var rolagem=new ScrollViewer{Content=conteudo,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-            Obter<ContentControl>("CorpoGamer").Content=rolagem;
+            secoes.Gamer.Content=rolagem;
+            var ajustes=AjusteWindows.Lista(pc);
+            MostrarPerfilGamer(conteudo,ajustes);
             string telas=pc.Telas.Length==0?"":string.Join("    /    ",pc.Telas)+"    ·    ";
-            var sessao=CartaoGamer(conteudo,J("Preparar o jogo","Game setup"),telas+NomePlano(pc.Plano),
-                string.Join("       ",AjusteWindows.Lista(pc).Where(a=>a.Id=="GameMode" || a.Id=="DVR" || a.Id=="HAGS")
-                .Select(a=>a.Nome+"  ·  "+a.Texto(a.Atual))));
+            var sessao=CartaoGamer(conteudo,J("Tela e gráficos","Display and graphics"),telas+NomePlano(pc.Plano),
+                J("Confira a taxa de atualização do monitor e a GPU selecionada para o jogo.",
+                  "Check the display refresh rate and the GPU selected for the game."));
+            BotaoGamer(sessao,J("Ajustar MPO   →","MPO settings   →"),delegate{
+                secoes.MostrarMpo();
+            });
             AtalhoGamer(sessao,J("Modo de Jogo","Game Mode"),"ms-settings:gaming-gamemode");
             AtalhoGamer(sessao,J("Gráficos","Graphics"),"ms-settings:display-advancedgraphics");
             AtalhoGamer(sessao,J("Telas","Displays"),"ms-settings:display-advanced");
@@ -34,13 +39,25 @@ namespace WatchBits
             var seguranca=CartaoGamer(conteudo,J("Proteções do sistema","System protection"),
                 "VBS  ·  "+T(dados.Areas[1].Estado)+(hvci==null?"":"     HVCI  ·  "+T(hvci.Valor))+
                 "     "+T(dados.Areas[2].Nome)+"  ·  "+T(dados.Areas[2].Estado)+"     CFG  ·  "+T(dados.Areas[3].Estado),
-                J("Alterar proteções afeta todo o PC. Registre os valores atuais antes de testar.",
-                "Protection changes affect the entire PC. Record the current settings before testing."));
+                AvisoVbs(dados.Areas[1],true));
             BotaoGamer(seguranca,J("Revisar CPU   →","Review CPU   →"),delegate{
+                if(emPerfis)PainelCpu(false);
                 Obter<RadioButton>("VerProtecoes").IsChecked=true;
                 Aba(2).IsChecked=true;
             });
-            BotaoGamer(seguranca,J("Teste e restauração de VBS…","VBS test and restore…"),delegate{FerramentaGamer(null);}).IsEnabled=!tarefaGamer;
+            BotaoGamer(seguranca,J("Revisar CFG   →","Review CFG   →"),delegate{
+                if(emPerfis)PainelCpu(false);
+                Obter<RadioButton>("VerProtecoes").IsChecked=true;
+                Aba(3).IsChecked=true;
+            });
+            var controle=dados.Areas[1].Controle;
+            if(controle!=null && controle.Permite(controle.Teste))
+                BotaoGamer(seguranca,RotuloVbs(controle),()=>MudarVbs(controle,controle.Teste));
+            else BotaoGamer(seguranca,J("Revisar VBS   →","Review VBS   →"),delegate{
+                if(emPerfis)PainelCpu(false);
+                Obter<RadioButton>("VerProtecoes").IsChecked=true;
+                Aba(1).IsChecked=true;
+            });
             AtalhoGamer(seguranca,J("Isolamento do núcleo","Core isolation"),"windowsdefender://coreisolation");
             AtalhoGamer(seguranca,J("CFG por aplicativo","Per-app CFG"),"windowsdefender://exploitprotection");
             var comparar=CartaoGamer(conteudo,J("Comparar desempenho","Compare performance"),comparacao,
@@ -83,32 +100,28 @@ namespace WatchBits
             csv.FileName="";
             csv.Title=J("Depois · Teste","After · Test");
             if(csv.ShowDialog(Tela)!=true)return;
-            FerramentaGamer(new JavaScriptSerializer().Serialize(new{Antes=antes,Depois=csv.FileNames}));
+            CompararCsv(new JavaScriptSerializer().Serialize(new{Antes=antes,Depois=csv.FileNames}));
         }
-        async void FerramentaGamer(string csv)
+        async void CompararCsv(string csv)
         {
             if(tarefaGamer)return;
             tarefaGamer=true;
-            if(atual==1)Detalhar(1);
-            mostrarResultado=csv!=null;
-            if(csv!=null)comparacao=J("Analisando capturas…","Reading captures…");
+            mostrarResultado=true;
+            comparacao=J("Analisando capturas…","Reading captures…");
             MostrarGamer();
             try {
-                string saida=await AbrirScriptGamer(csv);
-                if(csv!=null) {
-                    var r=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(saida);
-                    comparacao=string.Format("{0}   ·   {1} × 2    |    FPS   {2} → {3}  ({4}%)    |    P99   {5} → {6} ms  ({7}%)\n{8}",
-                        r["Jogo"],r["CapturasPorGrupo"],r["FpsAntes"],r["FpsDepois"],r["FpsVariacaoPct"],
-                        r["P99AntesMs"],r["P99DepoisMs"],r["P99VariacaoPct"],r["Resultado"]);
-                } else if(Tela.IsVisible && !EmInicio && !mudando)await Atualizar();
+                string saida=await CompararCapturas(csv);
+                var r=new JavaScriptSerializer().Deserialize<System.Collections.Generic.Dictionary<string,object>>(saida);
+                comparacao=string.Format("{0}   ·   {1} × 2    |    FPS   {2} → {3}  ({4}%)    |    P99   {5} → {6} ms  ({7}%)\n{8}",
+                    r["Jogo"],r["CapturasPorGrupo"],r["FpsAntes"],r["FpsDepois"],r["FpsVariacaoPct"],
+                    r["P99AntesMs"],r["P99DepoisMs"],r["P99VariacaoPct"],r["Resultado"]);
             } catch(Exception ex){
                 mostrarResultado=false;
-                if(csv!=null)comparacao=null;
+                comparacao=null;
                 if(Tela.IsVisible)Avisar(ex);
             } finally {
                 tarefaGamer=false;
-                if(atual==1)Detalhar(1);
-                if(Tela.IsVisible && Visivel("Gamer")==Visibility.Visible)MostrarGamer();
+                if(Tela.IsVisible && EmSecoes && secoes.Atual=="Gamer")MostrarGamer();
                 mostrarResultado=false;
             }
         }

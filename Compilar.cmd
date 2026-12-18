@@ -19,16 +19,16 @@ exit /b 1
 :compilar
 set "watchBitsTarget=/target:winexe /out:WatchBits.exe /win32icon:WatchBits.ico"
 if /i "%~1"=="portatil" (
-    if not exist "bin\3.6" mkdir "bin\3.6"
-    set "watchBitsTarget=/target:winexe /out:bin\3.6\WatchBits.exe /win32icon:WatchBits.ico"
+    if not exist "bin\4.0" mkdir "bin\4.0"
+    set "watchBitsTarget=/target:winexe /out:bin\4.0\WatchBits.exe /win32icon:WatchBits.ico"
 )
 if /i "%~1"=="testes" set "watchBitsTarget=/target:exe /main:Cenarios /out:testes\Cenarios.exe"
 set "watchBitsFiles=Nucleo.cs Consulta.cs Processador.cs Protecoes.cs Resultado.cs WatchBits.cs Visual.cs Video.cs DriverVideo.cs Inventario.cs Discos.cs VisaoGeral.cs Canais.cs Detalhes.cs Energia.cs DiagnosticoEnergia.cs ParametrosEnergia.cs PerfisEnergia.cs PainelEnergia.cs WinUtil.cs Sistema.cs Arranque.cs Tarefas.cs Servicos.cs Gestao.cs"
 set "watchBitsFiles=%watchBitsFiles% OperacaoPlano.cs EditorEnergia.cs Hardware30.cs AjustesWindows.cs TrocaApps.cs EnergiaApps.cs JanelaTweaks.cs Gamer.cs Sensores.cs Saude.cs MonitorIntegrado.cs Ferramentas.cs HwiSensores.cs HwiPortatil.cs"
-set "watchBitsFiles=%watchBitsFiles% PainelHwi.cs DiagnosticoScript.cs CfgGlobal.cs PerfisCpu.cs CopiasCpu.cs PainelPerfisCpu.cs"
-if /i "%~1"=="testes" set "watchBitsFiles=%watchBitsFiles% testes\Cenarios.cs testes\Planos.cs testes\Windows30.cs testes\HwiTestes.cs testes\PerfisCpuTeste.cs"
+set "watchBitsFiles=%watchBitsFiles% PainelHwi.cs Indicadores.cs PerfilGamer.cs DiagnosticoScript.cs CfgGlobal.cs PerfisCpu.cs CopiasCpu.cs PainelPerfisCpu.cs ControleVbs.cs PainelVbs.cs"
+if /i "%~1"=="testes" set "watchBitsFiles=%watchBitsFiles% testes\Cenarios.cs testes\Planos.cs testes\Windows30.cs testes\HwiTestes.cs testes\PerfisCpuTeste.cs testes\VbsTeste.cs"
 if /i "%~1"=="interface" set "watchBitsTarget=/target:exe /main:PainelTeste /out:testes\PainelTeste.exe"
-if /i "%~1"=="interface" set "watchBitsFiles=%watchBitsFiles% testes\PainelTeste.cs"
+if /i "%~1"=="interface" set "watchBitsFiles=%watchBitsFiles% testes\PainelTeste.cs testes\VbsTeste.cs"
 "%fx%\csc.exe" /nologo /optimize+ /platform:x64 /codepage:65001 %watchBitsTarget% /r:System.IO.Compression.dll /r:"%extras%\LHM\LibreHardwareMonitorLib.dll" /resource:"%extras%\Ferramentas.zip",Ferramentas.zip /resource:"%extras%\Licencas.zip",Licencas.zip /r:Microsoft.CSharp.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll /r:System.Management.dll /r:System.Web.Extensions.dll /r:System.Xaml.dll /lib:"%fx%\WPF" /r:PresentationCore.dll /r:PresentationFramework.dll /r:WindowsBase.dll /resource:WindowsTweaks.xaml,WindowsTweaks.xaml /resource:Visual.txt,Visual.txt /resource:Painel.xaml,Painel.xaml /resource:PainelEnergia.xaml,PainelEnergia.xaml /resource:WatchBits.ico,WatchBits.ico /resource:WinUtil.ps1,WinUtil.ps1 /resource:Windows-Gamer.ps1,Windows-Gamer.ps1 %watchBitsFiles%
 if errorlevel 1 (
     popd

@@ -11,7 +11,7 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        // A sessão pertence à janela principal. Fechar o editor não encerra as regras.
+        // A sessão pertence à janela principal. Sair do editor não encerra as regras.
         readonly TrocaApps troca=new TrocaApps();
         readonly DispatcherTimer observarApps=new DispatcherTimer{Interval=TimeSpan.FromSeconds(1)};
         PainelEnergia editorAberto;
@@ -29,7 +29,7 @@ namespace WatchBits
                     FinalizarSessao();
                     if(editorAberto!=null)editorAberto.FimAutomatico();
                     else MostrarPagina();
-                    MessageBox.Show(editorAberto==null?Tela:editorAberto.janela,erro.Message,"WatchBits",MessageBoxButton.OK,MessageBoxImage.Warning);
+                    MessageBox.Show(Tela,erro.Message,"WatchBits",MessageBoxButton.OK,MessageBoxImage.Warning);
                 }
             };
             Tela.Closed+=delegate{
@@ -58,7 +58,7 @@ namespace WatchBits
             observarApps.Stop();
             try{troca.Parar();}
             catch(Exception ex){
-                MessageBox.Show(editorAberto==null?Tela:editorAberto.janela,
+                MessageBox.Show(Tela,
                     ex.Message+"\n"+(Visual.EN?"Check the original plan · ":"Confira o plano inicial · ")+troca.Inicial.Nome,
                     "WatchBits",MessageBoxButton.OK,MessageBoxImage.Warning);
             }
@@ -79,10 +79,7 @@ namespace WatchBits
             ComboBox planoApp;
             TrocaApps Sessao {get{return dono.troca;}}
             void PrepararApps(){
-                Aba("AppRules").Content=L("Por aplicativo","By app");
-                Aba("AppRules").ToolTip=L("Trocar o plano temporariamente pelo aplicativo em primeiro plano.","Temporarily switch plans based on the foreground app.");
                 planoApp=Item<ComboBox>("AppPlan");
-                Botao("SelectApp").Content=L("Adicionar .exe…","Add .exe…");
                 Botao("SelectApp").Click+=delegate{
                     if(Sessao.Rodando || planoApp.SelectedIndex<0)return;
                     var destino=destinos[planoApp.SelectedIndex];
@@ -95,14 +92,14 @@ namespace WatchBits
                     if(ocupado || aplicando)return;
                     if(Sessao.Rodando){
                         dono.FinalizarSessao();
-                        HabilitarEditor(true);
+                        HabilitarEditor(true,false);
                         Mostrar();
                         await Atualizar();
                         return;
                     }
                     if(dados==null || dados.Ativo==null || !DescartarEdicao())return;
-                    string aviso=L("Usar as regras enquanto o WatchBits estiver aberto? Fechar apenas Energia e CPU mantém a sessão ativa.\n\nPlano de retorno · ",
-                        "Use the rules while WatchBits is running? Closing Power & CPU alone keeps this session active.\n\nReturn plan · ")+Nome(dados.Ativo);
+                    string aviso=L("Usar as regras enquanto o WatchBits estiver aberto? Trocar de aba mantém a sessão ativa.\n\nPlano de retorno · ",
+                        "Use the rules while WatchBits is running? Switching tabs keeps this session active.\n\nReturn plan · ")+Nome(dados.Ativo);
                     if(MessageBox.Show(janela,aviso,L("Troca automática","Automatic switching"),MessageBoxButton.YesNo,
                         MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
                     try{
@@ -115,22 +112,19 @@ namespace WatchBits
                         dono.Habilitar();
                         dono.Rodape();
                         dono.IndicarPlano();
-                        HabilitarEditor(true);
+                        HabilitarEditor(true,false);
                         Mostrar();
                     }catch(Exception ex){Aviso(ex.Message);}
                 };
                 if(Sessao.Rodando)Aba("AppRules").IsChecked=true;
             }
             internal void IndicarPlanoAtual(){
-                if(Sessao.Rodando){
-                    Escrever("Plan",Nome(Sessao.Atual));
-                    Item<TextBlock>("Plan").ToolTip=Sessao.Atual.Nome+"\n"+Sessao.Atual.Id;
-                }
+                if(dono.EmSecoes && dono.Visivel("Tweaks")==Visibility.Visible)dono.secoes.Estado();
             }
             internal async void FimAutomatico(){
-                HabilitarEditor(!ocupado);
+                HabilitarEditor(!ocupado,false);
                 Mostrar();
-                if(!ocupado)await Atualizar();
+                if(!ocupado && !dono.ocupado && !dono.mudando)await Atualizar();
             }
             void RegrasApps(){
                 bool ativa=Sessao.Rodando;

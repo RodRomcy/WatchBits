@@ -23,7 +23,6 @@ namespace WatchBits
 
             void ConfigurarEditor(Painel principal)
             {
-                Aba("Profiles").Content=L("Perfis e ajustes","Profiles & tweaks");
                 perfis=Item<ComboBox>("Preset");
                 bases=Item<ComboBox>("BasePlan");
                 bases.SelectionChanged+=delegate{
@@ -47,7 +46,6 @@ namespace WatchBits
                     Mostrar();
                 };
                 instalados.SelectionChanged+=delegate{if(!montando)AtualizarBotoes();};
-                Botao("ResetEdit").Content=L("Recomeçar","Reset draft");
                 Botao("ResetEdit").Click+=delegate{
                     if(!DescartarEdicao())return;
                     manual=false;
@@ -55,11 +53,9 @@ namespace WatchBits
                     Mostrar();
                 };
                 Botao("ReviewEdit").Click+=async delegate{await Rever(null,false);};
-                Botao("ActivatePlan").Content=L("Ativar…","Activate…");
                 Botao("ActivatePlan").Click+=async delegate{
                     if(instalados.SelectedIndex>=0)await Rever(dados.Planos[instalados.SelectedIndex+1],false);
                 };
-                Botao("RestorePlan").Content=L("Restaurar…","Restore…");
                 Botao("RestorePlan").Click+=async delegate{if(anterior!=null)await Rever(anterior,true);};
                 Botao("Backups").Content=L("Backups   ↗","Backups   ↗");
                 Botao("Backups").Click+=delegate{
@@ -67,16 +63,13 @@ namespace WatchBits
                     else Aviso(L("Os backups aparecerão aqui após a primeira troca.","Backups will appear here after the first switch."));
                 };
                 janela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){
-                    if(aplicando || !DescartarEdicao())e.Cancel=true;
-                };
-                janela.KeyDown+=delegate(object s,KeyEventArgs e){
-                    if(e.Key==Key.Escape && !e.Handled){e.Handled=true;janela.Close();}
+                    if(!e.Cancel && (aplicando || !DescartarEdicao()))e.Cancel=true;
                 };
             }
 
-            bool DescartarEdicao()
+            internal bool DescartarEdicao()
             {
-                return !manual || edicao==null || edicao.Mudancas.Count==0 ||
+                return !manual || dados!=pc.EnergiaCpu || edicao==null || edicao.Mudancas.Count==0 ||
                     MessageBox.Show(janela,L("Descartar as alterações manuais ainda não aplicadas?","Discard your unapplied manual changes?"),
                     "WatchBits",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
             }
@@ -86,16 +79,16 @@ namespace WatchBits
                 MessageBox.Show(janela,texto,"WatchBits",MessageBoxButton.OK,MessageBoxImage.Information);
             }
 
-            void PrepararEditor()
+            void PrepararEditor(bool manter=false)
             {
-                manual=false;
+                if(!manter){manual=false;intervalosInvalidos=0;}
                 anterior=null;
                 notaRetorno=L("Sem plano anterior registrado para esta conta.","No previous plan recorded for this account.");
-                edicao=new EdicaoPlano(dados,pc.Fabricante,pc.Processador,Energia.Opcoes);
+                if(!manter)edicao=new EdicaoPlano(dados,pc.Fabricante,pc.Processador,Energia.Opcoes);
                 bases.ItemsSource=edicao.Bases.Select(p=>Nome(p)+"  ·  "+Id(p)+(p.Id==dados.Ativo.Id?L("  (ativo)","  (active)"):"")).ToArray();
                 bases.SelectedIndex=Array.IndexOf(edicao.Bases,edicao.Base);
                 perfis.ItemsSource=edicao.Perfis;
-                perfis.SelectedIndex=0;
+                perfis.SelectedIndex=edicao.Perfil;
                 instalados.ItemsSource=dados.Planos.Skip(1).Select(p=>Nome(p)+"   ·   "+Id(p)).ToArray();
                 instalados.SelectedIndex=instalados.Items.Count>0?0:-1;
                 if(dados.Ativo!=null)try{
@@ -110,16 +103,19 @@ namespace WatchBits
                 AtualizarBotoes();
             }
 
-            void HabilitarEditor(bool livre)
+            void HabilitarEditor(bool livre,bool operacao=true)
             {
-                atualizar.IsEnabled=livre;
+                if(operacao){
+                    dono.mudando=!livre;
+                    dono.Habilitar();
+                    dono.Rodape();
+                }
                 Item<Grid>("AppBar").IsEnabled=livre;
                 Item<Grid>("EditBar").IsEnabled=livre && !Sessao.Rodando;
                 Item<Grid>("PlanBar").IsEnabled=livre && !Sessao.Rodando;
                 Aba("Profiles").IsEnabled=!Sessao.Rodando;
                 linhas.IsEnabled=livre;
-                Botao("Power").IsEnabled=livre && !Sessao.Rodando;
-                Botao("Done").IsEnabled=!aplicando;
+                Botao("Power").IsEnabled=Botao("Native").IsEnabled=livre && !Sessao.Rodando;
                 if(livre)AtualizarBotoes();
             }
 

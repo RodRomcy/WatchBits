@@ -1,5 +1,31 @@
 # Changelog / Histórico de versões
 
+## WatchBits 4.0
+
+### English
+
+- Hardware groups Overview, Sensors and Storage. The three fixed rows link to the relevant pages and display CPU and GPU temperatures and identified CPU fan RPM. The dashboard reads shared HWiNFO data every two seconds while visible. F5 in Hardware refreshes local samples.
+- Tweaks groups Windows, Power & CPU and Gamer. The integrated editor keeps manual changes while you switch tabs and brings Power Mode together with plans, comparisons and app rules.
+- The gaming preset shows current and proposed settings with a review step and per-setting restore. Power plan drafts and security controls have independent reviews.
+
+### PT-BR
+
+- Hardware reúne Visão geral, Sensores e Discos. As três linhas fixas dão acesso a essas páginas e exibem as temperaturas da CPU e da GPU e a rotação da ventoinha identificada como CPU. O painel visível lê os dados compartilhados pelo HWiNFO a cada dois segundos. Em Hardware, F5 atualiza as amostras locais.
+- Tweaks reúne Windows, Energia e CPU e Gamer. O editor integrado preserva alterações manuais ao trocar de aba e reúne modo de energia, planos, comparações e regras por aplicativo.
+- O perfil Gamer mostra valores atuais e propostos com revisão e restauração por ajuste. O rascunho do plano de energia e as proteções têm revisões independentes.
+
+## WatchBits 3.7
+
+### English
+
+- VBS and Memory integrity now share a native test and restore action in Protection and Gamer. WatchBits reads the existing v1 backup, shows both preferences before confirmation and verifies both before clearing the backup. Detected policy restrictions, conflicting edits and unreadable settings block changes.
+- Gamer shows the Multi-Plane Overlay preference and links to its optional setting in Windows Tweaks. Custom values stay read-only. TXT and JSON reports include the MPO and HVCI preferences and whether a VBS backup exists.
+
+### PT-BR
+
+- Proteções e Gamer agora oferecem o teste e a restauração de VBS e Integridade da Memória sem PowerShell. O WatchBits lê o backup v1 existente, exibe as duas preferências antes da confirmação e confere ambas antes de apagar o backup. Políticas detectadas, conflitos e leituras incompletas bloqueiam mudanças.
+- Gamer mostra a preferência de Multi-Plane Overlay e leva ao ajuste opcional em Windows Tweaks. Valores personalizados ficam disponíveis apenas para consulta. Os relatórios TXT e JSON incluem as preferências de MPO e HVCI e a existência de backup de VBS.
+
 ## WatchBits 3.6
 
 ### English

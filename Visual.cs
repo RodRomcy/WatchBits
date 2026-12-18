@@ -187,10 +187,12 @@ namespace WatchBits
             IndicarPlano();
             Texto("Gpu").Text=string.Join("\n",h.Placas.Select(T));
             Texto("Disco").Text=T(h.Unidade)+(h.Livre==""?"":"  ·  "+T(h.Livre));
-            Texto("DetalhesDisco").Text=Visual.EN?"Sensors   ›":"Sensores   ›";
+            Texto("DetalhesDisco").Text=Visual.EN?"Storage   ›":"Discos   ›";
             Texto("SaudeDisco").Text=h.Saude.Resumo();
             Texto("SaudeDisco").Foreground=Cor(h.Saude.Alerta?"Rever":h.Saude.SmartOk==true || h.Saude.EstadoWindows==0?"Ativo":"Incerto");
             Cabecalho(h,r.Sistema);
+            Texto("Gpu").ToolTip=string.Join("\n",h.Placas.Select(T));
+            Indicadores(h);
             Texto("Tpm").Text=T(h.Tpm);
             Texto("Tpm").ToolTip=h.Tpm=="Não detectado" ? (Visual.EN?"Windows did not detect a TPM. It may be absent or disabled in firmware.":"O Windows não detectou um TPM. Ele pode estar ausente ou desativado no firmware.") : null;
             Texto("Boot").Text=T(h.SecureBoot);

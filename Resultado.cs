@@ -19,6 +19,8 @@ namespace WatchBits
 
     public sealed class Area
     {
+        internal ControleVbs Controle;
+        internal string ErroControle;
         internal int CfgDesativado;
         internal string CfgSistema;
         public string Nome { get; set; }
@@ -62,6 +64,40 @@ namespace WatchBits
         public string Fabricante { get; set; }
         public int? Processos { get; set; }
         public string ConfiguracaoVbs { get; set; }
+        public string ConfiguracaoHvci { get; set; }
+        public bool? BackupVbs { get; set; }
+        public string ConfiguracaoMpo { get; set; }
+        internal void AtualizarVbs(Area area)
+        {
+            Areas[1]=area;
+            var c=area.Controle;
+            if(c!=null){
+                ConfiguracaoVbs=WatchBits.Sistema.EstadoVbs(c.Vbs);
+                ConfiguracaoHvci=WatchBits.Sistema.EstadoVbs(c.Hvci);
+                BackupVbs=c.Copia!=null;
+                return;
+            }
+            // Preservar a leitura local mesmo sem WMI. Isso não habilita nenhum comando.
+            var r=new RegistroVbs();
+            try{ConfiguracaoVbs=WatchBits.Sistema.EstadoVbs(ControleVbs.Opcao(r.Ler(ControleVbs.Local,ControleVbs.Nome)));}
+            catch(Exception){ConfiguracaoVbs="Indisponível";}
+            try{ConfiguracaoHvci=WatchBits.Sistema.EstadoVbs(ControleVbs.Opcao(r.Ler(ControleVbs.Ci,"Enabled")));}
+            catch(Exception){ConfiguracaoHvci="Indisponível";}
+            try{BackupVbs=r.Ler(ControleVbs.Backup,ControleVbs.EstadoOriginal)!=null;}
+            catch(Exception){BackupVbs=null;}
+        }
+        internal void AtualizarPreferencias()
+        {
+            LerMpo();
+            if(EnergiaCpu!=null)Energia.LerPreferencias(EnergiaCpu.AjustesWindows);
+        }
+        internal void LerMpo()
+        {
+            try{
+                string v=AjusteWindows.Mpo().Ler();
+                ConfiguracaoMpo=v=="-"?"Padrão do Windows":v=="5"?"Desativado":"OverlayTestMode = "+v;
+            }catch(Exception){ConfiguracaoMpo="Indisponível";}
+        }
         public Equipamento Equipamento {get;set;}
         public LeituraEnergia EnergiaCpu {get;set;}
         public Area[] Areas { get; set; }
@@ -104,6 +140,9 @@ namespace WatchBits
             sb.AppendLine("Secure Boot    "+T(h.SecureBoot)+"    TPM    "+T(h.Tpm));
             sb.AppendLine(T("Processos na consulta")+"    " + (Processos.HasValue ? Processos.ToString() : T("Sem dados")));
             sb.AppendLine(T("Configuração local do VBS")+"    " + T(ConfiguracaoVbs));
+            sb.AppendLine(T("Configuração local do HVCI")+"    " + T(ConfiguracaoHvci));
+            sb.AppendLine(T("Backup de VBS e HVCI")+"    "+T(BackupVbs==null?"Indisponível":BackupVbs.Value?"Sim":"Não"));
+            sb.AppendLine(T("Configuração do MPO")+"    "+T(ConfiguracaoMpo));
             if(EnergiaCpu!=null)sb.Append(EnergiaCpu.Texto(Fabricante,h));
             foreach (var a in Areas)
             {

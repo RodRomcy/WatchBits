@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -57,8 +58,18 @@ class PainelTeste
         Visual.EN=false;
         Visual.Dark=false;
         string destino=null;
-        int perguntasCfg=0;
+        int perguntasCfg=0,perguntasVbs=0,perguntasGamer=0;
+        bool emVbs=false;
         var p=new Painel(Exemplo,(titulo,texto)=>{
+            if(titulo=="Gaming preset"){
+                Verificar(texto.Contains("→") && !texto.Contains("VBS") && !texto.Contains("CFG"),"Escopo da prévia Gamer");
+                perguntasGamer++;
+                return false;
+            }
+            if(titulo=="VBS · HVCI" || (titulo=="Administrator privileges" && emVbs)){
+                perguntasVbs++;
+                return false;
+            }
             if(titulo=="Control Flow Guard" || titulo=="Administrator privileges"){
                 perguntasCfg++;
                 return false;
@@ -177,47 +188,211 @@ class PainelTeste
         pcTeste.Areas[3]=cfg;
         idioma.IsChecked=true;
         p.MudarVisual(false);
+        var simulado=new VbsTeste();
+        var virtualizacao=Protecoes.Vbs(simulado.Guard);
+        virtualizacao.Controle=simulado.Ler();
+        pcTeste.AtualizarVbs(virtualizacao);
+        p.Exibir(pcTeste);
+        p.AbrirPagina("Tab1");
+        var testeVbs=comandos.Children.OfType<Button>().Single(b=>b.Content.ToString().Contains("Disable VBS and HVCI"));
+        Verificar(Painel.PreviaVbs(virtualizacao.Controle,AcaoVbs.Testar).Contains("kernel protection"),"Alerta do teste nativo");
+        emVbs=true;
+        testeVbs.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        emVbs=false;
+        Verificar(perguntasVbs==1,"Cancelar teste sem abrir scripts");
+        raiz.Background=p.Tela.Background;
+        Foto(raiz,pasta,"vbs-en",954,661);
+        simulado.Vbs=simulado.Hvci=0;
+        simulado.Backup=VbsTeste.Antigo;
+        simulado.Reiniciar();
+        virtualizacao=Protecoes.Vbs(simulado.Guard);
+        virtualizacao.Controle=simulado.Ler();
+        pcTeste.AtualizarVbs(virtualizacao);
+        idioma.IsChecked=false;tema.IsChecked=true;
+        p.MudarVisual(false);
+        Verificar(comandos.Children.Count==2 && ((Button)comandos.Children[1]).Content.ToString()=="Restaurar VBS e HVCI…" &&
+            Painel.PreviaVbs(virtualizacao.Controle,AcaoVbs.Restaurar).Contains("Padrão do Windows"),"Prévia da restauração legada");
+        Verificar(pcTeste.Texto().Contains("Configuração local do HVCI") && pcTeste.Json().Contains("\"BackupVbs\":true") &&
+            !pcTeste.Json().Contains(VbsTeste.Antigo),"Relatórios com estado e sem conteúdo da cópia");
+        raiz.Background=p.Tela.Background;
+        Foto(raiz,pasta,"vbs-pt",1094,779);
+        idioma.IsChecked=true;tema.IsChecked=false;
+        p.MudarVisual(false);
+        raiz.Background=p.Tela.Background;
         p.AbrirPagina("Tweaks");
-        var corpo=p.Obter<ContentControl>("CorpoTweaks");
-        var gamer=p.Obter<ContentControl>("CorpoGamer");
+        var corpo=p.Obter<ContentControl>("CorpoSecoes");
         var controle=corpo.Content as FrameworkElement;
+        var gamer=(ContentControl)controle.FindName("CorpoGamer");
         Verificar(controle!=null && corpo.Visibility==Visibility.Visible && p.Obter<Grid>("Protecao").Visibility==Visibility.Collapsed,
             "Tweaks dentro do painel");
         p.AbrirPagina("Gamer");
-        Verificar(corpo.Visibility==Visibility.Collapsed && gamer.Visibility==Visibility.Visible && gamer.Content is ScrollViewer,
+        Verificar(corpo.Visibility==Visibility.Visible && ((Border)controle.FindName("Table")).Visibility==Visibility.Collapsed && gamer.Visibility==Visibility.Visible && gamer.Content is ScrollViewer,
             "Gamer dentro do painel");
+        var cartoes=(StackPanel)((ScrollViewer)gamer.Content).Content;
+        var perfil=(StackPanel)((Border)cartoes.Children[0]).Child;
+        var cabecalho=(WrapPanel)((DockPanel)perfil.Children[0]).Children[0];
+        var revisar=(Button)cabecalho.Children[1];
+        if(revisar.IsEnabled){
+            revisar.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Verificar(perguntasGamer==1,"Cancelar prévia sem aplicar o perfil");
+        }
+        var botoes=cartoes.Children.OfType<Border>().SelectMany(b=>((StackPanel)b.Child).Children.OfType<WrapPanel>())
+            .SelectMany(g=>g.Children.OfType<Button>()).ToArray();
+        Verificar(botoes.Any(b=>b.Content.ToString()=="Restore VBS and HVCI…"),"Gamer usa o mesmo backup de VBS");
+        emVbs=true;
+        botoes.Single(b=>b.Content.ToString()=="Restore VBS and HVCI…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        emVbs=false;
+        Verificar(perguntasVbs==2 && pcTeste.BackupVbs==true && (string)simulado.Backup==VbsTeste.Antigo,
+            "Cancelar restauração no Gamer mantém a cópia");
+        Foto(raiz,pasta,"gamer-en",954,661);
+        botoes.Single(b=>b.Content.ToString().Contains("MPO settings")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(corpo.Visibility==Visibility.Visible && ((RadioButton)controle.FindName("Settings")).IsChecked==true,
+            "Gamer abre o ajuste de MPO em Tweaks → Windows");
+        var medida=new Size(954,661);
+        raiz.Measure(medida);
+        raiz.Arrange(new Rect(medida));
+        raiz.UpdateLayout();
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        raiz.UpdateLayout();
+        Foto(raiz,pasta,"mpo-en",954,661);
+        var vista=(ScrollViewer)controle.FindName("View");
+        var mpo=((StackPanel)controle.FindName("Body")).Children.OfType<Border>().Select(b=>b.Child).OfType<Grid>()
+            .SelectMany(g=>g.Children.OfType<StackPanel>()).SelectMany(s=>s.Children.OfType<ComboBox>())
+            .Single(c=>System.Windows.Automation.AutomationProperties.GetName(c).Contains("MPO"));
+        double y=mpo.TranslatePoint(new Point(0,0),vista).Y;
+        Verificar(y>0 && y+mpo.ActualHeight+15<vista.ActualHeight,"Mostrar o ajuste de MPO por inteiro mesmo sem elevação");
+        p.Obter<RadioButton>("VerProtecoes").IsChecked=true;
+        p.AbrirPagina("CpuProfiles");
+        virtualizacao.Controle.Bloqueio="O Device Guard é gerenciado por política.";
+        p.AbrirPagina("Gamer");
+        var restrito=(StackPanel)((ScrollViewer)gamer.Content).Content;
+        restrito.Children.OfType<Border>().SelectMany(b=>((StackPanel)b.Child).Children.OfType<WrapPanel>())
+            .SelectMany(g=>g.Children.OfType<Button>()).Single(b=>b.Content.ToString().Contains("Review VBS"))
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(painelCpu.Visibility==Visibility.Collapsed && comandos.Children.Count==1 &&
+            p.Obter<TextBlock>("Nota").Text.Contains("managed by policy"),"Revisar VBS com política depois de usar perfis de CPU");
+        p.AbrirPagina("Gamer");
         p.Obter<Button>("AbrirDisco").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Verificar(corpo.Visibility==Visibility.Visible && ((RadioButton)controle.FindName("Sensors")).IsChecked==true &&
-            gamer.Visibility==Visibility.Collapsed,"Atalho para sensores");
-        var hw=new Equipamento();
+        Verificar(corpo.Visibility==Visibility.Visible && ((RadioButton)controle.FindName("Storage")).IsChecked==true &&
+            gamer.Visibility==Visibility.Collapsed && p.Obter<RadioButton>("Hardware").IsChecked==true,"Atalho para discos");
+        p.Obter<Button>("AbrirSensores").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var hw=new Equipamento{Memoria="32 GB",TipoRam="DDR5",Velocidade="6000 MT/s",Placas=new[]{"NVIDIA GeForce RTX 4070 Ti SUPER","AMD Radeon Graphics"},
+            DriversVideo=new[]{new DriverVideo{Placa="NVIDIA GeForce RTX 4070 Ti SUPER",Pacote="NVIDIA",VersaoComercial="621.47"},
+                new DriverVideo{Placa="AMD Radeon Graphics",Pacote="AMD",VersaoComercial="25.9.1"}},
+            PlacaMae="ASUS ROG STRIX B650E-F GAMING WIFI",Bios="3278  ·  2025-02-01",Unidade="SSD NVMe  ·  1 TB",Plano="Balanced",
+            SecureBoot="Ativo",Tpm="Ativo",MonitorIntegrado=true,MinutosLigado=135,
+            Saude=new SaudeUnidade{EstadoWindows=0,SmartOk=true,DesgastePct=4,TemperaturaC=37}};
+        var energia=Energia.Nova();
+        var plano=new PlanoLido{Id=EdicaoPlano.Equilibrado,Nome="Balanced",Completo=true};
+        energia.Planos=new[]{plano};
+        energia.Ativo=plano;
+        energia.Classes=new[]{new ClasseCpu{Classe=0,Nucleos=8,Logicos=16}};
+        energia.Alimentacao="Online";
+        energia.ModoEfetivo=2;
+        foreach(string id in new[]{"893dee8e-2bef-41e0-89c6-b55d0929964c","bc5038f7-23e0-4960-96da-33abaf5935ec"}){
+            var campo=ParametroEnergia.Criar("54533251-82be-4824-96c1-47b60b740d00/"+id,new Guid(id),"");
+            energia.Chaves.Add(campo);
+            uint valor=id.StartsWith("89")?5u:100u;
+            plano.Dados[campo.Chave]=new uint?[]{valor,valor};
+        }
         var leitura=new HwiLeitura("Live"){Instante=DateTimeOffset.Now.ToString("o")};
         leitura.Itens.Add(new SensorPc{Nome="Placa  ·  CPU Fan",Unidade="RPM",Origem="HWiNFO",Grupo="Fan",Valor=0,Maximo=1300});
         leitura.Itens.Add(new SensorPc{Nome="CPU  ·  CPU Package",Unidade="°C",Origem="HWiNFO",Grupo="Cpu",Valor=41,Maximo=53});
+        leitura.Itens.Add(new SensorPc{Nome="GPU [#0]  ·  GPU Temperature",Unidade="°C",Origem="HWiNFO",Grupo="Gpu",Valor=48,Maximo=73});
         hw.AplicarHwi(leitura);
-        var resultado=new Resultado{Equipamento=hw,Sistema="Windows",Processador="CPU",
+        var resultado=new Resultado{Equipamento=hw,EnergiaCpu=energia,Sistema="Windows 11 Pro 25H2",Processador="AMD Ryzen 7 9800X3D 8-Core Processor",Fabricante="AuthenticAMD",
+            Instante=DateTimeOffset.Now.ToString("dd/MM/yyyy HH:mm:ss zzz"),
             Areas=new[]{new Area("Defender",""),new Area("VBS",""),new Area("CPU",""),new Area("CFG","")}};
         p.Exibir(resultado);
         var grupo=(StackPanel)((StackPanel)controle.FindName("Body")).Children[0];
-        Verificar(grupo.Children.Count==3,"HWiNFO, CPU e rotação");
-        var linha=(Grid)grupo.Children[2];
+        Verificar(grupo.Children.Count==4,"HWiNFO, CPU, GPU e rotação");
+        Verificar(p.Obter<TextBlock>("TempCpu").Text.Contains("41") && p.Obter<TextBlock>("TempGpu").Text.Contains("48") &&
+            p.Obter<TextBlock>("FanCpu").Text.Contains("! Fan 0 RPM"),"Três indicadores e aviso de ventoinha");
+        Foto(raiz,pasta,"sensors-en",954,661);
+        raiz.Measure(medida);
+        raiz.Arrange(new Rect(medida));
+        raiz.UpdateLayout();
+        var gpu=p.Obter<TextBlock>("Gpu");
+        var resumo=p.Obter<Border>("Resumo");
+        Verificar(gpu.TranslatePoint(new Point(0,gpu.ActualHeight),resumo).Y<=resumo.ActualHeight,
+            "Última linha do resumo dentro do cabeçalho após inserir duas placas");
+        var linha=(Grid)grupo.Children[3];
         var valorHwi=(TextBlock)((WrapPanel)linha.Children[1]).Children[0];
         Verificar(valorHwi.Text.Contains("0 / 1300 RPM") && valorHwi.ToolTip.ToString().Contains("HWiNFO"),"Valor, máximo e origem");
         Verificar(resultado.Texto().Contains("CPU Package") && resultado.Json().Contains("\"Maximo\":1300"),"Relatórios HWiNFO");
+        leitura.Itens[1].Valor=90;
+        leitura.Itens[2].Valor=85;
+        p.Exibir(resultado);
+        Verificar(p.Obter<TextBlock>("TempCpu").Text.StartsWith("!") && p.Obter<TextBlock>("TempGpu").Text.StartsWith("!") &&
+            p.Obter<Button>("AbrirTempGpu").ToolTip.ToString().Contains("GPU [#0]"),"Destaques de temperatura e placa na dica");
+        leitura.Itens[1].Valor=41;
+        leitura.Itens[2].Valor=48;
         hw.AplicarHwi(new HwiLeitura("Stale"));
         p.Exibir(resultado);
         Verificar(((StackPanel)((StackPanel)controle.FindName("Body")).Children[0]).Children.Count==1,"Remover valores HWiNFO vencidos");
+        Verificar(p.Obter<TextBlock>("TempCpu").Text=="Sensors" && p.Obter<TextBlock>("FanCpu").Text=="" &&
+            p.Obter<Button>("AbrirTempGpu").Visibility==Visibility.Collapsed,"Limpar leituras vencidas também no cabeçalho");
+        leitura.Itens[0].Valor=940;
+        hw.AplicarHwi(leitura);
+        p.Exibir(resultado);
         idioma.IsChecked=false;
         tema.IsChecked=true;
         p.MudarVisual(false);
-        Verificar(p.Obter<TextBlock>("DetalhesDisco").Text.Contains("Sensores") &&
+        raiz.Background=p.Tela.Background;
+        Foto(raiz,pasta,"sensores-pt",1094,779);
+        Verificar(p.Obter<TextBlock>("DetalhesDisco").Text.Contains("Discos") &&
             ((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Tema e idioma na mesma aba");
         destino=null;
         update.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Verificar(destino=="ms-settings:windowsupdate" && update.ToolTip.ToString().Contains("Abrir Windows Update"),
             "Clique na informação do Windows em português");
         Verificar(controle.FindName("Apps")==null,"Regras por aplicativo centralizadas em Energia e CPU");
-        ((RadioButton)controle.FindName("Settings")).IsChecked=true;
+        foreach(string id in new[]{"AbrirCpu","AbrirRam","AbrirPlaca","AbrirGpu","AbrirDriver"}){
+            p.Obter<Button>(id).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Verificar(((RadioButton)controle.FindName("Overview")).IsChecked==true,"Visão geral por "+id);
+        }
+        Foto(raiz,pasta,"geral-pt",954,661);
+        p.Obter<Button>("AbrirTempGpu").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Atalho da GPU");
+        p.Obter<Button>("AbrirEnergia").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var editor=(FrameworkElement)((ContentControl)controle.FindName("CorpoEnergia")).Content;
+        Verificar(editor!=null && ((RadioButton)controle.FindName("Energy")).IsChecked==true,"Energia no corpo da tela");
+        foreach(string id in new[]{"Modes","Plans","Profiles","AppRules","Compare","Main"}){
+            ((RadioButton)editor.FindName(id)).IsChecked=true;
+            if(id=="Modes"){
+                ((Button)editor.FindName("Native")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Verificar(destino=="ms-settings:powersleep","Atalho nativo do modo de energia");
+            }
+            Foto(raiz,pasta,"energia-"+id,954,661);
+        }
         p.AbrirPagina("Gamer");
+        Foto(raiz,pasta,"gamer-pt",1094,779);
+        var painelGamer=(StackPanel)((ScrollViewer)gamer.Content).Content;
+        perfil=(StackPanel)((Border)painelGamer.Children[0]).Child;
+        var linhaPlano=(Grid)perfil.Children.OfType<Border>().Last().Child;
+        ((Button)((WrapPanel)linhaPlano.Children[3]).Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Verificar(((RadioButton)editor.FindName("Profiles")).IsChecked==true && ((ComboBox)editor.FindName("Preset")).SelectedIndex==1 &&
+            ((ComboBox)editor.FindName("BasePlan")).SelectedIndex==0,"Plano Gamer abre somente o rascunho Gaming com Balanced");
+        var linhas=(StackPanel)editor.FindName("Rows");
+        if(linhas.Children.Count>0){
+            Func<ComboBox> campo=()=> (ComboBox)((StackPanel)((Grid)((Border)linhas.Children[0]).Child).Children[1]).Children[0];
+            int inicial=campo().SelectedIndex;
+            int proximo=inicial==0?1:0;
+            campo().SelectedIndex=proximo;
+            p.AbrirPagina("Overview");
+            idioma.IsChecked=true;
+            p.MudarVisual(false);
+            p.AbrirPagina("Energy");
+            Verificar(campo().SelectedIndex==proximo && ((ComboBox)editor.FindName("Preset")).SelectedIndex==1,
+                "Preservar rascunho ao navegar e trocar idioma");
+            campo().SelectedIndex=inicial;
+            idioma.IsChecked=false;
+            p.MudarVisual(false);
+        }
+        p.AbrirPagina("Sensors");
+        p.AbrirPagina("Settings");
+        p.AbrirPagina("Hardware");
+        Verificar(((RadioButton)controle.FindName("Sensors")).IsChecked==true,"Manter subaba de Hardware");
         p.AbrirPagina("Tweaks");
         Verificar(corpo.Content==controle && ((RadioButton)controle.FindName("Settings")).IsChecked==true,"Manter subaba de ajustes");
         Verificar(Application.Current.Windows.Count==janelas,"Sem novas janelas na navegação");

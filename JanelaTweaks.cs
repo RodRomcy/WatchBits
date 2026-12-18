@@ -13,15 +13,16 @@ namespace WatchBits
 {
     internal sealed partial class Painel
     {
-        JanelaTweaks tweaks;
+        SecoesPainel secoes;
 
-        sealed partial class JanelaTweaks
+        sealed partial class SecoesPainel
         {
             readonly FrameworkElement raiz;
             Window Tela { get{return pai.Tela;} }
             readonly Painel pai;
             readonly StackPanel corpo;
             bool ocupado;
+            ComboBox seletorMpo;
             Resultado Pc {get{return pai.dados;}}
             static string L(string pt,string en){return LeituraEnergia.L(pt,en);}
             TCampo Item<TCampo>(string id) where TCampo:FrameworkElement{return (TCampo)raiz.FindName(id);}
@@ -33,41 +34,52 @@ namespace WatchBits
                 return MessageBox.Show(Tela,texto,titulo,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
             }
 
-            internal JanelaTweaks(Painel principal)
+            internal SecoesPainel(Painel principal)
             {
                 pai=principal;
                 using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("WindowsTweaks.xaml"))raiz=(FrameworkElement)XamlReader.Load(s);
-                pai.Obter<ContentControl>("CorpoTweaks").Content=raiz;
+                pai.Obter<ContentControl>("CorpoSecoes").Content=raiz;
                 corpo=Item<StackPanel>("Body");
                 B("Licenses").Click+=delegate{
-                    var destino=new SaveFileDialog{FileName="WatchBits-3.6-Licenses.zip",Filter="ZIP|*.zip",
+                    var destino=new SaveFileDialog{FileName="WatchBits-4.0-Licenses.zip",Filter="ZIP|*.zip",
                         OverwritePrompt=false,Title=L("Salvar licenças e fontes em um novo ZIP","Save licenses and sources to a new ZIP")};
                     if(destino.ShowDialog(Tela)!=true)return;
                     try{Ferramentas.Licencas(destino.FileName);}
                     catch(Exception ex){Avisar(ex.Message);}
                 };
-                B("Native").Click+=delegate{pai.Abrir("ms-settings:powersleep");};
-                foreach(string id in new[]{"Settings","Sensors","Devices"})Aba(id).Checked+=delegate{Mostrar();};
-                PrepararHwi();
+                foreach(string id in HardwareIds.Concat(TweaksIds))Aba(id).Checked+=delegate{if(!navegando)Mostrar();};
                 Tela.Closing+=delegate(object s,System.ComponentModel.CancelEventArgs e){if(ocupado)e.Cancel=true;};
             }
 
-            internal bool EmSensores { get{return Aba("Sensors").IsChecked==true;} }
-            internal void Disco()
+            internal static readonly string[] HardwareIds={"Overview","Sensors","Storage"};
+            internal static readonly string[] TweaksIds={"Settings","Energy","Gamer"};
+            bool navegando;
+            bool EmHardware {get{return pai.Visivel("Hardware")==Visibility.Visible;}}
+            internal string Atual {get{return (EmHardware?HardwareIds:TweaksIds).First(id=>Aba(id).IsChecked==true);}}
+            internal ContentControl Gamer {get{return Item<ContentControl>("CorpoGamer");}}
+            internal ContentControl Energia {get{return Item<ContentControl>("CorpoEnergia");}}
+            internal void MostrarMpo()
             {
-                Aba("Sensors").IsChecked=true;
-                Item<ScrollViewer>("View").ScrollToTop();
+                Aba("Settings").IsChecked=true;
+                var alvo=seletorMpo;
+                if(alvo==null)return;
+                var vista=Item<ScrollViewer>("View");
+                raiz.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,new Action(delegate{
+                    if(alvo!=seletorMpo)return;
+                    double y=alvo.TranslatePoint(new Point(0,alvo.ActualHeight/2),corpo).Y;
+                    vista.ScrollToVerticalOffset(Math.Max(0,y-vista.ActualHeight/2));
+                    alvo.Focus();
+                }));
             }
             void Disponivel(bool livre)
             {
                 ocupado=!livre;
-                B("Native").IsEnabled=livre && !pai.Automatico;
                 corpo.IsEnabled=livre;
                 pai.Habilitar();
                 pai.Rodape();
             }
 
-            void Estado()
+            internal void Estado()
             {
                 var r=Pc.EnergiaCpu;
                 string nome=pai.Automatico?pai.troca.Atual.Nome:Pc.Equipamento.Plano;
@@ -76,23 +88,38 @@ namespace WatchBits
                 Texto("Status",status);
                 Item<TextBlock>("Status").ToolTip=status;
             }
-            internal void Mostrar()
+            internal void Mostrar(string destino=null)
             {
-                corpo.Children.Clear();
-                Item<ScrollViewer>("View").ScrollToTop();
-                B("Native").Content=L("Energia do Windows   ↗","Windows power   ↗");
-                Aba("Settings").Content=L("Ajustes","Settings");
+                if(destino!=null){
+                    navegando=true;
+                    try{Aba(destino).IsChecked=true;}finally{navegando=false;}
+                }
+                Item<StackPanel>("HardwareTabs").Visibility=EmHardware?Visibility.Visible:Visibility.Collapsed;
+                Item<StackPanel>("TweakTabs").Visibility=EmHardware?Visibility.Collapsed:Visibility.Visible;
+                Aba("Overview").Content=L("Visão geral","Overview");
+                Aba("Storage").Content=L("Discos","Storage");
                 Aba("Sensors").Content=L("Sensores","Sensors");
-                bool sensores=EmSensores;
-                B("Licenses").Visibility=sensores?Visibility.Visible:Visibility.Collapsed;
+                Aba("Energy").Content=L("Energia e CPU","Power & CPU");
+                string aba=Atual;
+                bool tabela=aba!="Gamer" && aba!="Energy";
+                Item<Border>("Table").Visibility=Item<DockPanel>("Notes").Visibility=tabela?Visibility.Visible:Visibility.Collapsed;
+                Energia.Visibility=aba=="Energy"?Visibility.Visible:Visibility.Collapsed;
+                Gamer.Visibility=aba=="Gamer"?Visibility.Visible:Visibility.Collapsed;
+                B("Licenses").Visibility=aba=="Sensors" || aba=="Storage"?Visibility.Visible:Visibility.Collapsed;
                 B("Licenses").Content=L("Licenças…","Licenses…");
-                B("Native").Visibility=sensores || Aba("Devices").IsChecked==true?Visibility.Collapsed:Visibility.Visible;
-                B("Native").IsEnabled=!pai.Automatico;
-                Estado();
+                Texto("Status","");
+                Item<TextBlock>("Status").ToolTip=null;
+                if(!EmHardware)Estado();
+                if(aba=="Energy"){pai.MostrarEnergia(destino=="Energy");return;}
+                if(aba=="Gamer"){pai.MostrarGamer();return;}
+                corpo.Children.Clear();
+                seletorMpo=null;
+                Item<ScrollViewer>("View").ScrollToTop();
                 Texto("Hint",L("Backup por conta neste PC   ·   Restaure cada ajuste na mesma conta.",
                                "Local account backup   ·   Restore each setting from the same account."));
-                if(sensores)MostrarSensores(Pc.Equipamento);
-                else if(Aba("Devices").IsChecked==true)Hardware();
+                if(aba=="Sensors")MostrarSensores(Pc.Equipamento);
+                else if(aba=="Storage")MostrarDiscos(Pc.Equipamento);
+                else if(aba=="Overview")Hardware();
                 else Ajustes();
             }
             TextBlock Rotulo(string texto,bool forte=false,string cor=null,double tamanho=13)
@@ -105,11 +132,12 @@ namespace WatchBits
                 corpo.Children.Add(new Border{CornerRadius=new CornerRadius(6),Background=Tinta("#EFF4FD"),
                     Margin=new Thickness(0,4,2,2),Padding=new Thickness(10,7,10,7),Child=Rotulo(nome,true,"#1347AA",13)});
             }
-            Grid Linha(params double[] colunas)
+            Grid Linha(params double[] colunas){return LinhaEm(corpo,colunas);}
+            Grid LinhaEm(StackPanel grupo,params double[] colunas)
             {
                 var g=new Grid{Margin=new Thickness(9,8,6,8)};
                 foreach(var p in colunas)g.ColumnDefinitions.Add(new ColumnDefinition{Width=p==0?GridLength.Auto:new GridLength(p,GridUnitType.Star)});
-                corpo.Children.Add(new Border{BorderBrush=Tinta("#E5EAF2"),BorderThickness=new Thickness(0,0,0,1),Child=g});
+                grupo.Children.Add(new Border{BorderBrush=Tinta("#E5EAF2"),BorderThickness=new Thickness(0,0,0,1),Child=g});
                 return g;
             }
             static void Em(Grid g,int coluna,FrameworkElement e)
@@ -130,16 +158,19 @@ namespace WatchBits
             }
             void Ajustes()
             {
-                Texto("Help",L("Cada ajuste requer confirmação. A coluna Atual mostra a preferência salva. O Windows pode aplicar outro modo efetivo.",
-                               "Each change needs confirmation. Current shows the saved preference. Windows may apply a different effective mode."));
-                var lista=AjusteWindows.Lista(Pc.Equipamento);
-                foreach(var a in lista){
+                Texto("Help",L("Confira a preferência atual e o valor original. Passe o mouse sobre o ajuste para ver detalhes. Cada alteração pede confirmação.",
+                               "Check the current and original values. Hover over a setting for details. Each change requires confirmation."));
+                LinhasAjustes(corpo,false);
+            }
+            internal void LinhasAjustes(StackPanel alvo,bool modos)
+            {
+                foreach(var a in AjusteWindows.Lista(Pc.Equipamento)){
+                    if((a.Id=="PowerAC" || a.Id=="PowerDC")!=modos)continue;
                     if(pai.Automatico && (a.Id=="PowerAC" || a.Id=="PowerDC"))
                         a.Restricao=L("Pare a sessão em Energia e CPU","Stop the session in Power & CPU");
-                    if(a.Id=="PowerAC")Grupo("Windows Power Mode");
                     if(a.Id=="GameMode")Grupo(L("Jogos e processamento","Gaming and processing"));
                     if(a.Id=="Edge")Grupo(L("Aplicativos e aparência","Apps and appearance"));
-                    var g=Linha(1.55,1.1,1.12,0,0);
+                    var g=LinhaEm(alvo,1.55,1.1,1.12,0,0);
                     var nome=new StackPanel{VerticalAlignment=VerticalAlignment.Center,ToolTip=a.Nota};
                     nome.Children.Add(Rotulo(a.Nome,true,null,14));
                     nome.Children.Add(Rotulo(string.IsNullOrEmpty(a.Restricao)?a.Reinicio:a.Restricao,false,
@@ -160,6 +191,7 @@ namespace WatchBits
                     var seletor=new ComboBox{ItemsSource=opcoes,SelectedIndex=indice+offset,
                         IsEnabled=string.IsNullOrEmpty(a.Restricao),FontSize=12.5,MinHeight=29,ToolTip=a.Nota};
                     System.Windows.Automation.AutomationProperties.SetName(seletor,a.Nome);
+                    if(a.Id=="MPO")seletorMpo=seletor;
                     if(indice<0 && a.Sugestao>=0 && seletor.IsEnabled)seletor.SelectedIndex=a.Sugestao+offset;
                     op.Children.Add(seletor);
                     op.Children.Add(Rotulo(a.Sugestao<0?L("Opcional","Optional"):L("Sugestão · ","Suggested · ")+a.Rotulos[a.Sugestao],false,null,12));
@@ -192,7 +224,13 @@ namespace WatchBits
                 string erro=null;
                 try{a.Aplicar(valor,restaurar);}
                 catch(Exception ex){erro=ex.Message;}
-                await pai.Atualizar();
+                if(a.Id=="PowerAC" || a.Id=="PowerDC"){
+                    await pai.editorAberto.AtualizarModo();
+                    if(erro!=null)Avisar(erro);
+                    return;
+                }
+                Pc.AtualizarPreferencias();
+                Mostrar();
                 view.ScrollToVerticalOffset(pos);
                 if(erro!=null)Avisar(erro);
                 else Texto("Hint",a.Nome+"   ·   "+L("Valor conferido","Verified")+"   ·   "+a.Reinicio);
@@ -203,18 +241,12 @@ namespace WatchBits
             {
                 foreach(var par in secundarios)par.Value.Content=DetalheDisco(par.Key);
             }
-            void MostrarSensores(Equipamento pc)
+            void MostrarDiscos(Equipamento pc)
             {
-                Texto("Help",L("F5 atualiza os demais sensores e discos. A vida estimada indica a resistência de gravação restante.",
-                    "F5 refreshes other sensors and drives. Estimated life measures remaining write endurance."));
-                string lhm=pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable");
-                string pawn=pc.Pawn();
-                Texto("Hint","LibreHardwareMonitor 0.9.6 "+lhm+"    ·    PawnIO "+pawn+"    ·    smartctl 7.5 "+L("sob demanda","on demand"));
-                painelHwi=new StackPanel();
-                corpo.Children.Add(painelHwi);
-                DesenharHwi(pc);
-                if(raiz.IsVisible)AtualizarHwi();
-                Item<TextBlock>("Status").ToolTip=Item<TextBlock>("Hint").Text;
+                Texto("Status",L("Somente leitura   ·   ","Read only   ·   ")+pc.Discos.Length+L(" discos"," drives"));
+                Texto("Help",L("F5 atualiza os discos. A vida estimada indica a resistência de gravação restante.",
+                    "F5 refreshes drives. Estimated life measures remaining write endurance."));
+                Texto("Hint",L("smartctl 7.5 integrado   ·   Consulta SMART sob demanda","Built-in smartctl 7.5   ·   SMART checks on demand"));
                 var s=pc.Saude;
                 Grupo(L("Unidade do Windows","Windows drive")+"    ·    "+pc.Modelo);
                 var g=Linha(1,1.35,0,0);
@@ -244,7 +276,18 @@ namespace WatchBits
                     Em(secundario,1,detalhe);
                 }
                 pai.ComplementarSata(pc);
-                Grupo(L("Temperaturas e ventoinhas","Temperatures and fans"));
+            }
+            void MostrarSensores(Equipamento pc)
+            {
+                Texto("Help",L("HWiNFO ao vivo a cada 2 s. Use F5 para renovar as leituras locais. Passe o mouse para ver a origem.",
+                    "HWiNFO updates every 2 s. Press F5 for local readings. Hover to see the source."));
+                Texto("Hint","LibreHardwareMonitor 0.9.6 "+(pc.MonitorIntegrado?L("integrado","built in"):L("indisponível","unavailable"))+
+                    "    ·    PawnIO "+pc.Pawn());
+                painelHwi=new StackPanel();
+                corpo.Children.Add(painelHwi);
+                DesenharHwi(pc);
+                if(pc.Sensores.Any(x=>x.Origem!="HWiNFO"))
+                    Grupo(L("Amostra local   ·   F5 para atualizar","Local sample   ·   Press F5 to refresh"));
                 var equipamentos=pc.Sensores.Where(x=>x.Grupo!="ACPI" && x.Origem!="HWiNFO").GroupBy(x=>new{
                     Nome=x.Nome.Split(new[]{"  ·  "},StringSplitOptions.None)[0],x.Origem,x.Grupo});
                 foreach(var equipamento in equipamentos){
@@ -260,7 +303,7 @@ namespace WatchBits
                             if(rotulo=="Core")rotulo="Núcleo";
                             if(rotulo=="Memory Junction")rotulo="Memória";
                         }
-                        var valor=Rotulo(rotulo+" · "+sensor.Leitura(),true,"#007F9E");
+                        var valor=Rotulo((rotulo==""?"":rotulo+" · ")+sensor.Leitura(),true,"#007F9E");
                         valor.Margin=new Thickness(0,2,17,2);
                         valor.ToolTip=sensor.Origem=="NVML" && sensor.Unidade!="°C"?
                             L("NVML · alvo solicitado pelo driver","NVML · driver target"):sensor.Origem;
@@ -317,16 +360,22 @@ namespace WatchBits
                 Texto("Help",L("Diagnóstico de leitura. O link PCIe pode variar com a carga. Uma janela BAR grande é um indício e não confirma ReBAR por jogo.",
                     "Read-only diagnostics. PCIe links may vary under load. A large BAR suggests ReBAR but cannot confirm per-game use."));
                 var pc=Pc.Equipamento;
+                Texto("Status",L("Somente leitura","Read only"));
                 Grupo(Pc.Processador);
+                Dado(L("Placa-mãe e BIOS","Motherboard and BIOS"),pc.MarcaPlaca+"  "+Visual.T(pc.PlacaMae),Visual.T(pc.Bios));
+                Dado(L("Memória RAM","Memory"),pc.ResumoRam(),pc.DetalhesRam());
+                Dado("Secure Boot",Visual.T(pc.SecureBoot),"TPM   ·   "+Visual.T(pc.Tpm));
                 Dado(L("Topologia de cache","Cache topology"),Hardware30.Topologia(Pc.Processador,pc.CacheL3MiB),
                     L("Grupos de cache L3 informados pelo Windows. Não identificam o CCD de cada thread.",
                       "L3 groups reported by Windows. They do not identify the CCD used by each thread."));
                 if((Pc.Processador??"").IndexOf("X3D",StringComparison.OrdinalIgnoreCase)>=0)
                     Dado("AMD X3D",L("Estacionamento preservado","Parking preserved"),
                         L("O editor protege as políticas de estacionamento e agendamento.","The editor preserves parking and scheduling policies."));
+                if(pc.DriversVideo.Length==0)Grupo(string.Join("   ·   ",pc.Placas.Select(Visual.T)));
                 foreach(var d in pc.DriversVideo){
                     var h=d.Hardware??new DiagnosticoGpu();
                     Grupo(d.Placa+"   ·   "+d.Resumo());
+                    Dado("Driver",d.Detalhes(),string.Join("  ·  ",pc.Telas));
                     Dado(L("PCIe negociado","Negotiated PCIe"),DiagnosticoGpu.Link(h.GeracaoAtual,h.LarguraAtual),
                         L("Máximo informado pela placa · ","Reported device maximum · ")+DiagnosticoGpu.Link(h.GeracaoMaxima,h.LarguraMaxima));
                     Dado("Resizable BAR",h.Rebar(),L("Maior faixa de memória mapeada do dispositivo.","Largest device memory mapping."));
@@ -334,8 +383,7 @@ namespace WatchBits
                 }
                 Grupo("Windows  ·  UEFI");
                 if(Pc.EnergiaCpu!=null)foreach(var l in Pc.EnergiaCpu.DetalhesWindows(pc,Pc.Fabricante)){
-                    if(new[]{"HPET","WPBT","WriteCacheEnabled","disabledynamictick","useplatformtick","useplatformclock"}.Contains(l[3]) || l[3]=="")
-                        Dado(l[0],l[1],l[2]);
+                    Dado(l[0],l[1],l[2]);
                 }
                 Texto("Hint",L("F5 atualiza os dados. A presença da tabela HPET não comprova uso pelo Windows.",
                     "F5 refreshes data. Presence of the HPET table does not establish Windows use."));

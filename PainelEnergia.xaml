@@ -1,78 +1,30 @@
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Width="1024" Height="798" MinWidth="770" MinHeight="555" WindowStartupLocation="CenterOwner"
-        Background="{DynamicResource CorF4F6FA}" Foreground="{DynamicResource Cor162439}"
-        FontFamily="Segoe UI Variable, Bahnschrift, Segoe UI" FontSize="14" UseLayoutRounding="True"
-        TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
-  <Window.Resources>
-    <Style x:Key="Label" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="{DynamicResource Cor52657B}"/>
-      <Setter Property="Margin" Value="0,0,0,2"/>
-    </Style>
-    <Style x:Key="Value" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="17"/>
-      <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-      <Setter Property="Margin" Value="0,0,10,0"/>
-    </Style>
-    <Style x:Key="Panel" TargetType="Border">
-      <Setter Property="Background" Value="{DynamicResource CorFFFFFF}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource CorDBE3EE}"/>
-      <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="10"/>
-    </Style>
-  </Window.Resources>
-  <Grid Margin="20,16">
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="164"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,0,8,0">
+    <StackPanel>
+      <RadioButton x:Name="Main" Style="{DynamicResource Menu}" Padding="10,5" IsChecked="True"/>
+      <RadioButton x:Name="Modes" Style="{DynamicResource Menu}" Padding="10,5" Content="Power Mode"/>
+      <RadioButton x:Name="Plans" Style="{DynamicResource Menu}" Padding="10,5"/>
+      <RadioButton x:Name="Profiles" Style="{DynamicResource Menu}" Padding="10,5"/>
+      <RadioButton x:Name="AppRules" Style="{DynamicResource Menu}" Padding="10,5"/>
+      <RadioButton x:Name="Compare" Style="{DynamicResource Menu}" Padding="10,5"/>
+      <Button x:Name="Power" Style="{DynamicResource Compacto}" Margin="0,9,0,0" FontSize="12" Padding="5,6"/>
+    </StackPanel>
+  </ScrollViewer>
+  <Grid Grid.Column="1">
     <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+      <RowDefinition Height="Auto"/><RowDefinition/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,12">
-      <Button DockPanel.Dock="Right" x:Name="Reload" Style="{DynamicResource Compacto}" VerticalAlignment="Center"/>
-      <Button DockPanel.Dock="Right" x:Name="Power" Style="{DynamicResource Compacto}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-      <StackPanel>
-        <TextBlock x:Name="TitleText" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock x:Name="Subtitle" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis"/>
-      </StackPanel>
+    <DockPanel Margin="3,1,4,6">
+      <TextBlock x:Name="Source" DockPanel.Dock="Right" Margin="8,0,0,0" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Cor52657B}"/>
+      <TextBlock x:Name="Live" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource Cor007F9E}" Margin="0,0,12,0"/>
+      <TextBlock x:Name="Cpu" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Cor354961}"/>
     </DockPanel>
-    <Border Grid.Row="1" Style="{StaticResource Panel}" Padding="15,11">
-      <StackPanel>
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="2*"/><ColumnDefinition Width="1.4*"/><ColumnDefinition Width="1*"/>
-          </Grid.ColumnDefinitions>
-          <StackPanel>
-            <TextBlock x:Name="PlanLabel" Style="{StaticResource Label}"/>
-            <TextBlock x:Name="Plan" Style="{StaticResource Value}" Foreground="{DynamicResource Cor007F9E}"/>
-          </StackPanel>
-          <StackPanel Grid.Column="1">
-            <TextBlock x:Name="ModeLabel" Style="{StaticResource Label}"/>
-            <TextBlock x:Name="Mode" Style="{StaticResource Value}"/>
-          </StackPanel>
-          <StackPanel Grid.Column="2">
-            <TextBlock x:Name="SourceLabel" Style="{StaticResource Label}"/>
-            <TextBlock x:Name="Source" Style="{StaticResource Value}"/>
-          </StackPanel>
-        </Grid>
-        <Border Height="1" Background="{DynamicResource CorE5EAF2}" Margin="0,10,0,9"/>
-        <DockPanel>
-          <TextBlock x:Name="Live" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource Cor007F9E}" Margin="0,0,16,0"/>
-          <TextBlock x:Name="Cpu" TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource Cor354961}"/>
-        </DockPanel>
-      </StackPanel>
-    </Border>
-    <WrapPanel Grid.Row="2" Margin="0,9">
-      <RadioButton x:Name="Main" Style="{DynamicResource Menu}" IsChecked="True"/>
-      <RadioButton x:Name="SystemTab" Style="{DynamicResource Menu}"/>
-      <RadioButton x:Name="Compare" Style="{DynamicResource Menu}"/>
-      <RadioButton x:Name="Plans" Style="{DynamicResource Menu}"/>
-      <RadioButton x:Name="Profiles" Style="{DynamicResource Menu}"/>
-      <RadioButton x:Name="AppRules" Style="{DynamicResource Menu}"/>
-    </WrapPanel>
-    <Border Grid.Row="3" Style="{StaticResource Panel}" Padding="14,12,14,8">
+    <Border Grid.Row="1" Background="{DynamicResource CorFFFFFF}" BorderBrush="{DynamicResource CorDBE3EE}"
+            BorderThickness="1" CornerRadius="10" Padding="11,8,9,4">
       <DockPanel>
-        <Grid x:Name="EditBar" DockPanel.Dock="Top" Margin="0,0,0,9" Visibility="Collapsed">
+        <Grid x:Name="EditBar" DockPanel.Dock="Top" Margin="0,0,0,6" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
@@ -109,16 +61,16 @@
           <ComboBox x:Name="PowerSource" Grid.Column="1" MinWidth="112" Margin="8,0,0,0"/>
           <CheckBox x:Name="Changes" Grid.Column="2" Margin="12,0,0,0" VerticalAlignment="Center" IsChecked="True" Foreground="{DynamicResource Cor243B58}"/>
         </Grid>
-        <TextBlock DockPanel.Dock="Top" x:Name="Info" TextWrapping="Wrap" Foreground="{DynamicResource Cor52657B}" FontSize="13" Margin="0,0,0,10"/>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+          <Button x:Name="Native" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" Margin="8,0,0,0" FontSize="12" Visibility="Collapsed"/>
+          <TextBlock x:Name="Info" TextWrapping="Wrap" Foreground="{DynamicResource Cor52657B}" FontSize="13" VerticalAlignment="Center"/>
+        </DockPanel>
         <Border x:Name="Columns" DockPanel.Dock="Top" CornerRadius="5" Background="{DynamicResource CorEFF4FD}"/>
         <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Visible" HorizontalScrollBarVisibility="Disabled">
           <StackPanel x:Name="Rows"/>
         </ScrollViewer>
       </DockPanel>
     </Border>
-    <DockPanel Grid.Row="4" Margin="2,10,2,0">
-      <Button x:Name="Done" DockPanel.Dock="Right" Style="{DynamicResource Compacto}" MinWidth="80"/>
-      <TextBlock x:Name="Footer" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Cor52657B}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-    </DockPanel>
+    <TextBlock Grid.Row="2" x:Name="Footer" FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource Cor52657B}" Margin="2,6,0,0"/>
   </Grid>
-</Window>
+</Grid>

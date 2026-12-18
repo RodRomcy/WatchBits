@@ -286,7 +286,7 @@ namespace WatchBits
             }catch{return "Unknown";}
         }
 
-        static void LerWindows(Dictionary<string,string> itens)
+        internal static void LerPreferencias(Dictionary<string,string> itens)
         {
             const string user=@"HKEY_CURRENT_USER\Software\Microsoft\";
             const string win=user+@"Windows\CurrentVersion\";
@@ -300,11 +300,15 @@ namespace WatchBits
             itens["EdgeMachine"]=Registro("HKEY_LOCAL_MACHINE"+edge,"BackgroundModeEnabled");
             itens["EdgeUser"]=Registro("HKEY_CURRENT_USER"+edge,"BackgroundModeEnabled");
             itens["HwSchMode"]=Registro(sistema+"GraphicsDrivers","HwSchMode",true);
+        }
+        static void LerWindows(Dictionary<string,string> itens)
+        {
+            LerPreferencias(itens);
             try{Tabelas(itens);}catch{}
             try{Inicializacao(itens);}catch{}
         }
 
-        static LeituraEnergia Nova()
+        internal static LeituraEnergia Nova()
         {
             return new LeituraEnergia {
                 Instante=DateTimeOffset.Now.ToString("o"), Alimentacao="Unknown", Parcial=true,
@@ -312,15 +316,19 @@ namespace WatchBits
                 ValoresAtivosACDC=new Dictionary<string,uint?[]>(),AjustesWindows=new Dictionary<string,string>()
             };
         }
+        internal static void LerModos(LeituraEnergia r)
+        {
+            try{r.ModoEfetivo=ModoAtual();}catch{r.ModoEfetivo=null;}
+            r.ModoAC=ModoWindows.Ler(false);
+            r.ModoDC=ModoWindows.Ler(true);
+        }
         static LeituraEnergia LerTudo()
         {
             var r=Nova();
             try{LerWindows(r.AjustesWindows);}catch{}
             try{LerPlanos(r);}catch{r.Parcial=true;}
             try{r.Alimentacao=System.Windows.Forms.SystemInformation.PowerStatus.PowerLineStatus.ToString();}catch{}
-            try{r.ModoEfetivo=ModoAtual();}catch{}
-            r.ModoAC=ModoWindows.Ler(false);
-            r.ModoDC=ModoWindows.Ler(true);
+            LerModos(r);
             try{r.Classes=Amostra();}catch{}
             r.Instante=DateTimeOffset.Now.ToString("o");
             return r;
